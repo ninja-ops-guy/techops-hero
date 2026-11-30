@@ -41,6 +41,6 @@ The previous five failing workflows shared the unregistered physical-asset asser
 
 ## Creator-approved game visual standard
 
-All new game 3D renders must follow [GAME_3D_VISUAL_STANDARD.md](GAME_3D_VISUAL_STANDARD.md) and use the complete additive set in [approved-game-visual-references.md](approved-game-visual-references.md). The 2026-11-29 creator-supplied screen recording sets the general cinematic comic-book 3D look; every earlier creator-approved video and GIF remains a binding reference.
+All new game 3D renders must follow [GAME_3D_VISUAL_STANDARD.md](GAME_3D_VISUAL_STANDARD.md) and use the complete additive set in [approved-game-visual-references.md](approved-game-visual-references.md). The 2026-11-29 creator-supplied screen recording sets the general cinematic comic-book 3D look; every earlier creator-approved video and GIF remains a binding reference. The [in-game 3D cinematic reference](IN_GAME_3D_CINEMATIC_RENDER_REFERENCE.md) catalogs seven supplied portrait MP4s with shot-level render guidance.
 
 Every change to a 3D asset, render, material, shader, cinematic, or animation requires a completed creator review packet based on [the visual review template](3d-visual-reviews/TEMPLATE.md). The Campaign Contracts workflow enforces the packet, reference-set check, evidence, completed checklist, and explicit creator approval before a visual change can pass CI.
