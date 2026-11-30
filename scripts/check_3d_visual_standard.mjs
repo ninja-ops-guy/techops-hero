@@ -5,11 +5,15 @@ const standardPath = 'docs/GAME_3D_VISUAL_STANDARD.md';
 const registerPath = 'docs/approved-game-visual-references.md';
 const standard = fs.readFileSync(standardPath, 'utf8');
 const register = fs.readFileSync(registerPath, 'utf8');
+const cinematicReference = fs.readFileSync('docs/IN_GAME_3D_CINEMATIC_RENDER_REFERENCE.md', 'utf8');
 for (const phrase of ['every other video and GIF the creator approved', 'entire approved video/GIF reference set', 'A missing review packet', 'creator approval as **APPROVED**']) {
   if (!standard.toLowerCase().includes(phrase.toLowerCase())) throw new Error('Visual standard is missing required rule: ' + phrase);
 }
-for (const phrase of ['Sector 4 crash replacement video', 'Volume II video', 'Other previously approved game videos and GIFs']) {
+for (const phrase of ['Sector 4 crash replacement video', 'Volume II video', 'All other previously approved game videos and GIFs']) {
   if (!register.includes(phrase)) throw new Error('Approved reference register is missing: ' + phrase);
+}
+for (const clip of ['01a2062e-ba9a-72bd-ac3d-e72e7dd56431(1)', '01a2064a-94b3-7e38-b38c-5098d57092a9(2)', '01a2064a-94b3-7e38-b38c-5098d57092a9(3)', '01a20654-31be-7bcd-bdf4-f3dd696279f2(1)', '01a2065e-ff66-7ddf-af4c-9b5df123d221', '01a20664-4fd8-78aa-b0a4-2913d57db99b', '01a20642-3bb0-7bf5-b3d0-da135cae6383(1)']) {
+  if (!cinematicReference.includes(clip) || !register.includes(clip)) throw new Error('Approved cinematic video reference is missing: ' + clip);
 }
 const eventPath = process.env.GITHUB_EVENT_PATH;
 if (!eventPath || !fs.existsSync(eventPath)) { console.log('3D visual standard and approved-reference register: PASS (no GitHub PR event)'); process.exit(0); }
