@@ -24,11 +24,11 @@ Use the complete creator-approved video and GIF set as a shared visual reference
 3. The creator-approved Volume II video.
 4. Every other video and GIF the creator approved in earlier reviews or handoffs.
 
-Keep earlier approvals active when adding a reference. Do not substitute generated drafts, unapproved prototypes, or later variants for an approved source. The separate reference register records known source labels and the rule for incorporating the full historical set. An item remains a style reference even when its specific content is not being reproduced.
+Keep earlier approvals active when adding a reference. Do not substitute generated drafts, unapproved prototypes, or later variants for an approved source. The reference register now catalogs seven earlier supplied portrait MP4 cinematic references, this 2026-11-29 render-direction recording, and the known Sector 4 crash and Volume II references. Every other previously approved video and GIF also remains in scope. An item remains a style reference even when its specific content is not being reproduced.
 
 ## Required review before a 3D visual change can merge
 
-Every pull request that changes a game 3D model, render, material, shader, cinematic, or 3D animation must include `docs/3d-visual-reviews/PR-<number>.md`, completed from `docs/3d-visual-reviews/TEMPLATE.md`.
+See [the in-game 3D cinematic render reference](IN_GAME_3D_CINEMATIC_RENDER_REFERENCE.md) for the seven supplied portrait clips and their detailed camera, acting, material, lighting, motion, and scene-integration guidance. Every pull request that changes a game 3D model, render, material, shader, cinematic, or 3D animation must include `docs/3d-visual-reviews/PR-<number>.md`, completed from `docs/3d-visual-reviews/TEMPLATE.md`.
 
 The review packet must:
 
