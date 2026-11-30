@@ -7,6 +7,10 @@ on:
       - "assets/v736/**"
       - "assets/cinematic/**"
       - "assets/good-dogs-3d/**"
+      - "docs/GAME_3D_VISUAL_STANDARD.md"
+      - "docs/IN_GAME_3D_CINEMATIC_RENDER_REFERENCE.md"
+      - "docs/approved-game-visual-references.md"
+      - "docs/3d-visual-reviews/**"
       - "campaign_*.js"
       - "good_boys_*.js"
       - "good_dogs_*.js"
@@ -47,6 +51,10 @@ on:
       - "assets/v736/**"
       - "assets/cinematic/**"
       - "assets/good-dogs-3d/**"
+      - "docs/GAME_3D_VISUAL_STANDARD.md"
+      - "docs/IN_GAME_3D_CINEMATIC_RENDER_REFERENCE.md"
+      - "docs/approved-game-visual-references.md"
+      - "docs/3d-visual-reviews/**"
       - "campaign_*.js"
       - "good_boys_*.js"
       - "good_dogs_*.js"
@@ -90,6 +98,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -214,6 +224,8 @@ jobs:
         run: node test_production_compositor.js
       - name: Verify post-K 3D level gates and compositor boundary
         run: node --test test_good_dogs_3d.mjs
+      - name: Enforce approved-video 3D visual review
+        run: node scripts/check_3d_visual_standard.mjs
       - name: Verify production runtime lock
         run: node test_production_runtime_lock.js
       - name: Verify production mobile tester
