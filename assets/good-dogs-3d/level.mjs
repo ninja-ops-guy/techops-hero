@@ -40,7 +40,19 @@ export async function createLevel({canvas,assetBase=new URL('./',import.meta.url
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;textures.push(t);const o=new THREE.Mesh(new THREE.PlaneGeometry(width,width/6),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));o.position.set(x,y,z);o.rotation.y=rotate;scene.add(o);return o;
  }
  // Pools of motivated sodium light along the service corridor.
- for(let z=-1.55;z<28;z+=6.2){const light=new THREE.PointLight(0xffaf57,19,8.8,2);light.position.set(0,3.2,z);scene.add(light);}
+ const practicals=[],ventRotors=[];
+ for(let z=-1.55;z<28;z+=6.2){const light=new THREE.PointLight(0xffaf57,19,8.8,2);light.position.set(0,3.2,z);scene.add(light);practicals.push(light);}
+ // Recessed service fans occupy the wall plane, clear of the walkable corridor.
+ for(let z=2;z<28;z+=6.2){
+  box(-3.03,2.5,z,.06,.95,.95,black);
+  const rotor=new THREE.Group();rotor.position.set(-2.97,2.5,z);scene.add(rotor);objects.push(rotor);ventRotors.push(rotor);
+  box(0,0,0,.05,.12,.72,metal,rotor);box(0,0,0,.05,.72,.12,metal,rotor);
+  for(let k=-2;k<=2;k++)box(-2.91,2.5+k*.17,z,.035,.025,.9,metal);
+ }
+ const motePositions=new Float32Array(36*3),moteGeometry=new THREE.BufferGeometry();
+ moteGeometry.setAttribute('position',new THREE.BufferAttribute(motePositions,3));
+ const motes=new THREE.Points(moteGeometry,new THREE.PointsMaterial({color:0xb4c8ce,size:.025,transparent:true,opacity:.23,depthWrite:false}));
+ motes.frustumCulled=false;scene.add(motes);
  const entry=prisonEntry(scene,geo,kit);textures.push(...entry.textures);
  label('ORPHEUS / ACCESS CORE',0,3.24,9.5,4.6,'#b3ead3',Math.PI);
  label('1984 →',-2.9,2,12,1.8,'#ecd09c',Math.PI/2);
@@ -74,9 +86,14 @@ export async function createLevel({canvas,assetBase=new URL('./',import.meta.url
  const goalRing=new THREE.Mesh(new THREE.RingGeometry(.5,.55,40),new THREE.MeshBasicMaterial({color:0x96e8cc,side:THREE.DoubleSide,transparent:true,opacity:.8}));goalRing.rotation.x=-Math.PI/2;scene.add(goalRing);
  let view='third',lastTime=0,lastCameraView='',lost=false,disposed=false;
  const onLost=e=>{e.preventDefault();lost=true;};renderer.domElement.addEventListener('webglcontextlost',onLost);
- function draw(n,width,height,time=performance.now()){
+ function draw(n,width,height,time=performance.now(),sceneryTime){
   if(lost||disposed)return false;
   const dt=lastTime?Math.min(.05,Math.max(0,(time-lastTime)/1000)):0;lastTime=time;const c=n._v736,p=c.partner||n;
+  const ambient=reducedMotion||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:(Number.isFinite(sceneryTime)?sceneryTime:time/1000);
+  ventRotors.forEach((fan,i)=>{fan.rotation.x=ambient*.65+i;});
+  practicals.forEach((light,i)=>{light.intensity=19+Math.sin(ambient*.8+i)*.55;});
+  for(let i=0;i<36;i++){motePositions[i*3]=-2.4+(i*37%48)/10+Math.sin(ambient*.2+i)*.06;motePositions[i*3+1]=.6+((i*.17+ambient*.025)%2.4);motePositions[i*3+2]=(i*7.3+ambient*.035)%28;}
+  moteGeometry.attributes.position.needsUpdate=true;
   const active=c.active==='manchez'?'manchez':'katrin',other=active==='katrin'?'manchez':'katrin';
   function place(o,b,lane){o.position.set(Number.isFinite(b._gdLane)?b._gdLane:lane,0,(Number(b.x)||0)/60);o.rotation.y=Number.isFinite(b._gdHeading)?b._gdHeading:(b.face||1)<0?Math.PI:0;}
   place(actors[active],n,-.33);place(actors[other],p,.33);actors[active].rotation.x=-Math.sin((n._gdAttack||0)/.22*Math.PI)*.16;actors[other].rotation.x=-Math.sin((p._gdAttack||0)/.22*Math.PI)*.16;

@@ -288,6 +288,8 @@
       x.restore();
     }
     function drawPairFig736(x, who, dx, dy, h, pose, flip, tm) {
+      const retro=window.TechOpsGoodDogsRetro;
+      if(retro&&retro.drawDog(x,who,{face:flip?-1:1,onGround:true},dx,dy,h,pose))return;
       // KATRIN_MANCHEZ contract first (guarded); procedural figures otherwise
       const frame = Math.floor((tm || 0) / 720) % 2;
       const key = who === "katrin"
@@ -1217,7 +1219,8 @@
           // the partner fighter
           if (!ch[pw].downed && !ch[pw].out) {
             const px = p.x - NM.cam + p.w / 2, py = p.y + p.h;
-            if (p.anim > 0) drawPairFig736(ctx, pw, px, py, 84, pw === "manchez" ? "strike" : "cast", p.face < 0, now);
+            if(window.TechOpsGoodDogsRetro&&window.TechOpsGoodDogsRetro.drawDog(ctx,pw,p,px,py,84)) { /* One canonical dog render, including attack poses. */ }
+            else if (p.anim > 0) drawPairFig736(ctx, pw, px, py, 84, pw === "manchez" ? "strike" : "cast", p.face < 0, now);
             else if(!(window.TechOpsArtHandoff&&window.TechOpsArtHandoff.drawActor(ctx,pw==="manchez"?"man":"kat",p,px,py,84,now)))drawPairFig736(ctx, pw, px, py, 84, null, p.face < 0, now);
             ctx.fillStyle = pw === "katrin" ? "#3fa9f5" : "#f59e0b";
             ctx.font = "9px monospace"; ctx.textAlign = "center"; if(!(window.TechOpsGoodDogsCoop&&window.TechOpsGoodDogsCoop.active()))ctx.fillText(pw.toUpperCase(), px, py - 94);
@@ -1313,7 +1316,7 @@
           // m7 Warden body overlay (WARDEN frames when present) + barrier
           {
             const wb = NM.enemies.find(e => e.kind === "warden1984" && e.alive);
-            if (wb) atlasFrame736("WARDEN", cs.finisherReady ? "wd_ring" : (wb.windup > 0 ? "wd_laser" : ((now / 900 | 0) % 2 ? "wd_chain" : "wd_grab")), ctx, wb.x - NM.cam - 24, wb.y - 34, wb.w + 48, wb.h + 34);
+            if (wb&&!(window.TechOpsGoodDogsRetro&&window.TechOpsGoodDogsRetro.drawWarden(ctx,NM,wb))) atlasFrame736("WARDEN", cs.finisherReady ? "wd_ring" : (wb.windup > 0 ? "wd_laser" : ((now / 900 | 0) % 2 ? "wd_chain" : "wd_grab")), ctx, wb.x - NM.cam - 24, wb.y - 34, wb.w + 48, wb.h + 34);
           }
           if (cs.barrier) {
             const bx = cs.barrier - NM.cam;
@@ -1337,8 +1340,10 @@
               ctx.fillText(rem.toFixed(1), mx, F - 56);
             });
           }
+          if(window.TechOpsGoodDogsRetro)window.TechOpsGoodDogsRetro.drawEffects(ctx,NM);
           // boss HP bars
           for (const e of NM.enemies) {
+            if(window.TechOpsGoodBoysHudLite)continue; // Screen-space HUD reserves its own boss row.
             if (!e.alive || !e.boss) continue;
             ctx.fillStyle = "#000a"; ctx.fillRect(W / 2 - 170, 84, 340, 20);
             ctx.fillStyle = "#333"; ctx.fillRect(W / 2 - 164, 89, 328, 10);

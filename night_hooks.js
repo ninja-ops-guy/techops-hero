@@ -50,6 +50,8 @@ function nmEnemySpriteIndex(e) {
 }
 
 function drawNightEnemyAtlas(x, e, ex, now) {
+  // The campaign overlay owns the new Warden exactly once, after actors.
+  if(e&&e.kind==='warden1984'&&window.TechOpsGoodDogsRetro&&window.TechOpsGoodDogsRetro.image('warden')&&NM&&NM._v736)return true;
   const img = nmGlitchImg();
   if (!img || !e) return false;
   const C = 112;
@@ -703,7 +705,7 @@ function drawNM() {
   const __bg734 = (typeof NM_BG734 !== "undefined") && NM_BG734[NM.district];
   const sceneArt=window.TechOpsSceneArt,paintedBackdrop=sceneArt&&sceneArt.drawBackdrop(ctx,NM,NM_FLOOR);
   const domestic = NM._v736 && Number(NM._v736.m)===1 && (paintedBackdrop || window.TechOpsGoodDogsHomeScene && window.TechOpsGoodDogsHomeScene.drawWorldBack(ctx,NM,NM_FLOOR));
-  const stagedBackdrop = window.TechOpsOrbitalStaging && window.TechOpsOrbitalStaging.drawBackdrop(ctx,NM);
+  const stagedBackdrop = !paintedBackdrop && window.TechOpsOrbitalStaging && window.TechOpsOrbitalStaging.drawBackdrop(ctx,NM);
   if(paintedBackdrop||stagedBackdrop) { /* Decoded, scene-specific production art owns this layer. */ } else if(domestic) { /* Domestic scene rendered by the same source as the prologue. */ } else if (__bg734 && __bg734.complete && __bg734.naturalWidth) {
     const m3Authority = NM._v736 && Number(NM._v736.m) === 3 && window.TechOpsM3CinematicAsset;
     const m3Image = m3Authority && m3Authority.image ? m3Authority.image() : null;
@@ -744,6 +746,7 @@ function drawNM() {
     }
   }
   } // v7.34: end procedural-sky else (painted backdrop drew instead)
+  if(window.TechOpsWorldDepth)window.TechOpsWorldDepth.drawBack(ctx,NM,NM_FLOOR);
   if(!domestic&&!paintedBackdrop){
   // near railing (fast parallax)
   ctx.strokeStyle = "#232c44"; ctx.lineWidth = 3;
@@ -766,6 +769,7 @@ function drawNM() {
     ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(lx + 2, NM_FLOOR - 10, 90, 26, 0, 0, 7); ctx.fill();
   }
   }
+  if(window.TechOpsWorldDepth)window.TechOpsWorldDepth.drawFront(ctx,NM,NM_FLOOR);
   if(window.TechOpsArtHandoff)window.TechOpsArtHandoff.drawEnvironment(ctx,NM,"back",now);
   if (window.TechOpsNightRuntime) window.TechOpsNightRuntime.drawHome(ctx, NM);
   // platforms

@@ -97,6 +97,8 @@
         const h = Math.max(84, (oldH || 42) * 2.1);
         const cx = NM.x - NM.cam + (oldW || 28) / 2;
         const base = NM.y + (oldH || 42);
+        const retro=window.TechOpsGoodDogsRetro;
+        if(retro&&retro.drawDog(x,who,NM,cx,base,h))return true;
         const art=window.TechOpsArtHandoff;
         if(art&&art.drawActor(x,who==="manchez"?"man":"kat",NM,cx,base,h,now))return true;
         return gdFrame737(gdKey737(who, NM, now), x, cx, base, h, NM.face < 0);

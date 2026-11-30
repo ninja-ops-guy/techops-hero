@@ -45,6 +45,8 @@
       marks.forEach(function(l){if(l.kind==='shuttle')add(3,l.x,190,1,0,1);if(l.kind==='warden')add(11,l.x,78,1,-175,.9);});
       add(7,450,125,.85,-145,.75);
     }
+    // The new arena supplies its own machinery; retain the real shuttle exit.
+    if(c.m===7&&root.TechOpsSceneArt&&root.TechOpsSceneArt.ready(n))items=items.filter(function(i){return i.frame===3;});
     return {id:row.id,mission:c.m,profile:p,items:items};
   }
   function drawBackdrop(ctx,n){

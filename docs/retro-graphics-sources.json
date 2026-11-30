@@ -1,0 +1,41 @@
+{
+  "tool": "built-in image_gen",
+  "sources": [
+    {
+      "name": "katrin.png",
+      "source": "katrin-v2.png",
+      "sha256": "6ac9b6e9f80615a095228b3cc5bda156c6bdf1a94e2214ec126c86b779a06889"
+    },
+    {
+      "name": "manchez.png",
+      "source": "manchez-v2.png",
+      "sha256": "bac916f0545038b49c425b73210495f51e43dc879ace2e474105d718aad54685"
+    },
+    {
+      "name": "warden.png",
+      "source": "warden-v1.png",
+      "sha256": "5736d06c6df970a971891c936e26b67ba1c5fb3fb6ddf60cb11c49d45f376df7"
+    },
+    {
+      "name": "arena.png",
+      "source": "exec-a8cc2a46-0c0b-4294-b0bc-659617f1f280.png",
+      "sha256": "c5705f6204cb14bee104ccc6a56ba889c0bcbcafe0da7f9be6f8b57be4e54b0c"
+    },
+    {
+      "name": "effects.png",
+      "source": "exec-0d499a77-36b9-4705-bd35-a0a86e0cdb0e.png",
+      "sha256": "51663d40bf9a96f30a43381921db4a2d83b65e0cc27100b2ec725e3e59e10dd4"
+    }
+  ],
+  "prompts": {
+    "effects": "Use case: stylized-concept. Asset type: production 2D retro game VFX sprite atlas. Generate a square 1024 by 1024 transparent image containing exactly 16 separate effects in a perfectly regular 4 columns by 4 rows grid, each cell 256 by 256. No visible grid or text. Consistent crisp chunky 16-bit pixel art, stepped edges, limited palette, NO blur, NO smooth gradients, no background, genuine alpha transparency. Each effect centered inside its cell with at least 32 pixels transparent padding, never crossing cell bounds. Row 1: four sequential animation frames of a small warm ivory-gray floor dust puff, from compact kicked-up puff to broad dissipating cloud; grounded low silhouette. Row 2: four sequential frames of a bright amber-white contact impact star spark, from sharp small contact to wide starburst to scattered short sparks to tiny fading flecks. Row 3: four sequential frames of a cyan-white electrical impact burst, same contact-to-dissipation sequence. Row 4: four sequential frames of an ochre stone-chip/debris burst, from compact pieces to scattered fragments to falling smaller fragments to fading flecks. All rows read left to right through time. Orthographic side-view effects for an industrial pixel-art dog action platformer. No characters, no props, no lettering, no checkerboard. Keep every frame precisely within its own equal grid cell.",
+    "arena": "Use case: precise-object-edit. Edit this game arena background only: remove the single vertical red laser beam on the right and its red floor reflection. Reconstruct the underlying architecture and floor continuously. Keep every other part of the scene, framing, pixel-art style, colors, lighting, railings, machinery and floor height unchanged. No new text or characters. This background will sit behind a real dynamic gameplay laser, so there must be NO static laser or laser glow baked into the artwork."
+  },
+  "user_scope": "Integrate approved corrected dogs, Warden and arena; generate effects; lively retro feel. Comic-format gate exception continues for game assets.",
+  "effects_revision": {
+    "source": "exec-eec13ec9-c10a-49fa-b11a-c39974b1ace7.png",
+    "sha256": "e856e8932ab8f9405a9448378c2b695e15e7b469877121d89ecc88427ad4bbc8",
+    "prompt": "Use case: background-extraction. Clean this 4-by-4 pixel-art effects atlas for use in a retro game. Preserve the 16 existing hard-edged dust, amber impact, cyan impact and debris effects and their positions in the same equal 4x4 grid. Remove ALL diffuse glow, colored haze, soft shadows and cloudy wash from between and around the sprites. Only solid crisp pixel clusters of each effect should remain. Empty padding and gaps must have absolutely zero alpha, not faint translucency. No blur, no gradients, no bloom, no background, no checkerboard. Keep every sprite within its cell and the square canvas; no text. Genuine transparency.",
+    "reason": "Independent visual review found diffuse low-alpha haze across cells; removed via built-in imagegen."
+  }
+}

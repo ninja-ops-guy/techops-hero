@@ -30,6 +30,7 @@
   ];
   for(var i=1;i<=33;i++)SOURCE_PARTS.push("parts/campaign_ui_camp_ui_p"+String(i).padStart(3,"0")+".js");
   var PNG_ASSETS=[
+    "assets/good-dogs-retro/katrin.png","assets/good-dogs-retro/manchez.png","assets/good-dogs-retro/warden.png","assets/good-dogs-retro/arena.png","assets/good-dogs-retro/effects.png",
     "assets/visual-combat/mike-moves.png","assets/visual-combat/waldo-props.png",
     "assets/handoff/kat.png","assets/handoff/man.png","assets/handoff/mike.png","assets/handoff/mikeCombat.png","assets/handoff/waldo.png","assets/handoff/charger.png","assets/handoff/prison.png",
     "assets/campaign/plating.line_background.png","assets/campaign/plating.line_stopped_display.png","assets/campaign/plating.operator.idle.png","assets/campaign/plating.workstation_cracked.png",

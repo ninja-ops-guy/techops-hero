@@ -27,6 +27,15 @@ const copy=value=>JSON.parse(JSON.stringify(value));
 function draw(f){f.api.drawHud(f.ctx,f.n);assert.equal(f.api.acceptance().drawError,null,'runtime draw must not swallow a layout error');return f.api.layout();}
 function textRects(f){const view=f.root.TechOpsRuntimeHud.viewport(f.ctx.canvas);return f.ops.map(o=>{const width=o.width/view.scaleX,x=o.x/view.scaleX;return {text:o.text,left:o.align==='center'?x-width/2:o.align==='right'?x-width:x,top:o.y/view.scaleY-o.font/view.scaleY,width,height:o.font/view.scaleY};});}
 function separated(a,b){return a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y;}
+for(const width of [320,568,844,1280]){
+  const f=fixture(width,390);f.n._v736.m=7;f.root.S.meta._v736.m=7;
+  f.n.enemies=[{alive:true,boss:true,hp:190,maxHp:380,name:'WARDEN OF 1984'}];
+  f.n.msg='WARDEN HIT';const before=JSON.stringify(f.n),layout=draw(f);
+  assert.equal(layout.boss.hp,190);assert.equal(JSON.stringify(f.n),before);
+  const boxes=[...layout.cards,layout.objective,layout.boss,layout.message];
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++)assert.ok(separated(boxes[i],boxes[j]),'boss bar reserves space below the objective and above messages');
+  assert.ok(f.ops.some(o=>o.text==='WARDEN OF 1984'),'boss name remains visible');
+}
 for(const [width,height] of [[568,320],[844,390],[320,568],[390,844],[1280,800]]) {
   const f=fixture(width,height),before=JSON.stringify(f.n),guide=f.root.TechOpsGameplayExperience.objective(f.n),layout=draw(f);
   assert.equal(f.api.acceptance().installed,true,'single existing HUD callbacks own presentation');

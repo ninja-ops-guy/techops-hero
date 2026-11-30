@@ -52,7 +52,7 @@
       var coop=!!(root.TechOpsGoodDogsCoop&&root.TechOpsGoodDogsCoop.active()),aw=c.active==="manchez"?"manchez":"katrin";
       x.save();saved=true;if(view.scaleX!==1||view.scaleY!==1)x.scale(view.scaleX,view.scaleY);
       x.textBaseline="alphabetic";
-      lastLayout={width:W,height:view.height,font:13,cards:[],objective:null,message:null,players:[],text:guide?guide.text:cfg.objective||"",detail:guide&&guide.detail||""};
+      lastLayout={width:W,height:view.height,font:13,cards:[],objective:null,boss:null,message:null,players:[],text:guide?guide.text:cfg.objective||"",detail:guide&&guide.detail||""};
       function card(who,left){
         var ch=c.chars&&c.chars[who]||{},hp=who===aw&&NM&&isFinite(NM.hp)?NM.hp:(Number(ch.hp)||0),mx=Number(ch.maxHp)||100;
         var col=who==="katrin"?C.katrin:C.manchez,px=left?pad:W-pad-edgeW;
@@ -84,8 +84,19 @@
         return {x:pad,y:top,width:W-pad*2,height:height,lines:lines,details:details};
       }
       lastLayout.objective=strip(lastLayout.text,lastLayout.detail,y+h+6);
+      var nextTop=lastLayout.objective.y+lastLayout.objective.height+6;
+      var boss=(NM.enemies||[]).find(function(e){return e.alive&&e.boss&&e.hp>0;});
+      if(boss){
+        var bw=Math.min(540,W-pad*2),bx=(W-bw)/2;
+        x.fillStyle='rgba(2,8,14,.94)';x.strokeStyle='#a06bff';box(x,bx,nextTop,bw,32,4);x.fill();x.stroke();
+        x.fillStyle='#e8dcff';x.font='bold 13px monospace';x.textAlign='center';
+        var name=String(boss.name||'WARDEN');
+        while(name.length&&x.measureText(name).width>bw-16)name=name.slice(0,-1);
+        x.fillText(name,W/2,nextTop+14);bar(x,bx+8,nextTop+21,bw-16,6,boss.hp,boss.maxHp,'#a06bff');
+        lastLayout.boss={x:bx,y:nextTop,width:bw,height:32,hp:boss.hp,maxHp:boss.maxHp};nextTop+=38;
+      }
       var unique=message(NM,guide);
-      if(unique)lastLayout.message=strip(unique,"",lastLayout.objective.y+lastLayout.objective.height+6,C.gold);
+      if(unique)lastLayout.message=strip(unique,"",nextTop,C.gold);
       if(NM)NM._goodBoysHudAuthority="single_hud_v2";
     }catch(e){root.__goodBoysHudLiteDrawError=String(e&&e.stack||e);}
     finally{if(saved)x.restore();}
