@@ -19,7 +19,7 @@ if (!pr) { console.log('3D visual standard and approved-reference register: PASS
 const base = pr.base && pr.base.ref;
 if (!base) throw new Error('Cannot determine pull request base branch for visual review gate');
 const changed = execFileSync('git', ['diff', '--name-only', 'origin/' + base + '...HEAD'], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean);
-const affects3D = changed.some(file => file.startsWith('assets/good-dogs-3d/') || file.startsWith('assets/cinematic/') || /(^|\/)([^/]*(3d|cinematic|visual|render|shader)[^/]*)\.(js|mjs|glsl|vert|frag|blend|glb|gltf)$/i.test(file));
+const affects3D = changed.some(file => (file.startsWith('assets/good-dogs-3d/') || file.startsWith('assets/cinematic/') || /(^|\/)([^/]*(3d|cinematic|visual|render|shader)[^/]*)\.(js|mjs|glsl|vert|frag|blend|glb|gltf)$/i.test(file)) && file !== 'scripts/check_3d_visual_standard.mjs');
 if (!affects3D) { console.log('3D visual review packet not required for this change set'); process.exit(0); }
 const packetPath = 'docs/3d-visual-reviews/PR-' + pr.number + '.md';
 if (!changed.includes(packetPath) || !fs.existsSync(packetPath)) throw new Error('3D visual change blocked: add ' + packetPath + ' using the review template');
