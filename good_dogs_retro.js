@@ -5,7 +5,7 @@
   const images={},bounds={katrin:[230,176,662,840],manchez:[252,186,710,842],warden:[98,9,1335,1004]};
   const MAX_PARTICLES=72,MAX_BURSTS=24;
   let current=null,mission=null,bodies=new WeakMap(),enemies=new WeakMap(),particles=[],bursts=[],time=0;
-  const totals={dust:0,impact:0,landing:0,dash:0};
+  const totals={dust:0,impact:0,landing:0,dash:0},actors={};
   const motion=root.matchMedia?root.matchMedia('(prefers-reduced-motion: reduce)'):null;
   const calm=()=>!!(motion&&motion.matches);
   const active=n=>!!(n&&n._v736&&!n.drive);
@@ -13,7 +13,7 @@
     if(!images[id]&&root.Image){const im=new root.Image();images[id]=im;im.decoding='async';im.src='assets/good-dogs-retro/'+id+'.png';}
     const im=images[id];return im&&im.complete&&im.naturalWidth?im:null;
   }
-  function reset(n){current=n;mission=n&&n._v736&&n._v736.m;bodies=new WeakMap();enemies=new WeakMap();particles=[];bursts=[];time=0;}
+  function reset(n){current=n;mission=n&&n._v736&&n._v736.m;bodies=new WeakMap();enemies=new WeakMap();particles=[];bursts=[];time=0;for(const who of Object.keys(actors))delete actors[who];}
   function burst(row,x,y,size,face){
     if(bursts.length>=MAX_BURSTS)bursts.shift();
     bursts.push({row,x,y,size,face:face||1,age:0,life:row===0?.38:.26});
@@ -90,7 +90,9 @@
     if(body.ifr>0&&Math.floor(time*15)%2)ctx.globalAlpha*=.58;
     ctx.drawImage(im,...b,-w/2,-h,w,h);
     if(attack){ctx.strokeStyle=who==='katrin'?'#6ceaff':'#ffcc64';ctx.lineWidth=2;ctx.beginPath();ctx.arc(w*.30,-h*.38,w*.30,-1.1,.5);ctx.stroke();}
-    ctx.restore();return true;
+    ctx.restore();
+    actors[who]={id:who,state:down?'down':attack?'attack':block?'block':body.onGround===false?'jump':moving?'run':'idle',source:'retro-generated',frame:0,motion:'procedural',at:time};
+    return true;
   }
   function drawWarden(ctx,n,e){
     const im=image('warden');if(!active(n)||!im||!e)return false;
@@ -118,7 +120,7 @@
     for(const p of particles){ctx.globalAlpha=1-p.age/p.life;ctx.fillStyle=p.color;ctx.fillRect(Math.round(p.x-cam),Math.round(p.y),p.size,p.size);}
     ctx.restore();return true;
   }
-  function status(){return{ready:['katrin','manchez','warden','effects'].every(k=>!!image(k)),particles:particles.length,bursts:bursts.length,limits:{particles:MAX_PARTICLES,bursts:MAX_BURSTS},totals:{...totals},mission,reducedMotion:calm()};}
+  function status(){return{ready:['katrin','manchez','warden','effects'].every(k=>!!image(k)),particles:particles.length,bursts:bursts.length,limits:{particles:MAX_PARTICLES,bursts:MAX_BURSTS},totals:{...totals},actors:{...actors},mission,reducedMotion:calm()};}
   root.TechOpsGoodDogsRetro={image,active,update,drawDog,drawWarden,drawEffects,status,sceneTime:()=>calm()?0:time};
   ['katrin','manchez','warden','effects'].forEach(image);
 })(typeof globalThis!=='undefined'?globalThis:this);

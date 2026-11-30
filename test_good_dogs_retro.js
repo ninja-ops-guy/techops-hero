@@ -21,6 +21,7 @@ api.update(null,1/60);assert.equal(api.status().mission,null);assert.equal(api.s
 let balance=0,draws=0;const ctx=new Proxy({save(){balance++;},restore(){balance--;},drawImage(){draws++;},canvas:{width:960,height:540}}, {get:(o,k)=>k in o?o[k]:(()=>{})});
 const actor={x:0,y:0,face:-1,hp:100,onGround:true,vx:3},snapshot=JSON.stringify(actor);
 assert.equal(api.drawDog(ctx,'katrin',actor,100,430,84),true);assert.equal(balance,0);assert.equal(draws,1);assert.equal(JSON.stringify(actor),snapshot);
+assert.equal(api.status().actors.katrin.state,'run');assert.equal(api.status().actors.katrin.source,'retro-generated');
 assert.equal(api.drawDog(ctx,'unknown',actor,100,430,84),false,'missing art retains fallback');assert.equal(balance,0);
 vm.runInContext(fs.readFileSync('runtime_scene_art.js','utf8'),root);
 reduced=false;n=world();n.cam=120;api.update(n,.05);

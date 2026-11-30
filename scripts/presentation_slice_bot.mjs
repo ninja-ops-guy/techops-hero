@@ -51,13 +51,16 @@ for(const [name,type,options] of [['chromium',chromium,{viewport:{width:1280,hei
    await page.waitForFunction(id=>window.__techOpsLayerEvidence?.level===id,scene,{timeout:10000});
    await page.keyboard.down('ArrowRight');
    try{
-    await page.waitForFunction(()=>window.__techOpsArtLastActor?.state==='run'&&window.TechOpsArtHandoff.health().atlases.some(a=>a.id==='prison'&&a.status==='ready'),null,{timeout:5000});
+    await page.waitForFunction(id=>{
+     const actor=id==='gooddogs.m3'?window.TechOpsGoodDogsRetro?.status().actors[NM._v736.active]:window.__techOpsArtLastActor;
+     return actor?.state==='run'&&window.TechOpsArtHandoff.health().atlases.some(a=>a.id==='prison'&&a.status==='ready');
+    },scene,{timeout:5000});
     await page.screenshot({path:path.join(out,'slice-'+name+'-'+scene+'.png')});
    }finally{await page.keyboard.up('ArrowRight');}
-   const evidence=await page.evaluate(()=>new Promise(resolve=>{
+   const evidence=await page.evaluate(id=>new Promise(resolve=>{
     const deltas=[];let last=performance.now();
-    function frame(now){deltas.push(now-last);last=now;if(deltas.length<120)return requestAnimationFrame(frame);deltas.sort((a,b)=>a-b);resolve({layer:window.__techOpsLayerEvidence,actor:window.__techOpsArtLastActor,art:window.TechOpsArtHandoff.health(),m3:window.TechOpsM3CinematicAsset.health(),frameMs:{median:deltas[60],p95:deltas[114],over50:deltas.filter(v=>v>50).length},memory:performance.memory?{usedJSHeapSize:performance.memory.usedJSHeapSize}:null});}requestAnimationFrame(frame);
-   }));
+    function frame(now){deltas.push(now-last);last=now;if(deltas.length<120)return requestAnimationFrame(frame);deltas.sort((a,b)=>a-b);resolve({layer:window.__techOpsLayerEvidence,actor:id==='gooddogs.m3'?window.TechOpsGoodDogsRetro?.status().actors[NM._v736.active]:window.__techOpsArtLastActor,art:window.TechOpsArtHandoff.health(),m3:window.TechOpsM3CinematicAsset.health(),frameMs:{median:deltas[60],p95:deltas[114],over50:deltas.filter(v=>v>50).length},memory:performance.memory?{usedJSHeapSize:performance.memory.usedJSHeapSize}:null});}requestAnimationFrame(frame);
+   }),scene);
    if(errors.length)throw Error(errors.join('\n'));
    if(scene==='gooddogs.m3'&&!evidence.m3.ready)throw Error('Authored M3 asset did not decode');
    reports.push({browser:name,scene,pass:true,fixture:true,evidence});
