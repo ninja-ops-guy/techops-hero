@@ -1,0 +1,35 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+let reduced=false,blocked=false;
+const root={console,Math,WeakMap,Image:class{constructor(){this.complete=true;this.naturalWidth=1254;this.naturalHeight=1254;}},matchMedia:()=>({get matches(){return reduced;}}),S:{},document:{hidden:false},TechOpsGoodDogsCoop:{blocked:()=>blocked}};
+root.globalThis=root;vm.createContext(root);vm.runInContext(fs.readFileSync('good_dogs_retro.js','utf8'),root);
+const api=root.TechOpsGoodDogsRetro;
+function world(){return{x:100,y:396,w:22,h:34,hp:100,vx:3,vy:0,onGround:true,face:1,enemies:[{x:300,y:396,w:24,h:34,hp:30}],_v736:{m:7,active:'katrin',partner:{x:40,y:396,w:22,h:34,hp:120,vx:0,vy:0,onGround:true}}};}
+let n=world();api.update(n,1/60);
+const baseline=JSON.stringify(n);api.update(n,1/60);assert.equal(JSON.stringify(n),baseline,'cosmetics must not write gameplay state');
+assert.equal(api.status().bursts,0,'idle position cannot emit dust from stale velocity');
+n.x+=30;api.update(n,1/60);assert.ok(api.status().totals.dust>0);
+n.onGround=false;n.vy=-10;n.y-=10;api.update(n,1/60);n.onGround=true;n.y=396;api.update(n,1/60);assert.equal(api.status().totals.landing,1);
+n.enemies[0].hp-=5;api.update(n,1/60);assert.equal(api.status().totals.impact,1,'damage produces exactly one burst');
+api.update(n,1/60);assert.equal(api.status().totals.impact,1,'persistent damage cannot re-trigger');
+const hits=api.status().totals.impact;n._v736.active='manchez';n.hp=120;api.update(n,1/60);n._v736.active='katrin';n.hp=100;api.update(n,1/60);assert.equal(api.status().totals.impact,hits,'swapping identities cannot invent damage');
+blocked=true;const before=JSON.stringify(api.status()),sceneBefore=api.sceneTime();for(let i=0;i<30;i++)api.update(n,1/60);assert.equal(JSON.stringify(api.status()),before,'modal must freeze effects');assert.equal(api.sceneTime(),sceneBefore,'modal freezes animated scenery');blocked=false;
+for(let i=0;i<300;i++){n.x+=25;n.enemies[0].hp--;api.update(n,1/120);}assert.ok(api.status().bursts<=24);assert.ok(api.status().particles<=72);
+n._v736.m=6;api.update(n,1/60);assert.equal(api.status().bursts,0,'mission transition clears old world effects');assert.equal(api.status().particles,0);
+reduced=true;n=world();api.update(n,1/60);n.x+=30;api.update(n,1/60);assert.equal(api.status().bursts,0,'reduced motion removes locomotion particles');assert.equal(api.sceneTime(),0,'reduced motion keeps scenery still');
+api.update(null,1/60);assert.equal(api.status().mission,null);assert.equal(api.status().particles,0);
+let balance=0,draws=0;const ctx=new Proxy({save(){balance++;},restore(){balance--;},drawImage(){draws++;},canvas:{width:960,height:540}}, {get:(o,k)=>k in o?o[k]:(()=>{})});
+const actor={x:0,y:0,face:-1,hp:100,onGround:true,vx:3},snapshot=JSON.stringify(actor);
+assert.equal(api.drawDog(ctx,'katrin',actor,100,430,84),true);assert.equal(balance,0);assert.equal(draws,1);assert.equal(JSON.stringify(actor),snapshot);
+assert.equal(api.status().actors.katrin.state,'run');assert.equal(api.status().actors.katrin.source,'retro-generated');
+assert.equal(api.drawDog(ctx,'unknown',actor,100,430,84),false,'missing art retains fallback');assert.equal(balance,0);
+vm.runInContext(fs.readFileSync('runtime_scene_art.js','utf8'),root);
+reduced=false;n=world();n.cam=120;api.update(n,.05);
+const ops=[];const scenery=new Proxy({canvas:{width:960,height:540},save(){balance++;},restore(){balance--;}},{get:(o,k)=>k in o?o[k]:((...args)=>ops.push([k,...args.map(a=>typeof a==='object'?'image':a)]))});
+function frame(){ops.length=0;root.TechOpsSceneArt.drawBackdrop(scenery,n,430);root.TechOpsSceneArt.drawGround(scenery,n,430);return JSON.stringify(ops);}
+const worldBefore=JSON.stringify(n),first=frame();api.update(n,.05);assert.notEqual(frame(),first,'scenery animates while gameplay advances');
+assert.equal(JSON.stringify(n),worldBefore,'depth rendering cannot alter gameplay');assert.equal(balance,0,'depth layers restore canvas state');
+root.S.paused=true;const frozen=frame();api.update(n,.05);assert.equal(frame(),frozen,'paused scene remains still');root.S.paused=false;
+reduced=true;const still=frame();api.update(n,.05);assert.equal(frame(),still,'reduced motion scenery remains still');
+n.cam+=100;assert.notEqual(frame(),still,'camera still reveals depth under reduced motion');
+console.log('Retro presentation: gameplay isolation, event effects, animated depth, pause/reset, bounds, reduced motion and draw balance PASS');

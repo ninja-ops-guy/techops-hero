@@ -4,13 +4,14 @@
 (function(root){
   'use strict';
   const images={},specs=Object.freeze({
+    warden:{src:'assets/good-dogs-retro/arena.png',ground:668/852,accent:'#ffc36b'},
     industrial:{src:'assets/visual-combat/industrial.webp',ground:.60,accent:'#ffba55'},
     longwharf:{src:'assets/visual-combat/longwharf.webp',ground:.60,accent:'#5ae0d1'},
     home:{src:'assets/visual-combat/home.webp',ground:490/793,doorSourceX:1368,accent:'#ffd395'},
     waldo:{src:'assets/visual-combat/waldo.webp',ground:500/793,worldWidth:1800,accent:'#ffd395'},
     'gooddogs-home':{src:'assets/visual-combat/gooddogs-home.webp',ground:.61,accent:'#ffd395'}
   });
-  function key(n){if(!n||n._sector04)return null;if(n._v736)return Number(n._v736.m)===1?'gooddogs-home':null;return specs[n.district]?n.district:null;}
+  function key(n){if(!n||n._sector04)return null;if(n._v736)return Number(n._v736.m)===1?'gooddogs-home':Number(n._v736.m)===7?'warden':null;return specs[n.district]?n.district:null;}
   function image(id){
     if(!images[id]&&root.Image){const im=new root.Image();images[id]=im;im.decoding='async';im.src=specs[id]?.src||(id==='props'?'assets/visual-combat/waldo-props.png':'');im.onerror=()=>{root.__sceneArtError=im.src;};}
     const im=images[id];return im&&im.complete&&im.naturalWidth?im:null;
@@ -27,6 +28,64 @@
   function panoramaWidth(id,im){
     const spec=specs[id];
     return spec.doorSourceX?(root.TechOpsNightRuntime?.HOME_X||1560)*im.naturalWidth/spec.doorSourceX:spec.worldWidth;
+  }
+  // Separate camera planes make the hangar read as a deep mechanical space.
+  // Use the gameplay-owned clock: no extra loop, and menus freeze the scene.
+  function drawHangarDepth(x,n,F,foreground){
+    const W=x.canvas.width,H=x.canvas.height,cam=Number(n.cam)||0;
+    const t=root.TechOpsGoodDogsRetro?.sceneTime()||0;
+    x.save();
+    if(foreground){
+      clip(x,F+30,Math.max(0,H-F-30));
+      // Near-camera steel sill and cable housings stay below the combat plane.
+      const y=H-22;
+      x.fillStyle='#040d17';x.fillRect(0,y,W,22);
+      x.fillStyle='#244854';x.fillRect(0,y,W,2);
+      for(let i=Math.floor(cam*1.22/320)-1;i<(cam*1.22+W)/320+1;i++){
+        const px=Math.round(i*320-cam*1.22);
+        x.fillStyle='#06121e';x.fillRect(px,y-18,76,38);
+        x.fillStyle='#31515c';x.fillRect(px+3,y-18,70,2);
+        x.fillStyle='#97642c';for(let k=0;k<4;k++)x.fillRect(px+12+k*12,y-10,5,7);
+      }
+    }else{
+      clip(x,0,F);
+      // Fans and service lights inhabit the middle distance, ahead of the plate.
+      for(let i=Math.floor(cam*.38/340)-1;i<(cam*.38+W)/340+1;i++){
+        const px=Math.round(i*340+170-cam*.38),cy=F-205;
+        x.fillStyle='rgba(2,12,23,.65)';x.fillRect(px-48,cy-48,96,96);
+        x.strokeStyle='#244b59';x.lineWidth=3;x.strokeRect(px-48,cy-48,96,96);
+        x.save();x.translate(px,cy);x.rotate(t*.45+i);
+        x.fillStyle='#193b49';
+        for(let k=0;k<4;k++){x.rotate(Math.PI/2);x.beginPath();x.moveTo(5,-4);x.lineTo(35,-17);x.lineTo(29,9);x.lineTo(6,7);x.fill();}
+        x.restore();x.fillStyle='#427080';x.fillRect(px-4,cy-4,8,8);
+        x.fillStyle='#071924';for(let k=-32;k<=32;k+=16)x.fillRect(px-43,cy+k,86,2);
+        const pulse=.75+Math.sin(t*1.4+i)*.15;
+        x.fillStyle=`rgba(66,211,234,${pulse})`;x.fillRect(px-23,cy+59,46,3);
+        x.fillStyle='rgba(59,192,214,.045)';x.beginPath();x.moveTo(px-22,cy+62);x.lineTo(px+22,cy+62);x.lineTo(px+88,F);x.lineTo(px-88,F);x.fill();
+      }
+      // Thin service uprights have their own parallax and end behind the actors.
+      for(let i=Math.floor(cam*.65/510)-1;i<(cam*.65+W)/510+1;i++){
+        const px=Math.round(i*510+70-cam*.65);
+        x.fillStyle='rgba(3,14,25,.72)';x.fillRect(px,0,16,F);
+        x.fillStyle='rgba(75,123,139,.45)';x.fillRect(px+13,0,2,F);
+        for(let y=75;y<F-25;y+=85){x.fillStyle='#203942';x.fillRect(px-2,y,20,5);}
+      }
+      // Sparse drifting dust and segmented steam, deliberately low contrast.
+      for(let i=0;i<26;i++){
+        const px=((i*137.3-cam*.28+t*(2+i%3))% (W+40)+W+40)%(W+40)-20;
+        const py=F-35-((i*53+t*(3+i%2))%Math.max(1,F-90));
+        x.fillStyle=i%3?'rgba(121,183,193,.24)':'rgba(255,205,131,.35)';x.fillRect(Math.round(px),Math.round(py),2,2);
+      }
+      for(let i=0;i<5;i++){
+        const px=i*410+255-cam*.52;
+        for(let k=0;k<5;k++){
+          const rise=(t*19+k*13+i*11)%68;
+          x.fillStyle=`rgba(129,187,195,${.07*(1-rise/68)})`;
+          x.fillRect(Math.round(px+Math.sin(t*.7+k)*7-rise*.12),Math.round(F-18-rise),12+rise*.35,6);
+        }
+      }
+    }
+    x.restore();
   }
   function drawBackdrop(x,n,F=430){
     if(!ready(n))return false;const id=key(n),im=image(id);
@@ -45,6 +104,7 @@
       const garage=blend>0&&home&&home.drawWorldBack(x,n,F,true);
       x.globalAlpha=garage?1-blend:1;architecture(x,im,sw,sy,cam,F);x.globalAlpha=1;
     }else architecture(x,im,sw,sy,cam,F);
+    if(id==='warden')drawHangarDepth(x,n,F,false);
     x.restore();return true;
   }
   function drawGround(x,n,F=430){
@@ -58,6 +118,7 @@
       const scale=Math.max(.64,(H-F)/sh),width=im.naturalWidth*scale,offset=-((Number(n.cam)||0)%width);
       for(let dx=offset;dx<x.canvas.width;dx+=width)x.drawImage(im,0,sy,im.naturalWidth,sh,dx,F,width,sh*scale);
     }
+    if(id==='warden')drawHangarDepth(x,n,F,true);
     x.restore();return true;
   }
   function drawPlatforms(x,n,F=430){

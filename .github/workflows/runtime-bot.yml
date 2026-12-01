@@ -141,6 +141,7 @@ jobs:
         continue-on-error: true
         env:
           NIGHT_DEBUG: ${{ github.event_name == 'workflow_dispatch' && inputs.night_debug }}
+          BOT_CHROMIUM_CHANNEL: ""
         run: |
           set +e
           # Match the authoritative Night Combat Integration gate. The bot runs three

@@ -7,7 +7,7 @@
 (function(root){
   "use strict";
   if(!root||root.TechOpsProductionBootstrap)return;
-  var VERSION=51,BUILD="20261119-state-machines-r2",started=false,done=false;
+  var VERSION=54,BUILD="20261130-world-depth",started=false,done=false;
   var FILES=[
     "runtime_mode_shell.js",
     "production_asset_registry.js",
@@ -20,6 +20,8 @@
     "night_move_atlas.js",
     "night_move_visuals.js",
     "runtime_scene_art.js",
+    "good_dogs_retro.js",
+    "runtime_world_depth.js",
     "night_combat_input.js",
     "night_mobile_visual_cohesion.js",
     "production_gameplay_experience.js",
