@@ -43,6 +43,7 @@ const tests = [
   "test_good_dogs_retro.js",
   "test_runtime_world_depth.js",
   "test_good_dogs_state_integrity.js",
+  "test_good_dogs_retry.js",
   "test_campaign_world_visuals.js",
   "test_campaign_late_game_contracts.js",
   "test_campaign_swarm_migration.js",
