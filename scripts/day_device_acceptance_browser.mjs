@@ -109,8 +109,15 @@ async function screenshot(page, id, scene) {
   await page.locator('#dlg-text, .day-workspace, .day-evidence').evaluateAll(nodes => nodes.forEach(el => { el.scrollTop = 0; }));
   await page.screenshot({ path: `${out}/${id}-${scene}.png`, fullPage: true });
 }
-async function assertConsole(page, label) {
+async function assertConsole(page, label, stationId) {
   await page.locator('#dialogue.day-device-mode').waitFor({ state: 'visible' });
+  // The modal opens before the lazily loaded equipment drawing rerenders it.
+  // Wait for this physical station's actual SVG before taking a layout snapshot.
+  await page.waitForFunction(id => {
+    const active = window.TechOpsDayExperience?.active();
+    const drawing = document.querySelector('#dialogue.day-device-mode .day-device-stage svg[role="img"][aria-label]');
+    return active?.stationId === id && active.surface === 'physical' && !!drawing?.getClientRects().length;
+  }, stationId, { timeout: 10000 });
   const layout = await page.evaluate(() => {
     const dialog = document.querySelector('#dialogue.day-device-mode'), rect = dialog.getBoundingClientRect();
     const progress = dialog.querySelector('.day-progress');
@@ -416,7 +423,7 @@ try {
       result.checks.push('Remote device and workstation entry are rejected without teleporting');
 
       result.printerFixture = await fixtureAtStation(page, 'shipping_printer');
-      result.printerLayout = await assertConsole(page, `${profile.id} printer`);
+      result.printerLayout = await assertConsole(page, `${profile.id} printer`, 'shipping_printer');
       assert.equal(result.printerLayout.diagram, true);
       assert.equal(await page.locator('.day-stage-nav [data-day-action="screen"]').count(), 0, 'printer hardware has no remote desktop tab');
       await page.locator('.day-hotspot[data-value="printer_self_test"]').click();
