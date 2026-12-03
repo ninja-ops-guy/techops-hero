@@ -82,18 +82,22 @@ step = function (dt) {
   }
 };
 
+function workplacePhoneOptions() {
+  if (!window.TechOpsDayExperience || !S || S.nightMode || S.inBattle || S.gameOver || S.meta?._standaloneMode || (S.room && !window.TechOpsDayExperience.sideDeskNearby()) || !window.TechOpsCampaign || !window.TechOpsCampaign.load(localStorage).flags.day_work_unlocked) return [];
+  return [{ t: "Remote teammates · workplace support", f: () => window.TechOpsDayExperience.openWorkplace("remote") }];
+}
 function phonePanel() {
   const s = S, ph = phoneState();
   ph.unread = 0;
   const badge = document.getElementById("v54-badge");
   if (badge) badge.classList.add("hidden");
   const open = s.tickets.filter(t => !t.done && t.type && !t.ambient);
-  if (!open.length) return dlg("📱 TEAMS", "Zero unread. The queue is silent.<br><small>This never happens. Enjoy it.</small>", [{ t: "Close", f: closeDlg }]);
+  if (!open.length) return dlg("📱 TEAMS", "Zero unread. The queue is silent.<br><small>This never happens. Enjoy it.</small>", workplacePhoneOptions().concat([{ t: "Close", f: closeDlg }]));
   const opts = open.slice(0, 6).map(t => ({
     t: `${t.vip ? "⭐ " : ""}${t.type.icon} ${t.name}: "${(PHONE_LINES[t.type.id] || t.type.label).slice(0, 34)}…"`,
     f: () => phoneTicketActions(t),
   }));
-  opts.push({ t: "Close phone", f: closeDlg });
+  opts.push(...workplacePhoneOptions(), { t: "Close phone", f: closeDlg });
   dlg("📱 TEAMS — UNREAD", `${open.length} open ticket${open.length > 1 ? "s" : ""} buzzing.<br><small>Reply, remote in, delegate, or escalate — right from your pocket.</small>`, opts);
 }
 function phoneTicketActions(t) {

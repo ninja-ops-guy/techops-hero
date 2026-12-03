@@ -49,7 +49,12 @@
     return ['device', 'order'];
   }
   function details(station, id) {
-    return id === 'device' ? benches[station.caseId] : tools[id];
+    return id === 'device' ? bench(station) || ['Device tools unavailable', 'services'] : tools[id];
+  }
+  function bench(station) {
+    const added = root.TechOpsDayWorkplaceCases && root.TechOpsDayWorkplaceCases.BENCHES;
+    const id = station.caseId, value = Object.prototype.hasOwnProperty.call(benches, id) ? benches[id] : added && Object.prototype.hasOwnProperty.call(added, id) ? added[id] : null;
+    return Array.isArray(value) && value.length === 5 && value.every(x => typeof x === 'string') && Object.prototype.hasOwnProperty.call(paths, value[1]) ? value : null;
   }
   function state(session) {
     if (!session.doors) session.doors = { app: '', minimized: false, maximized: false, user: 'clerk', grant: '', startup: '', jobs: [] };
@@ -96,7 +101,9 @@
     return html + button('Check local sign-in', 'observe', 'local_login') + button('Ping line controller', 'observe', 'controller_reachability');
   }
   function deviceApp(station, data) {
-    const [, , device, repair, verify] = benches[station.caseId];
+    const config = bench(station);
+    if (!config) return '<p role="alert">This device’s diagnostic tools are unavailable. Return to the field board and reopen its service call.</p>';
+    const [, , device, repair, verify] = config;
     const rec = data.record, def = data.def;
     let html = rows([['Device', device], ['Service record', data.complete ? 'Closed' : rec.technicalVerified ? 'Awaiting requester' : rec.fixApplied ? 'Repair applied' : 'Under investigation']]);
     if (data.complete || rec.technicalVerified) return html + '<p>' + esc(def.technicalCheck) + '</p>';

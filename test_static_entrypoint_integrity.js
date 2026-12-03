@@ -19,15 +19,19 @@ for(const src of ["v64_hooks.js","v70_hooks.js","v73_hooks.js","v74_hooks.js","v
 for(const src of ["good_boys_progression_authority.js","katrin_manchez.atlas.js"]){assert.strictEqual(refFor(src),src+"?v=20260912-local-coop-r3");}
 for(const src of ["campaign_world_visuals.js","v66_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20260928-day-field-r3");
 assert.strictEqual(refFor("runtime_day_audio.js"),"runtime_day_audio.js?v=20261118-inspect-r1");
-assert.strictEqual(refFor("runtime_day_cases.js"),"runtime_day_cases.js?v=20261105-doors-r1");
+for(const src of ["game.js","runtime_day.js","runtime_day_world.js","runtime_day_cases.js","v54_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261203-workplace-r1");
 assert.strictEqual(refFor("v67_hooks.js"),"v67_hooks.js?v=20261107-fixed-contacts-r1");
-for(const src of ["game.js","runtime_day.js","runtime_day_world.js","campaign_native_act1.js","v55_hooks.js","v63_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
+for(const src of ["campaign_native_act1.js","v55_hooks.js","v63_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
 assert.ok(html.includes('href="runtime_day.css?v=20261120-day-field"'));
-for(const [asset,version] of [["runtime_day_doors.js","20261105-doors-r1"],["runtime_day_doors.css","20261120-day-field"]]){
+for(const [asset,version] of [["runtime_day_doors.js","20261203-workplace-r1"],["runtime_day_doors.css","20261120-day-field"]]){
   const url=asset+"?v="+version;
   assertLocalFile(url,"Doors");
   assert.ok(!html.includes(asset),"Doors assets load only when a computer is used");
   assert.ok(fs.readFileSync("runtime_day.js","utf8").includes(url));
+}
+for(const asset of ["runtime_day_workplace.js","runtime_day_workplace_cases.js","runtime_day_workplace_model.js","runtime_day_workplace.css","runtime_day_diagrams.js"]){
+  assertLocalFile(asset,"Workplace expansion");
+  assert.ok(!html.includes(asset),"Workplace assets must load on demand: "+asset);
 }
 const bootstrapBuild=fs.readFileSync("production_bootstrap.js","utf8").match(/BUILD="([A-Za-z0-9._-]+)"/);
 for(const src of ["v725_hooks.js"]){assert.strictEqual(refFor(src),src+"?v=20260921-presentation-r1");}

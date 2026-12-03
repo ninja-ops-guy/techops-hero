@@ -1,0 +1,42 @@
+/* Lazy Day workplace tools share the established modal and touch ownership. */
+body.day-workplace-open #touch-ui,body.day-workplace-open #day-route-hud,body.day-workplace-open #see-world-linked-button{visibility:hidden!important;pointer-events:none!important}
+#dialogue.day-workplace-mode{position:fixed!important;inset:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important;transform:none!important;width:auto!important;max-width:1120px!important;height:auto!important;max-height:none!important;margin:0 auto!important;padding:0!important;display:flex!important;flex-direction:column;background:#0d1c26!important;color:#e2eced;border:1px solid #607c85!important;overflow:hidden!important;box-shadow:0 16px 80px #0009;font-family:system-ui,sans-serif!important}
+#dialogue.day-workplace-mode #dlg-name,#dialogue.day-workplace-mode #dlg-options{display:none!important}
+#dialogue.day-workplace-mode #dlg-text{flex:1;min-height:0;max-height:none!important;padding:0!important;margin:0!important;overflow:hidden!important;font:16px/1.5 system-ui,sans-serif!important;white-space:normal!important}
+.workplace-shell{height:100%;display:flex;flex-direction:column;min-height:0}
+.workplace-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px;background:#19303c;border-bottom:1px solid #45606d}
+.workplace-top strong{display:block;font-size:19px;letter-spacing:.06em;color:#eef8f8}
+.workplace-top small{display:block;font-size:13px;color:#9ac7cd}
+.workplace-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 24px;border-bottom:1px solid #304c59;background:#102530}
+#dialogue.day-workplace-mode button{font:600 14px/1.35 system-ui,sans-serif!important;min-width:44px;min-height:44px;padding:10px 14px;margin:3px 4px 3px 0;border:1px solid #537784;border-radius:6px;background:#203e4b;color:#f1f6f5;box-shadow:none;cursor:pointer;white-space:normal;overflow-wrap:anywhere;max-width:100%;transform:none!important;transition:background .12s}
+#dialogue.day-workplace-mode button:hover:not(:disabled){background:#305d69}
+#dialogue.day-workplace-mode button[aria-current=page]{background:#85cfce;color:#112b35;border-color:#b9f1e8}
+#dialogue.day-workplace-mode button:focus-visible,#dialogue.day-workplace-mode input:focus-visible,#dialogue.day-workplace-mode select:focus-visible,#dialogue.day-workplace-mode textarea:focus-visible{outline:3px solid #e3b970;outline-offset:3px}
+#dialogue.day-workplace-mode button:disabled{opacity:.5;cursor:default}
+.workplace-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:24px;scroll-padding:16px}
+.workplace-content h2{font-size:25px;line-height:1.2;letter-spacing:-.02em;margin:0 0 10px;color:#f2f7f8}
+.workplace-content h3{font-size:18px;line-height:1.35;margin:0 0 10px;color:#dfeff0}
+.workplace-content p{margin:0 0 14px;color:#c3d4da}
+.workplace-content small{font-size:13px;color:#9bbdc8}
+.workplace-section-heading{max-width:760px;margin-bottom:22px}
+.workplace-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.workplace-metrics>div{padding:16px;border:1px solid #41616e;background:#142f3b;border-radius:8px}
+.workplace-metrics strong{display:block;font-size:27px;line-height:1.3;color:#a9e0d8}
+.workplace-metrics span{display:block;font-size:13px;color:#b5cbd2;margin-top:4px}
+.workplace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:20px}
+.workplace-grid article,.workplace-content>article{min-width:0;border:1px solid #355461;border-radius:8px;padding:18px;background:#122a36}
+.workplace-grid article>small{display:block;text-transform:uppercase;letter-spacing:.03em;margin-bottom:8px}
+.workplace-note,.workplace-feedback{padding:14px 16px;border-left:3px solid #d6af71;background:#24353c;color:#f3dfb8!important;border-radius:2px;margin:0 0 18px!important}
+.workplace-feedback{border-color:#8bcbbb;background:#183c3c;color:#c4e9dc!important}
+.workplace-feedback[data-error=true]{border-color:#ed9e86;background:#402f31;color:#ffdacd!important}
+.workplace-stock{font-size:14px;line-height:1.8}
+.workplace-mono{font-family:ui-monospace,monospace;overflow-wrap:anywhere;color:#95c2d0!important}
+.workplace-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 24px}
+.workplace-details>div{padding:12px;background:#172f3a;border:1px solid #304f5b;border-radius:5px}
+.workplace-details dt{font-size:13px;color:#8cafbc}.workplace-details dd{margin:4px 0 0;color:#e8f1f1;overflow-wrap:anywhere}
+.workplace-content label{display:block;max-width:600px;margin:14px 0;font-size:14px;color:#b9d1d9}
+.workplace-content input,.workplace-content select,.workplace-content textarea{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:6px;padding:10px 12px;border:1px solid #5a7b88;border-radius:5px;background:#091f2b;color:#edf7f6;font:16px/1.5 system-ui,sans-serif}
+.workplace-checklist,.workplace-list{margin:14px 0 20px;padding-left:22px}.workplace-checklist li,.workplace-list li{padding:10px 0 14px;border-bottom:1px solid #304b57}.workplace-checklist p{font-size:14px;margin:6px 0 10px}.workplace-checklist strong{font-size:15px}.workplace-checklist small{display:block}
+.workplace-actions{display:flex;flex-wrap:wrap;gap:5px}.workplace-handoff{border-top:1px solid #405b66;margin-top:24px;padding-top:20px}.workplace-success{border-color:#6cae9f!important}
+@media(max-width:620px){#dialogue.day-workplace-mode{inset:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))!important}.workplace-top{padding:12px;gap:8px}.workplace-top strong{font-size:15px}.workplace-top small{font-size:12px}.workplace-tabs{padding:8px;gap:2px}.workplace-tabs button{flex:1 0 28%;padding:8px!important;margin:2px!important}.workplace-content{padding:16px}.workplace-content h2{font-size:23px}.workplace-grid{grid-template-columns:1fr}.workplace-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.workplace-metrics>div{padding:12px}.workplace-details{grid-template-columns:1fr}.workplace-content button{width:100%;margin-right:0!important}.workplace-top button{max-width:105px!important;font-size:12px!important}.workplace-actions{display:block}}
+@media(max-height:430px) and (min-width:621px){.workplace-top{padding:6px 16px}.workplace-top strong{font-size:15px}.workplace-tabs{padding:4px 16px}.workplace-content{padding:14px 20px}}

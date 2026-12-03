@@ -182,6 +182,31 @@
   var PHASES=['inspect','authorize','remediate','technical','requester','complete'];
   var NEXT={inspect:'Inspect physical clues and device diagnostics, then support a cause.',authorize:'Coordinate the bounded repair with its owner.',remediate:'Apply the approved repair.',technical:'Verify the technical path.',requester:'Ask the requester to perform the real task.',complete:'Service restored and requester verified.'};
   function assert(ok,message){if(!ok)throw new Error(message);}
+  function safeId(id){return typeof id==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(id)&&['constructor','prototype','__proto__','shipping_cannot_print','plating_workstation_down','impossible_access_event'].indexOf(id)<0;}
+  function same(value){if(Array.isArray(value))return '['+value.map(same).join(',')+']';if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(function(k){return JSON.stringify(k)+':'+same(value[k]);}).join(',')+'}';return JSON.stringify(value);}
+  function register(definitions){
+    assert(definitions&&typeof definitions==='object','Day case definitions required');
+    var incoming=Array.isArray(definitions)?definitions:Object.keys(definitions).map(function(id){assert(definitions[id]&&definitions[id].id===id,'Day case key and id disagree');return definitions[id];});
+    var pending=Object.create(null),seen=Object.create(null);
+    incoming.forEach(function(source){
+      assert(source&&safeId(source.id)&&!seen[source.id],'Invalid or duplicated Day case id');seen[source.id]=true;
+      var def=JSON.parse(JSON.stringify(source));
+      ['title','deviceKind','deviceLabel','roomId','zoneId','requester','humanNeed','symptom','authorization','remediation','technicalCheck','requesterCheck'].forEach(function(k){assert(typeof def[k]==='string'&&def[k].trim(),'Missing Day case '+k);});
+      assert(['physical','screen'].indexOf(def.repairSurface)>=0,'Invalid Day case repair surface');
+      assert(Array.isArray(def.evidence)&&def.evidence.length>=2&&Array.isArray(def.hypotheses)&&def.hypotheses.length>=2,'Day case needs independent evidence and hypotheses');
+      var clues=Object.create(null),causes=Object.create(null);
+      def.evidence.forEach(function(e){
+        assert(e&&safeId(e.id)&&!clues[e.id]&&typeof e.label==='string'&&e.label.trim()&&typeof e.text==='string'&&e.text.trim(),'Invalid or duplicated Day case evidence');clues[e.id]=true;
+        var h=e.hotspot;assert(['physical','screen'].indexOf(e.surface)>=0&&h&&['x','y','w','h'].every(function(k){return Number.isFinite(h[k]);})&&h.x>=0&&h.y>=0&&h.w>0&&h.h>0&&h.x+h.w<=100&&h.y+h.h<=100,'Invalid Day case observation surface or hotspot');
+      });
+      def.hypotheses.forEach(function(h){assert(h&&safeId(h.id)&&!causes[h.id]&&typeof h.label==='string'&&h.label.trim()&&typeof h.reason==='string'&&h.reason.trim(),'Invalid or duplicated Day case hypothesis');causes[h.id]=true;});
+      assert(causes[def.correctHypothesis]&&Array.isArray(def.requiredEvidence)&&def.requiredEvidence.length>=2&&def.requiredEvidence.every(function(id,i,all){return clues[id]&&all.indexOf(id)===i;}),'Invalid Day case supported cause or required evidence');
+      assert(Array.isArray(def.notifications)&&def.notifications.length&&def.notifications.every(function(n){return typeof n==='string'&&n.trim();}),'Day case notification required');
+      if(Object.prototype.hasOwnProperty.call(CASES,def.id))assert(same(CASES[def.id])===same(def),'Cannot replace existing Day case: '+def.id);
+      else pending[def.id]=freeze(def);
+    });
+    var added=Object.keys(pending).length;if(added)CASES=freeze(Object.assign(Object.create(null),CASES,pending));return added;
+  }
   function definition(id){assert(Object.prototype.hasOwnProperty.call(CASES,id),'Unknown Day device case: '+id);return CASES[id];}
   function ids(){return Object.keys(CASES);}
   function create(id){definition(id);return {version:VERSION,caseId:id,phase:'inspect',evidence:[],ruledOut:[],hypothesis:null,authorized:false,fixApplied:false,technicalVerified:false,requesterVerified:false};}
@@ -232,5 +257,5 @@
     var def=checked(record),stage=PHASES.indexOf(record.phase),count=record.evidence.length;
     return {caseId:record.caseId,title:def.title,phase:record.phase,status:stage===5?'VERIFIED / RESTORED':'OPEN',complete:stage===5,evidenceCount:count,evidenceTotal:def.evidence.length,progress:stage===0?Math.round(count/def.evidence.length*20):stage*20,nextAction:NEXT[record.phase],perfect:stage===5&&record.ruledOut.length===0};
   }
-  return Object.freeze({VERSION:VERSION,CASES:CASES,definition:definition,ids:ids,create:create,observe:observe,hypothesize:hypothesize,authorize:authorize,remediate:remediate,verifyTechnical:verifyTechnical,verifyRequester:verifyRequester,phase:phase,summary:summary});
+  return Object.freeze({VERSION:VERSION,get CASES(){return CASES;},register:register,definition:definition,ids:ids,create:create,observe:observe,hypothesize:hypothesize,authorize:authorize,remediate:remediate,verifyTechnical:verifyTechnical,verifyRequester:verifyRequester,phase:phase,summary:summary});
 });
