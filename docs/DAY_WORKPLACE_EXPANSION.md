@@ -103,7 +103,7 @@ Continue restores inventory, pending deliveries, case observations, remote stage
 
 ## Verification and browser acceptance
 
-The production gate and targeted results below were observed for the completed implementation. The distributed patch receipt records its exact commit and verification commands. Local browser validation is blocked. The Day device CI workflow now runs both the original field browser suite and the new workplace suite, publishing their reports and screenshots for the exact PR head.
+The production gate and targeted results below were observed for the completed implementation. The distributed patch receipt records its exact commit and verification commands. The Day device CI workflow runs the original field browser suite and the new workplace suite as separate jobs, publishing reports and screenshots for the exact PR head. Use the attached CI report and patch receipt for the final rendered-browser result; the local environment cannot launch Chromium.
 
 | Command | Observed status and scope |
 | --- | --- |
@@ -112,15 +112,9 @@ The production gate and targeted results below were observed for the completed i
 | `node test_day_workplace_integration.js` | **PASS — 23/23 scenarios.** Production UI code in a VM/fake DOM, proximity and modal ownership, stale callbacks, field lazy loading, rollback, rewards, and save-state invariants. This is not a rendered browser test. |
 | `node --check scripts/day_workplace_browser.mjs` | **PASS — syntax only.** |
 | `npm test` | **PASS — all 125 test programs, repository syntax (629 files), and the action-atlas quarantine check.** |
-| `WORKPLACE_BASE_URL=http://127.0.0.1:4199 node scripts/day_workplace_browser.mjs` | **BLOCKED — zero browser checks executed; desktop, compact, and landscape profiles all `not_run`.** |
+| `npm run test:browser:workplace` | Runs in CI using the installed Chromium. The attached report identifies the tested commit, per-profile results, interactions, layout checks, screenshots, and errors. |
 
-The browser attempt could not launch because this environment lacks the Playwright executable at:
-
-```text
-/home/agent/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell
-```
-
-The system Chromium wrapper also lacked its real binary, and installation returned a restricted-network 403 response. The supported cloud-browser fallback could not reach the local preview (`ERR_CONNECTION_REFUSED`); subsequent acquisition was rejected by its URL security policy. No screenshots, layout assertions, touch assertions, or visual evidence were obtained from those local attempts. The new CI step runs the workplace acceptance script with the project’s installed Chromium build and uploads evidence for review. The browser report records the attempted source identity. Run acceptance again against the exact review candidate in an environment with a usable Chromium.
+The local environment lacks a working Chromium binary; browser installation returned a restricted-network 403 response, and the supported cloud preview could not reach the local server. Those attempts yielded no browser evidence. CI uses the project’s installed Chromium build and is the source of the rendered evidence. Browser runs caught and drove fixes for the existing 08:30 Clear Head opening and a delayed weather notification covering the Workplace navigation; the panel now uses the established Day device modal layer. The browser script retains strict hit tests for visible controls.
 
 ### Reproducible browser acceptance script
 
@@ -140,7 +134,7 @@ Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to an installed supported Chromium if 
 
 ## Applying and reviewing the patch
 
-Use a clean branch based on `b56ea338b3b621ef4f03ba0d1d431cde1f611172`. Apply the supplied patch with `git apply --check` first, then `git apply`, or cherry-pick the final recorded patch commit. Run `npm test` from the repository root and serve that root with the project’s normal static HTTP workflow. The lazy JavaScript and CSS files must ship alongside the changed runtime files; publishing only `index.html` or the old bundles is incomplete.
+Use a clean branch based on `b56ea338b3b621ef4f03ba0d1d431cde1f611172`. Apply the supplied patch with `git apply --check` first, then `git apply`, or check out the draft PR branch. The patch includes the complete expansion and its follow-up fixes; cherry-picking only the last follow-up commit is insufficient. Run `npm test` from the repository root and serve that root with the project’s normal static HTTP workflow. The lazy JavaScript and CSS files must ship alongside the changed runtime files; publishing only `index.html` or the old bundles is incomplete.
 
 Before merge or deployment, verify the candidate against the distributed commit receipt, run browser acceptance in an environment with Chromium, and review the resulting screenshots and profile reports. This patch itself performs no merge, deployment, external inventory change, or real support action.
 

@@ -40,7 +40,7 @@ function sourceIdentity() {
 const report = {
   status: 'running', startedAt: new Date().toISOString(), browser: 'chromium', fixtureAssisted: true,
   scope: 'Production startup, real workplace and field controls, local asset operations, remote diagnosis and handoff, room readiness and save/Continue. Morning unlock, budget, exact station approaches with public modal entry in the same frame, and two priority/time probes are declared fixtures. Startup exercises the real floor-board buttons; all service actions use rendered controls. External requests are blocked. This is not an unassisted campaign playthrough, physical iPhone/Safari, decoded media or audible soundtrack certification.',
-  fixtures: ['After real New Day / Standard / dispatch controls, production Campaign assignment, standup and workstation transitions establish the declared morning fixture with the company video deliberately skipped; the real shift clock, including the 08:30 Clear Head opening, is preserved.', 'Budget set to $1000 for procurement coverage; original procedural critical flags cleared for the baseline remote-support scenario.', 'Player placed at the actual world-generated station approach. For workplace panels, public TechOpsDayExperience.openWorkplace(tab) claims its modal in the placement frame so native biome entry cannot race. This also reopens lazy tools after Continue. No case observations, hypotheses, repairs or requester outcomes are manufactured.', 'P1 and 15:39 clock probes temporarily change priority/clock and restore their prior values.'],
+  fixtures: ['After real New Day / Standard / dispatch controls, production Campaign assignment, standup and workstation transitions establish the declared morning fixture with the company video deliberately skipped; the real shift clock, including the 08:30 Clear Head opening, is preserved.', 'Budget set to $1000 for procurement coverage; original procedural critical flags cleared for the baseline remote-support scenario.', 'Player placed at the actual world-generated station approach. For workplace panels, public TechOpsDayExperience.openWorkplace(tab) claims its modal in the placement frame so native biome entry cannot race. This also reopens lazy tools after Continue. No case observations, hypotheses, repairs or requester outcomes are manufactured.', 'The real toast API displays a deterministic shift notice during an unchanged modal hit-test audit, then dismisses it through that API.', 'P1 and 15:39 clock probes temporarily change priority/clock and restore their prior values.'],
   source: sourceIdentity(), executedBrowserChecks: 0,
   profiles: profiles.map(p => ({ ...p, status: 'not_run', stages: [], fixtures: [], layouts: [], screenshots: [], pageErrors: [], nativeTaps: 0, nativeClicks: 0 }))
 };
@@ -190,6 +190,26 @@ async function priorityAndTime(page) {
   assert.equal(await workControl(page, 'remote_consent', 'remote_vpn_profile').isDisabled(), false);
   activeResult.fixtures.push({ kind: 'priority-and-clock', p1Probe: priorityTicket, lateClock: 939, restored: baseline });
 }
+async function toastLayer(page) {
+  await page.evaluate(() => {
+    if (typeof toast !== 'function') throw Error('The production toast API is unavailable');
+    toast('<b>Modal-layer regression</b><br>A delayed shift notice must remain behind workplace controls at every viewport.', 30000);
+  });
+  const notice = page.locator('#toast');
+  await notice.waitFor({ state: 'visible' });
+  activeResult.fixtures.push({ kind: 'visible-shift-toast', api: 'toast', effect: 'presentation only; no gameplay state change' });
+  try {
+    const layout = await auditLayout(page, 'workplace-with-visible-toast');
+    assert.equal(await notice.isVisible(), true, 'The toast remains present throughout the strict control hit-test audit');
+    return { ...layout, toastVisibleDuringAudit: true };
+  } catch (error) {
+    await screenshot(page, 'toast-obstruction');
+    throw error;
+  } finally {
+    await page.evaluate(() => toast('', 0));
+    await notice.waitFor({ state: 'hidden' });
+  }
+}
 async function assetOperations(page) {
   await atStation(page, 'mike_desk', false, 'inventory');
   await work(page, 'asset', 'OPS-KBD-001');
@@ -338,6 +358,7 @@ try {
     const page = await context.newPage(); activePage = page;
     page.on('pageerror', error => result.pageErrors.push(String(error.stack || error)));
     await stage('production-start-and-overview', () => startup(page));
+    await stage('workplace-modal-above-day-toast', () => toastLayer(page));
     await stage('priority-and-remaining-shift-guards', () => priorityAndTime(page));
     await stage('asset-lifecycle-and-stale-order', () => assetOperations(page));
     await stage('remote-vpn-complete', () => remoteSupport(page, 'remote_vpn_profile'));
