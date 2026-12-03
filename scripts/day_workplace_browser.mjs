@@ -40,7 +40,7 @@ function sourceIdentity() {
 const report = {
   status: 'running', startedAt: new Date().toISOString(), browser: 'chromium', fixtureAssisted: true,
   scope: 'Production startup, real workplace and field controls, local asset operations, remote diagnosis and handoff, room readiness and save/Continue. Morning unlock, budget, exact station approaches and two priority/time probes are declared fixtures. External requests are blocked. This is not an unassisted campaign playthrough, physical iPhone/Safari, decoded media or audible soundtrack certification.',
-  fixtures: ['Canonical morning flags set to the clocked-in state after real New Day / Standard / dispatch controls; the production shift clock, including the 08:30 Clear Head opening, is preserved.', 'Budget set to $1000 for procurement coverage; original procedural critical flags cleared for the baseline remote-support scenario.', 'Player placed at the actual world-generated station approach; no case observations, hypotheses, repairs or requester outcomes are manufactured.', 'P1 and 15:39 clock probes temporarily change priority/clock and restore their prior values.'],
+  fixtures: ['After real New Day / Standard / dispatch controls, production Campaign assignment, standup and workstation transitions establish the declared morning fixture with the company video deliberately skipped; the real shift clock, including the 08:30 Clear Head opening, is preserved.', 'Budget set to $1000 for procurement coverage; original procedural critical flags cleared for the baseline remote-support scenario.', 'Player placed at the actual world-generated station approach; no case observations, hypotheses, repairs or requester outcomes are manufactured.', 'P1 and 15:39 clock probes temporarily change priority/clock and restore their prior values.'],
   source: sourceIdentity(), executedBrowserChecks: 0,
   profiles: profiles.map(p => ({ ...p, status: 'not_run', stages: [], fixtures: [], layouts: [], screenshots: [], pageErrors: [], nativeTaps: 0, nativeClicks: 0 }))
 };
@@ -138,7 +138,14 @@ async function startup(page) {
     if (S.room) v69ExitRoom();
     const productionClock = S.clock, clearHead = !!S._v733clear;
     const campaign = TechOpsCampaign.load(localStorage);
-    Object.assign(campaign.flags, { standup_completed: true, workstation_checked: true, red_in_mirror_heard: true, felicia_video_watched: true, day_work_unlocked: true });
+    if (!campaign.flags.standup_completed) {
+      const owners = { shipping_cannot_print: 'mike', plating_workstation_down: 'amit', impossible_access_event: 'mike' };
+      for (const [id, owner] of Object.entries(owners)) {
+        if (!campaign.assignments[id]) TechOpsCampaign.assignTicket(campaign, id, owner);
+      }
+      TechOpsCampaign.completeStandup(campaign);
+    }
+    if (!campaign.flags.day_work_unlocked) TechOpsCampaign.completeWorkstation(campaign, { feliciaVideoSkipped: true });
     if (TechOpsCampaign.save(campaign, localStorage) === false) throw Error('Morning fixture could not be saved');
     S.meta.dayStandupIntroSeen = S.day;
     S.meta.dayWorkUnlocked = true; S.meta.ticketTimersActive = true;
@@ -146,7 +153,7 @@ async function startup(page) {
     const critical = S.tickets.map(t => ({ id: t.id, critical: !!t.critical }));
     S.tickets.forEach(t => { t.critical = false; });
     TechOpsCampaignNativeAct1.ensureWorld(); TechOpsDayWorld.ensureWorld(); TechOpsDayExperience.syncHud();
-    return { morningUnlocked: true, originalCritical: critical, budget: S.budget, productionClock, clearHead, clock: S.clock, canonicalTickets: Object.keys(campaign.tickets) };
+    return { morningUnlocked: true, setup: 'guarded production Campaign transitions; declared opening fixture', originalCritical: critical, budget: S.budget, productionClock, clearHead, clock: S.clock, canonicalFlags: campaign.flags, canonicalAssignments: campaign.assignments, canonicalTickets: Object.keys(campaign.tickets) };
   });
   activeResult.fixtures.push({ kind: 'morning-and-budget', ...fixture });
   assert.equal(fixture.clock, fixture.productionClock, 'Morning unlock fixture preserves the real production clock');
