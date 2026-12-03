@@ -327,15 +327,25 @@ async function continueSaved(page) {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.TechOpsProductionTitleExperience?.state().ready, null, { timeout: 45000 });
   await press(page, page.locator('#btn-continue'));
-  await page.waitForFunction(() => window.S?.map && window.TechOpsDayExperience && !S.inDialog);
+  await page.waitForFunction(() => window.S?.map && window.TechOpsDayExperience);
   const resumed = await page.evaluate(() => ({ workplace: S.meta.workplace, cases: S.meta.dayCases, clock: S.clock, budget: S.budget, xp: S.xp }));
   assert.deepEqual(resumed, saved, 'Continue retains exact inventory, work, rewards and shift clock');
+  let interruption = null;
+  const queueLabel = '⏰ "I\'ll come by — put it in the queue"';
+  const queue = page.getByRole('button', { name: queueLabel, exact: true });
+  if (await queue.isVisible()) {
+    const title = await page.locator('#dlg-name').innerText();
+    assert.match(title, /^🙋 .+ flags you down$/, 'Only the known ambient queue prompt is handled after Continue');
+    await press(page, queue);
+    interruption = { title, choice: queueLabel, input: activeResult.touch ? 'native tap' : 'native click', effect: 'Acknowledged the existing request; its queue cooldown and stress response use the production callback.' };
+  }
+  assert.equal(await page.evaluate(() => !!S.inDialog), false, 'Continue must not silently dismiss an unrecognized dialogue');
   // Startup already exercises the real floor-board buttons. Reuse the declared
   // same-frame placement/modal fixture here to restore only lazy definitions/UI.
   await atStation(page, 'mike_desk', false, 'report');
   assert.deepEqual(await page.evaluate(() => ({ workplace: S.meta.workplace, cases: S.meta.dayCases, clock: S.clock, budget: S.budget, xp: S.xp })), saved, 'Reopening lazy tools cannot recreate jobs or duplicate rewards');
   await auditLayout(page, 'resumed-handoff'); await screenshot(page, 'resumed-handoff');
-  return { clock: saved.clock, budget: saved.budget, xp: saved.xp, fieldCases: Object.keys(saved.cases), orderCount: saved.workplace.orders.length };
+  return { clock: saved.clock, budget: saved.budget, xp: saved.xp, fieldCases: Object.keys(saved.cases), orderCount: saved.workplace.orders.length, interruption };
 }
 
 try {
