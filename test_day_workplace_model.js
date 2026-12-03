@@ -23,6 +23,31 @@ test('definitions are immutable and initial on-site stock has unique tags and se
   const summary=model.summary(s.record,s.context);assert.equal(summary.stock.apple_laptop,1);assert.equal(summary.stock.keyboard,1);assert.equal(summary.stock.google_meet_kit,0);assert.equal(summary.remoteOpen,3);
   const available=model.available(s.record,'apple_laptop');available[0].status='retired';assert.equal(model.available(s.record,'apple_laptop').length,1);
 });
+test('Clear Head early starts accept field completion and finite fractional play values',()=>{
+  // v733_hooks.js starts a recovered shift at 08:30, before the default 09:00.
+  const s=session({clock:510,budget:80.25});fields(s);
+  assert.equal(s.record.remote.remote_vpn_profile.openedClock,510);
+  s.act('field_complete',{caseId:'laptop_dock_link'});assert.equal(s.outcomes.xp,15);assert.equal(s.context.clock,510);
+  s.context.clock=533.5;s.act('field_complete',{caseId:'printer_queue_blocked'});assert.equal(s.outcomes.xp,30);
+  s.act('order',{catalogId:'keyboard'});assert.equal(s.context.clock,536.5);assert.equal(s.context.budget,55.25);
+  const saved=clone(s.record);saved.remote.remote_vpn_profile.openedClock=540;model.validate(saved);
+  model.apply(saved,'reconcile',{expectedRevision:saved.revision,assetId:'OPS-MAC-003',serial:'TH-SIM-0003'},s.context);
+  assert.equal(saved.remote.remote_vpn_profile.openedClock,540,'Existing request ages survive the earlier shift window');
+});
+test('shift guard rejects invalid clocks, days and budgets without any record mutation',()=>{
+  const s=session();fields(s);const payload={caseId:'laptop_dock_link'};
+  for(const clock of [NaN,Infinity,-Infinity,-1,509.99,960.01,Number.MAX_VALUE]){
+    s.context.clock=clock;rejects(s,'field_complete',payload,/valid active shift/);
+  }
+  s.context.clock=510;
+  for(const budget of [NaN,Infinity,-Infinity,-0.01]){
+    s.context.budget=budget;rejects(s,'field_complete',payload,/valid active shift/);
+  }
+  s.context.budget=80.25;
+  for(const day of [NaN,Infinity,0,1.5]){
+    s.context.day=day;rejects(s,'field_complete',payload,/valid active shift/);
+  }
+});
 test('checkout, return and inspection enforce stock and assignment transitions',()=>{
   const s=session(),id='OPS-KBD-001';
   rejects(s,'checkout',{assetId:id,assignee:''},/Name the assigned/);

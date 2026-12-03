@@ -6,7 +6,9 @@
   if(root)root.TechOpsDayWorkplaceModel=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  var VERSION=1, CLOSE=16*60;
+  // Clear Head starts the production Day shift at 08:30 (v733_hooks.js).
+  // Requests age across this office window, even when the board opens later.
+  var VERSION=1, OPEN=8*60+30, CLOSE=16*60;
   function copy(value){return JSON.parse(JSON.stringify(value));}
   function freeze(value){Object.keys(value).forEach(function(key){if(value[key]&&typeof value[key]==='object')freeze(value[key]);});return Object.freeze(value);}
   function assert(ok,message){if(!ok)throw new Error(message);}
@@ -100,7 +102,7 @@
     ];
     var assets=items.map(function(row,i){var type=CATALOG[row[1]];return {id:row[0],serial:'TH-SIM-'+String(i+1).padStart(4,'0'),kind:row[1],model:type.model,status:row[2],assignee:row[3],location:row[4],acquiredDay:day,warrantyUntilDay:day+type.warrantyDays,lastVerifiedDay:0};});
     var remote={};
-    Object.keys(REMOTE_DEFINITIONS).forEach(function(id){remote[id]={id:id,openedDay:day,openedClock:540,phase:'queued',status:'open',consent:false,evidence:[],ruledOut:[],hypothesis:null,authorized:false,fixApplied:false,technicalVerified:false,requesterVerified:false,disposition:null,completedDay:null};});
+    Object.keys(REMOTE_DEFINITIONS).forEach(function(id){remote[id]={id:id,openedDay:day,openedClock:OPEN,phase:'queued',status:'open',consent:false,evidence:[],ruledOut:[],hypothesis:null,authorized:false,fixApplied:false,technicalVerified:false,requesterVerified:false,disposition:null,completedDay:null};});
     return {version:VERSION,revision:0,day:day,nextOrder:1,assets:assets,orders:[],rooms:{harbor_meet:roomState(day),orchard_teams:roomState(day)},roomAssets:{harbor_meet:'OPS-MEET-001',orchard_teams:'OPS-TEAMS-001'},roomAwards:{harbor_meet:0,orchard_teams:0},remote:remote,fieldAwards:{},ledger:[],stats:{assetMoves:0,remoteResolved:0,remoteHandedOff:0,roomChecks:0,roomsReady:0,spent:0}};
   }
   function validate(record){
@@ -167,8 +169,8 @@
   function available(record,kind){validate(record);return record.assets.filter(function(a){return a.status==='available'&&(!kind||a.kind===kind);}).map(copy);}
   function priority(request,context){
     var def=REMOTE_DEFINITIONS[request&&request.id];assert(def,'Unknown remote request.');
-    var day=Number(context&&context.day)||request.openedDay,clock=Number(context&&context.clock)||540;
-    var elapsed=Math.max(0,(day-request.openedDay)*420+clock-request.openedClock);
+    var day=Number(context&&context.day)||request.openedDay,clock=Number(context&&context.clock)||OPEN;
+    var elapsed=Math.max(0,(day-request.openedDay)*(CLOSE-OPEN)+clock-request.openedClock);
     return Math.max(1,def.priority-Math.floor(elapsed/def.slaMinutes));
   }
   function remainingMinutes(req){
@@ -186,7 +188,7 @@
     return {allowed:true,priority:p,reason:'Support can proceed within the remaining shift.'};
   }
   function summary(record,context){
-    validate(record);context=context||{day:record.day,clock:540};
+    validate(record);context=context||{day:record.day,clock:OPEN};
     var stock={};Object.keys(CATALOG).forEach(function(id){stock[id]=record.assets.filter(function(a){return a.kind===id&&a.status==='available';}).length;});
     var rooms=Object.keys(ROOMS).map(function(id){var current=record.rooms[id],checks=current.day===context.day?current.checks:[];return {id:id,label:ROOMS[id].label,stationId:ROOMS[id].stationId,checks:checks.slice(),ready:checks.length===ROOMS[id].checks.length,total:ROOMS[id].checks.length};});
     var remote=Object.keys(REMOTE_DEFINITIONS).map(function(id){var req=record.remote[id];return Object.assign(copy(req),{definition:REMOTE_DEFINITIONS[id],priority:priority(req,context),admission:admission(record,id,context),remainingMinutes:remainingMinutes(req)});});
@@ -196,7 +198,7 @@
   function apply(record,action,payload,context){
     validate(record);payload=payload||{};context=context||{};
     assert(plain(payload)&&payload.expectedRevision===record.revision,'This workplace view is stale. Reopen it before changing the record.');
-    assert(integer(context.day,record.day)&&Number.isFinite(context.clock)&&context.clock>=540&&context.clock<=CLOSE&&Number.isFinite(context.budget)&&context.budget>=0,'A valid active shift, clock and budget are required.');
+    assert(integer(context.day,record.day)&&Number.isFinite(context.clock)&&context.clock>=OPEN&&context.clock<=CLOSE&&Number.isFinite(context.budget)&&context.budget>=0,'A valid active shift, clock and budget are required.');
     var next=copy(record),result={changed:false,minutes:0,cost:0,xp:0,rep:0,message:''};
     if(context.day>next.day){next.day=context.day;Object.keys(ROOMS).forEach(function(id){next.rooms[id]=roomState(context.day);});}
     function changed(message,minutes){result.changed=true;result.message=message;result.minutes=minutes||0;}

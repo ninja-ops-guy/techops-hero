@@ -40,7 +40,7 @@ function sourceIdentity() {
 const report = {
   status: 'running', startedAt: new Date().toISOString(), browser: 'chromium', fixtureAssisted: true,
   scope: 'Production startup, real workplace and field controls, local asset operations, remote diagnosis and handoff, room readiness and save/Continue. Morning unlock, budget, exact station approaches and two priority/time probes are declared fixtures. External requests are blocked. This is not an unassisted campaign playthrough, physical iPhone/Safari, decoded media or audible soundtrack certification.',
-  fixtures: ['Canonical morning flags set to the clocked-in state after real New Day / Standard / dispatch controls.', 'Budget set to $1000 for procurement coverage; original procedural critical flags cleared for the baseline remote-support scenario.', 'Player placed at the actual world-generated station approach; no case observations, hypotheses, repairs or requester outcomes are manufactured.', 'P1 and 15:39 clock probes temporarily change priority/clock and restore their prior values.'],
+  fixtures: ['Canonical morning flags set to the clocked-in state after real New Day / Standard / dispatch controls; the production shift clock, including the 08:30 Clear Head opening, is preserved.', 'Budget set to $1000 for procurement coverage; original procedural critical flags cleared for the baseline remote-support scenario.', 'Player placed at the actual world-generated station approach; no case observations, hypotheses, repairs or requester outcomes are manufactured.', 'P1 and 15:39 clock probes temporarily change priority/clock and restore their prior values.'],
   source: sourceIdentity(), executedBrowserChecks: 0,
   profiles: profiles.map(p => ({ ...p, status: 'not_run', stages: [], fixtures: [], layouts: [], screenshots: [], pageErrors: [], nativeTaps: 0, nativeClicks: 0 }))
 };
@@ -136,18 +136,21 @@ async function startup(page) {
   const fixture = await page.evaluate(() => {
     if (S.inDialog) closeDlg();
     if (S.room) v69ExitRoom();
+    const productionClock = S.clock, clearHead = !!S._v733clear;
     const campaign = TechOpsCampaign.load(localStorage);
     Object.assign(campaign.flags, { standup_completed: true, workstation_checked: true, red_in_mirror_heard: true, felicia_video_watched: true, day_work_unlocked: true });
     if (TechOpsCampaign.save(campaign, localStorage) === false) throw Error('Morning fixture could not be saved');
     S.meta.dayStandupIntroSeen = S.day;
     S.meta.dayWorkUnlocked = true; S.meta.ticketTimersActive = true;
-    S.budget = 1000; S.clock = 540;
+    S.budget = 1000;
     const critical = S.tickets.map(t => ({ id: t.id, critical: !!t.critical }));
     S.tickets.forEach(t => { t.critical = false; });
     TechOpsCampaignNativeAct1.ensureWorld(); TechOpsDayWorld.ensureWorld(); TechOpsDayExperience.syncHud();
-    return { morningUnlocked: true, originalCritical: critical, budget: S.budget, clock: S.clock, canonicalTickets: Object.keys(campaign.tickets) };
+    return { morningUnlocked: true, originalCritical: critical, budget: S.budget, productionClock, clearHead, clock: S.clock, canonicalTickets: Object.keys(campaign.tickets) };
   });
   activeResult.fixtures.push({ kind: 'morning-and-budget', ...fixture });
+  assert.equal(fixture.clock, fixture.productionClock, 'Morning unlock fixture preserves the real production clock');
+  if (fixture.clearHead) assert.equal(fixture.clock, 510, 'Clear Head keeps the production 08:30 opening for workplace transactions');
   await board(page);
   await auditLayout(page, 'overview');
   await screenshot(page, 'overview');
@@ -157,15 +160,20 @@ async function priorityAndTime(page) {
   await work(page, 'tab', 'remote');
   await work(page, 'request', 'remote_vpn_profile');
   const baseline = await page.evaluate(() => ({ clock: S.clock, critical: S.tickets.map(t => !!t.critical) }));
-  await page.evaluate(() => { if (!S.tickets.length) throw Error('No procedural ticket for the priority fixture'); S.tickets[0].critical = true; TechOpsDayWorkplace.render(); });
+  const priorityTicket = await page.evaluate(() => {
+    const index = S.tickets.findIndex(t => !t.done && !t.ambient);
+    if (index < 0) throw Error('No active procedural ticket for the priority fixture');
+    S.tickets[index].critical = true; TechOpsDayWorkplace.render();
+    return { index, id: S.tickets[index].id };
+  });
   assert.equal(await workControl(page, 'remote_consent', 'remote_vpn_profile').isDisabled(), true, 'P1 office incident blocks lower-priority remote session');
-  await page.evaluate(() => { S.tickets[0].critical = false; S.clock = 939; TechOpsDayWorkplace.render(); });
+  await page.evaluate(critical => { S.tickets.forEach((t, i) => { t.critical = critical[i]; }); S.clock = 939; TechOpsDayWorkplace.render(); }, baseline.critical);
   assert.equal(await workControl(page, 'remote_consent', 'remote_vpn_profile').isDisabled(), true, 'Late-shift session reserves verification time');
   const unchanged = await page.evaluate(() => S.meta.workplace?.remote.remote_vpn_profile.phase || 'queued');
   assert.equal(unchanged, 'queued');
   await page.evaluate(({ clock, critical }) => { S.clock = clock; S.tickets.forEach((t, i) => { t.critical = critical[i]; }); TechOpsDayWorkplace.render(); }, baseline);
   assert.equal(await workControl(page, 'remote_consent', 'remote_vpn_profile').isDisabled(), false);
-  activeResult.fixtures.push({ kind: 'priority-and-clock', p1Probe: true, lateClock: 939, restored: baseline });
+  activeResult.fixtures.push({ kind: 'priority-and-clock', p1Probe: priorityTicket, lateClock: 939, restored: baseline });
 }
 async function assetOperations(page) {
   await atStation(page, 'mike_desk'); await board(page, 'inventory');
@@ -295,11 +303,14 @@ async function continueSaved(page) {
 }
 
 try {
+  if (!profiles.length) throw Error('WORKPLACE_PROFILES selected no profiles');
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
   // Use only the explicitly supplied executable or installed Playwright build.
   // Never download or search alternate hosts from this acceptance script.
+  report.browserExecutable = executablePath || chromium.executablePath();
   browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
-  if (!process.env.WORKPLACE_BASE_URL) server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { stdio: 'ignore' });
+  report.browserVersion = browser.version();
+  if (!process.env.WORKPLACE_BASE_URL) server = spawn('python3', ['scripts/media_http_server.py', '--port', String(port), '--bind', '127.0.0.1'], { stdio: 'ignore' });
   await waitForServer();
   for (const result of report.profiles) {
     activeResult = result; result.status = 'running';

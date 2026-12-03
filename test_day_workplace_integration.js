@@ -107,6 +107,23 @@ test('inventory actions require the physical desk and save one budget/time trans
   assert.equal(b.ctx.S.tickets[0].age,10);assert.equal(b.ctx.S.tickets[1].age,3);assert.equal(b.ctx.S.tickets[2].age,9);assert.equal(b.ctx.S.tickets[3].age,4);
   assert.strictEqual(b.ctx.S.tickets[0],b.ctx.S.npcs[0]);assert.equal(JSON.parse(b.ctx.persisted).meta.workplace.orders.length,1);
 });
+test('the real Clear Head morning permits stock and remote support from 08:30 with the starting budget',async()=>{
+  // game.js starts with $80/stress10; v733 setupDay gives that Clear Head
+  // shift an 08:30 clock. Clock-in unlocks work without resetting this time.
+  const stock=await boot();Object.assign(stock.ctx.S,{clock:510,budget:80});stock.move('mike_desk');assert(stock.P.open('procurement'));
+  assert.match(stock.html(),/08:30/);assert(stock.click('order','keyboard'));assert.equal(stock.ctx.S.clock,513);assert.equal(stock.ctx.S.budget,55);
+  assert.equal(JSON.parse(stock.ctx.persisted).meta.workplace.orders.length,1);
+  const remote=await boot(),id='remote_vpn_profile';Object.assign(remote.ctx.S,{clock:510,budget:80});assert(!remote.X.desktopNearby());remote.diagnoseRemote(id);
+  for(const action of ['remote_authorize','remote_repair','remote_technical','remote_requester'])assert(remote.click(action,id));
+  assert.equal(remote.ctx.S.clock,532);assert.equal(remote.ctx.S.budget,80);assert.equal(remote.ctx.S.xp,20);assert.equal(remote.ctx.S.meta.workplace.remote[id].requesterVerified,true);
+  assert.equal(JSON.parse(remote.ctx.persisted).meta.workplace.remote[id].status,'complete');
+});
+test('an 08:30 dock service can reach requester verification before 09:00 and save its reward',async()=>{
+  const b=await boot();Object.assign(b.ctx.S,{clock:510,budget:80});b.prepareField('laptop_dock_link');
+  assert.equal(b.ctx.S.clock,527);assert.equal(b.ctx.S.meta.dayCases.laptop_dock_link.phase,'requester');assert(b.X.transact('requester'));
+  assert.equal(b.ctx.S.clock,530);assert.equal(b.ctx.S.budget,80);assert.equal(b.ctx.S.xp,15);assert.equal(b.ctx.S.meta.workplace.fieldAwards.laptop_dock_link,1);
+  const saved=JSON.parse(b.ctx.persisted);assert.equal(saved.meta.dayCases.laptop_dock_link.phase,'complete');assert.equal(saved.clock,530);assert.equal(saved.xp,15);
+});
 test('save false or thrown failure restores records, budget, clock, XP, reputation and ticket age',async()=>{
   for(const failure of ['false','throw']){
     const b=await boot();b.move('mike_desk');assert(b.P.open('procurement'));const before=b.state(),rep=b.ctx.S.rep;b.ctx.saveMode=failure;

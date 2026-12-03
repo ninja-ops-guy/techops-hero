@@ -86,7 +86,7 @@ A remote request is admitted only when enough shift time remains for its remaini
 
 ## Time, rewards, save, and late-shift behavior
 
-Workplace actions use the existing Day clock, budget, XP, reputation, promotion state, and save function. They also age open procedural tickets as work consumes time. Individual actions cannot run past **16:00**. Field progress can remain incomplete for the next shift; late remote work directs the player toward a recorded handoff when its remaining steps cannot fit. Returning later does not manufacture a requester outcome.
+Workplace actions use the existing Day clock, budget, XP, reputation, promotion state, and save function. They also age open procedural tickets as work consumes time. The existing **08:30 Clear Head** opening is valid; new remote queues open at 08:30, and saved request timestamps remain intact. Individual actions cannot run past **16:00**. Field progress can remain incomplete for the next shift; late remote work directs the player toward a recorded handoff when its remaining steps cannot fit. Returning later does not manufacture a requester outcome.
 
 | Outcome | Award boundary |
 | --- | --- |
@@ -101,15 +101,15 @@ The UI applies a validated change and the corresponding clock, budget, and rewar
 
 Continue restores inventory, pending deliveries, case observations, remote stages, and award markers. A subsequent procedural shift retains this history but starts fresh daily room checks. Normal **New Day** remains a fresh-game operation; it is not the same as continuing the next shift in an existing save.
 
-## Verification and remaining browser gap
+## Verification and browser acceptance
 
-The production gate and targeted results below were observed for the completed implementation. The distributed patch receipt records its exact commit and verification commands. Browser validation remains a separate, blocked check.
+The production gate and targeted results below were observed for the completed implementation. The distributed patch receipt records its exact commit and verification commands. Local browser validation is blocked. The Day device CI workflow now runs both the original field browser suite and the new workplace suite, publishing their reports and screenshots for the exact PR head.
 
 | Command | Observed status and scope |
 | --- | --- |
 | `node test_day_workplace_cases.js` | **PASS — 1,294 checks.** Seven complete new case paths, malformed and roundtrip records, configuration, and all 20 stations across 24 real procedural floor layouts. |
-| `node test_day_workplace_model.js` | **PASS — 22 scenarios.** Inventory transitions, procurement limits, paid bench repair, room replacement and commissioning, daily awards, remote priority and handoff, time, and validated persistence. |
-| `node test_day_workplace_integration.js` | **PASS — 21/21 scenarios.** Production UI code in a VM/fake DOM, proximity and modal ownership, stale callbacks, field lazy loading, rollback, rewards, and save-state invariants. This is not a rendered browser test. |
+| `node test_day_workplace_model.js` | **PASS — 24 scenarios.** Inventory transitions, procurement limits, paid bench repair, room replacement and commissioning, daily awards, remote priority and handoff, time, and validated persistence. |
+| `node test_day_workplace_integration.js` | **PASS — 23/23 scenarios.** Production UI code in a VM/fake DOM, proximity and modal ownership, stale callbacks, field lazy loading, rollback, rewards, and save-state invariants. This is not a rendered browser test. |
 | `node --check scripts/day_workplace_browser.mjs` | **PASS — syntax only.** |
 | `npm test` | **PASS — all 125 test programs, repository syntax (629 files), and the action-atlas quarantine check.** |
 | `WORKPLACE_BASE_URL=http://127.0.0.1:4199 node scripts/day_workplace_browser.mjs` | **BLOCKED — zero browser checks executed; desktop, compact, and landscape profiles all `not_run`.** |
@@ -120,7 +120,7 @@ The browser attempt could not launch because this environment lacks the Playwrig
 /home/agent/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell
 ```
 
-The system Chromium wrapper also lacked its real binary, and installation returned a restricted-network 403 response. The supported cloud-browser fallback could not reach the local preview (`ERR_CONNECTION_REFUSED`); subsequent acquisition was rejected by its URL security policy. No screenshots, layout assertions, touch assertions, or visual evidence were obtained. The browser report records the attempted source identity. Run acceptance again against the exact review candidate in an environment with a usable Chromium.
+The system Chromium wrapper also lacked its real binary, and installation returned a restricted-network 403 response. The supported cloud-browser fallback could not reach the local preview (`ERR_CONNECTION_REFUSED`); subsequent acquisition was rejected by its URL security policy. No screenshots, layout assertions, touch assertions, or visual evidence were obtained from those local attempts. The new CI step runs the workplace acceptance script with the project’s installed Chromium build and uploads evidence for review. The browser report records the attempted source identity. Run acceptance again against the exact review candidate in an environment with a usable Chromium.
 
 ### Reproducible browser acceptance script
 
@@ -134,7 +134,7 @@ The system Chromium wrapper also lacked its real binary, and installation return
 
 The declared fixtures are a canonical morning-unlocked state after real New Day/Standard/Clock in controls, a $1,000 budget, cleared baseline procedural critical flags, placement at actual generated station approaches, and temporary priority-1 and 15:39 probes that restore prior state. Field evidence, hypotheses, approval, repair, technical verification, and requester outcomes are entered through the rendered controls rather than fabricated in state.
 
-The script covers overview/navigation; checkout, return, inspection, mismatched serial, replacement and order; a retained stale order callback; VPN diagnosis with wrong and correct hypotheses; a physical remote handoff; both room checklists; all seven new cases on desktop; representative room, keyboard and Apple workflows on touch; and save/Continue comparisons. It records source-tree identity, screenshots, errors, viewport overflow, 44-pixel targets, center hit tests, and native tap/click counts when execution is possible. These are planned assertions until a successful run is attached.
+The script covers overview/navigation; checkout, return, inspection, mismatched serial, replacement and order; a retained stale order callback; VPN diagnosis with wrong and correct hypotheses; a physical remote handoff; both room checklists; all seven new cases on desktop; representative room, keyboard and Apple workflows on touch; and save/Continue comparisons. It records source-tree identity, screenshots, errors, viewport overflow, 44-pixel targets, center hit tests, and native tap/click counts when execution is possible. A successful run must be attached for the exact candidate before those browser assertions can be claimed.
 
 Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to an installed supported Chromium if needed. `WORKPLACE_BASE_URL` uses an existing local server; if omitted, the script starts a local server on `WORKPLACE_PORT` (default 4199). `WORKPLACE_OUT_DIR` defaults to `/tmp/techops-workplace`; `WORKPLACE_PROFILES` can select profiles for debugging. Run the complete three-profile set for acceptance. The script does not download browsers.
 
@@ -148,4 +148,4 @@ Before merge or deployment, verify the candidate against the distributed commit 
 
 This is a bounded workplace expansion within the existing procedural Day loop. The seven field cases and three remote requests are authored scenarios, with one completion per save; they are not an unlimited daily incident generator. Daily readiness repeats, while procurement is deliberately finite and inventory history persists. A remote handoff records accountable ownership but does not simulate the receiving team’s eventual repair. Warranty dates are tracked without a separate warranty-claim campaign.
 
-Google Meet, Teams, Apple management, remote consent, and cross-office calls are gameplay simulations, with no live service or device-management integration. The patch extends the existing presentation and does not deliver a new 3D workplace or a separate story campaign. Responsive controls and a browser test are authored, but mobile rendering, accessibility interaction, and real-device Safari behavior remain unverified until rendered-browser evidence is obtained.
+Google Meet, Teams, Apple management, remote consent, and cross-office calls are gameplay simulations, with no live service or device-management integration. The patch extends the existing presentation and does not deliver a new 3D workplace or a separate story campaign. Responsive controls and browser acceptance are authored; consult the exact-head CI report for rendered desktop/touch evidence. Physical-device Safari behavior remains a separate verification task.
