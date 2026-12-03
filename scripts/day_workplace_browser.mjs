@@ -39,8 +39,8 @@ function sourceIdentity() {
 }
 const report = {
   status: 'running', startedAt: new Date().toISOString(), browser: 'chromium', fixtureAssisted: true,
-  scope: 'Production startup, real workplace and field controls, local asset operations, remote diagnosis and handoff, room readiness and save/Continue. Morning unlock, budget, exact station approaches and two priority/time probes are declared fixtures. External requests are blocked. This is not an unassisted campaign playthrough, physical iPhone/Safari, decoded media or audible soundtrack certification.',
-  fixtures: ['After real New Day / Standard / dispatch controls, production Campaign assignment, standup and workstation transitions establish the declared morning fixture with the company video deliberately skipped; the real shift clock, including the 08:30 Clear Head opening, is preserved.', 'Budget set to $1000 for procurement coverage; original procedural critical flags cleared for the baseline remote-support scenario.', 'Player placed at the actual world-generated station approach; no case observations, hypotheses, repairs or requester outcomes are manufactured.', 'P1 and 15:39 clock probes temporarily change priority/clock and restore their prior values.'],
+  scope: 'Production startup, real workplace and field controls, local asset operations, remote diagnosis and handoff, room readiness and save/Continue. Morning unlock, budget, exact station approaches with public modal entry in the same frame, and two priority/time probes are declared fixtures. Startup exercises the real floor-board buttons; all service actions use rendered controls. External requests are blocked. This is not an unassisted campaign playthrough, physical iPhone/Safari, decoded media or audible soundtrack certification.',
+  fixtures: ['After real New Day / Standard / dispatch controls, production Campaign assignment, standup and workstation transitions establish the declared morning fixture with the company video deliberately skipped; the real shift clock, including the 08:30 Clear Head opening, is preserved.', 'Budget set to $1000 for procurement coverage; original procedural critical flags cleared for the baseline remote-support scenario.', 'Player placed at the actual world-generated station approach. For workplace panels, public TechOpsDayExperience.openWorkplace(tab) claims its modal in the placement frame so native biome entry cannot race. This also reopens lazy tools after Continue. No case observations, hypotheses, repairs or requester outcomes are manufactured.', 'P1 and 15:39 clock probes temporarily change priority/clock and restore their prior values.'],
   source: sourceIdentity(), executedBrowserChecks: 0,
   profiles: profiles.map(p => ({ ...p, status: 'not_run', stages: [], fixtures: [], layouts: [], screenshots: [], pageErrors: [], nativeTaps: 0, nativeClicks: 0 }))
 };
@@ -101,8 +101,9 @@ async function auditLayout(page, name, selector = '#dialogue.day-workplace-mode'
   await page.locator('.workplace-content,.day-workspace,.day-evidence,.doors-pane').evaluateAll(nodes => nodes.forEach(n => { n.scrollTop = 0; }));
   return { name, targets: targets.length };
 }
-async function atStation(page, id, openDevice = false) {
-  const placement = await page.evaluate(({ id, openDevice }) => {
+async function atStation(page, id, openDevice = false, workplaceTab = null) {
+  assert(!(openDevice && workplaceTab), 'A placement fixture must select one modal owner');
+  const placement = await page.evaluate(({ id, openDevice, workplaceTab }) => {
     if (S.inDialog) closeDlg();
     if (S.room) { if (typeof v69ExitRoom !== 'function') throw Error('Missing side-room exit'); v69ExitRoom(); }
     if (!TechOpsDayWorld.ensureWorld()) throw Error('Day station world is unavailable');
@@ -111,10 +112,17 @@ async function atStation(page, id, openDevice = false) {
     S.px = station.approach.x; S.py = station.approach.y;
     if (!TechOpsDayWorld.at(id)) throw Error('Fixture did not reach ' + id);
     if (openDevice && !TechOpsDayExperience.openDevice(id)) throw Error('Station refused device interaction: ' + id);
+    // The public entry claims the existing modal synchronously before the next
+    // game frame can turn this coordinate fixture into a side-room entry.
+    if (workplaceTab && (!TechOpsDayExperience.openWorkplace(workplaceTab) || !S.inDialog)) throw Error('Station refused workplace modal: ' + id);
     TechOpsDayExperience.syncHud();
-    return { station: id, approach: station.approach, scene: S.room?.id || 'floor', input: 'declared coordinate fixture' };
-  }, { id, openDevice });
+    return { station: id, approach: station.approach, scene: S.room?.id || 'floor', input: 'declared coordinate fixture', modalEntry: workplaceTab ? 'public openWorkplace in placement frame' : openDevice ? 'public openDevice in placement frame' : null, workplaceTab };
+  }, { id, openDevice, workplaceTab });
   activeResult.fixtures.push(placement);
+  if (workplaceTab) {
+    await page.locator('.workplace-shell').waitFor({ state: 'visible', timeout: 15000 });
+    assert.equal(await page.evaluate(({ id, workplaceTab }) => !S.room && S.inDialog && TechOpsDayWorld.at(id) && TechOpsDayWorkplace.active()?.tab === workplaceTab, { id, workplaceTab }), true, 'Placement retains the expected floor station and workplace modal');
+  }
 }
 async function board(page, tab = 'overview') {
   if (!await page.locator('.workplace-shell').isVisible()) {
@@ -183,7 +191,7 @@ async function priorityAndTime(page) {
   activeResult.fixtures.push({ kind: 'priority-and-clock', p1Probe: priorityTicket, lateClock: 939, restored: baseline });
 }
 async function assetOperations(page) {
-  await atStation(page, 'mike_desk'); await board(page, 'inventory');
+  await atStation(page, 'mike_desk', false, 'inventory');
   await work(page, 'asset', 'OPS-KBD-001');
   await page.locator('[data-workplace-input="assignee"]').fill('Priya');
   await page.locator('[data-workplace-input="location"]').fill('Engineering desk 4');
@@ -282,7 +290,7 @@ async function rooms(page) {
   const outcomes = [];
   for (const roomId of ['harbor_meet', 'orchard_teams']) {
     const room = await page.evaluate(id => TechOpsDayWorkplaceModel.ROOMS[id], roomId);
-    await atStation(page, room.stationId); await board(page, 'rooms');
+    await atStation(page, room.stationId, false, 'rooms');
     for (const check of room.checks) await work(page, 'room_check', roomId + '/' + check.id);
     const state = await page.evaluate(id => S.meta.workplace.rooms[id], roomId);
     assert.equal(state.verified, true); assert.equal(state.checks.length, 7);
@@ -302,8 +310,9 @@ async function continueSaved(page) {
   await page.waitForFunction(() => window.S?.map && window.TechOpsDayExperience && !S.inDialog);
   const resumed = await page.evaluate(() => ({ workplace: S.meta.workplace, cases: S.meta.dayCases, clock: S.clock, budget: S.budget, xp: S.xp }));
   assert.deepEqual(resumed, saved, 'Continue retains exact inventory, work, rewards and shift clock');
-  // Reopen through the real board to restore only the lazy definitions/UI.
-  await board(page, 'report');
+  // Startup already exercises the real floor-board buttons. Reuse the declared
+  // same-frame placement/modal fixture here to restore only lazy definitions/UI.
+  await atStation(page, 'mike_desk', false, 'report');
   assert.deepEqual(await page.evaluate(() => ({ workplace: S.meta.workplace, cases: S.meta.dayCases, clock: S.clock, budget: S.budget, xp: S.xp })), saved, 'Reopening lazy tools cannot recreate jobs or duplicate rewards');
   await auditLayout(page, 'resumed-handoff'); await screenshot(page, 'resumed-handoff');
   return { clock: saved.clock, budget: saved.budget, xp: saved.xp, fieldCases: Object.keys(saved.cases), orderCount: saved.workplace.orders.length };
