@@ -119,6 +119,30 @@
         "test_quality_release_receipt.mjs",
         "scripts/production_release_gate.js"
       ]
+    },
+    {
+      "name": "Day workplace operations and field expansion",
+      "files": [
+        "runtime_day_workplace_model.js",
+        "runtime_day_workplace_cases.js",
+        "runtime_day_workplace.js",
+        "runtime_day_workplace.css",
+        "runtime_day_diagrams.js",
+        "runtime_day.js",
+        "runtime_day_cases.js",
+        "runtime_day_world.js",
+        "runtime_day_doors.js",
+        "game.js",
+        "v54_hooks.js"
+      ],
+      "tests": [
+        "test_day_workplace_model.js",
+        "test_day_workplace_cases.js",
+        "test_day_workplace_integration.js",
+        "test_runtime_day_experience.js",
+        "test_runtime_day_world.js",
+        "scripts/day_workplace_browser.mjs"
+      ]
     }
   ],
   "contracts": [
@@ -289,6 +313,34 @@
       "invariant": "Shared v725 scenes use explicit skip/pause keys and semantic captions/choice controls; hidden time freezes until visible Resume, unresolved choices cannot be skipped, focus returns on exit, and repeated settlement commits once.",
       "test_ref": "test_cinematic_presentation.js",
       "spot_check": "Tab through Pause/Resume/Skip and actual choice labels. Background a scene, return, Resume, and double Skip; verify correct saved state once and restored focus."
+    },
+    {
+      "id": "WORKPLACE_ATOMIC_CHECKPOINT",
+      "failure_mode": "A repeated or failed workplace action charges budget/time twice, loses stock, or awards unsaved progress.",
+      "invariant": "The workplace record, optional field case, clock, ticket ages, budget, XP, reputation and promotion checkpoint commit together; failed saves roll back, stale callbacks/revisions reject, and rewards are idempotent.",
+      "test_ref": "test_day_workplace_integration.js",
+      "spot_check": "Buy stock at Mike’s desk, replay a retained button, simulate a save failure, then Continue. Compare stock, clock, budget and rewards; the old button and failed save must not charge."
+    },
+    {
+      "id": "WORKPLACE_FIELD_OWNERSHIP",
+      "failure_mode": "Lazy loading or a stale/remote field control bypasses evidence, physical presence or time costs after reload.",
+      "invariant": "Every workplace field action validates the active station, actual surface and current persisted case; original dock/printer cases load the same transaction owner before use, and no optional work writes canonical campaign completion.",
+      "test_ref": "test_day_workplace_integration.js",
+      "spot_check": "Open the dock directly in a fresh run and after Continue; inspect a physical clue and verify a two-minute charge. Walk away or reuse an older record and confirm the action rejects."
+    },
+    {
+      "id": "WORKPLACE_INVENTORY_ROOM_RECOVERY",
+      "failure_mode": "Returns count as available stock, a retired room kit permanently blocks readiness, or replacing a kit repeats the daily reward.",
+      "invariant": "Tagged hardware follows validated assignment, inspection, repair, replacement and finite procurement transitions. Commissioning binds a compatible assigned kit at the physical room, invalidates checks and preserves the once-per-day readiness award.",
+      "test_ref": "test_day_workplace_model.js",
+      "spot_check": "Return a kit, retire it, receive and inspect its replacement, assign it to the room and commission it there. Finish the checks and try repeating the same-day award; exhaust replacement allocation and verify bench repair still recovers service."
+    },
+    {
+      "id": "WORKPLACE_REMOTE_VERIFIED_OUTCOME",
+      "failure_mode": "Remote work ignores urgent local incidents, overruns the shift or claims a physical fault was repaired remotely.",
+      "invariant": "Priority ages with SLA and remaining shift time reserves verification; remote fixes require consent, evidence, authorization, technical checks and requester confirmation. Physical faults retain a named handoff without restoration XP.",
+      "test_ref": "test_day_workplace_model.js",
+      "spot_check": "Compare an urgent office incident with an aging remote request, attempt a late-shift start, complete VPN verification, then diagnose damaged display hardware and record its receiving owner."
     }
   ],
   "deletion_ledger": [

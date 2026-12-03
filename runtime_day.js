@@ -1,6 +1,4 @@
-/* Day field experience. Owns presentation/proximity only; canonical evidence and
- * closure stay in campaign_act1_investigations. Ordinary cases live in S.meta.
- * One existing dialogue owner, no polling, frame loop, teleport or music player. */
+/* Day surfaces/proximity; campaign records retain story authority. Optional cases live in S.meta. */
 (function(root){
   'use strict';
   var active=null,returnFocus=null,lastHud='',lastAnnouncement='',hud=null,routeStatus=null,targetMenuOwner=0;
@@ -25,11 +23,12 @@
     return true;
   }
   function routeTo(id){var s=gs(),w=world();if(!s||!w)return false;s.meta=s.meta||{};s.meta.dayRouteTarget=id;exit();if(id==='mike_desk'&&s.room&&s.room.id==='itdept'){notify('Mike’s desk is on the right side of this room. Walk over and press E.');return true;}var route=w.route(id);if(s.room)notify('Route saved. Walk to the glowing room exit or press Q to return to the floor.');else if(!route.ok)notify(route.message);syncHud();return true;}
-  // Clear the marker after the player uses its destination.
   function clearRouteMark(id){var s=gs();if(!s||!s.meta||s.meta.dayRouteTarget!==id)return;s.meta.dayRouteTarget=null;if(world())world().route(null);}
   function canonicalStation(ticketId,screen){return ticketId==='shipping_cannot_print'?(screen?'shipping_workstation':'shipping_printer'):'plating_workstation';}
   function requireDesk(){if(desktopNearby())return true;routeTo('mike_desk');return false;}
   function release(){
+    workplaceLoadOwner++;
+    if(root.TechOpsDayWorkplace)root.TechOpsDayWorkplace.release();
     if(standupTimer)root.clearTimeout(standupTimer);standupTimer=null;
     if(root.TechOpsDayDesktop)root.TechOpsDayDesktop.release();
     targetMenuOwner++;
@@ -62,7 +61,6 @@
         if(!e||e.surface!==active.surface)throw new Error('Use the correct physical or screen view to make that observation.');
         if(station.ticketId==='shipping_cannot_print'&&((e.surface==='physical'&&station.id!=='shipping_printer')||(e.surface==='screen'&&station.id!=='shipping_workstation')))throw new Error('This observation belongs to the other device. Follow its floor route.');
         if(rec.evidence.includes(value)){
-          // Keep focus on a note that is already open.
           if(active.notice!==e.text||active.error){
             active.notice=e.text;active.error=false;cue('inspect');if(refresh)render();
           }
@@ -95,34 +93,49 @@
         else if(action==='repair'){api.remediate(copy);feedback=def.remediation;sound='repair';}
         else if(action==='technical'){api.verifyTechnical(copy);feedback=def.technicalCheck;sound='verify';}
         else if(action==='requester'){api.verifyRequester(copy);feedback=def.requesterCheck;sound='verify';}
-        var old=gs().meta.dayCases[station.caseId];gs().meta.dayCases[station.caseId]=copy;
-        try{saveGame();}catch(err){if(old)gs().meta.dayCases[station.caseId]=old;else delete gs().meta.dayCases[station.caseId];throw err;}
+        if(root.TechOpsDayWorkplace&&root.TechOpsDayWorkplace.tracksField(station.caseId))root.TechOpsDayWorkplace.commitField(station.caseId,action,rec,copy);
+        else{
+          var old=gs().meta.dayCases[station.caseId];gs().meta.dayCases[station.caseId]=copy;
+          try{saveGame();}catch(err){if(old)gs().meta.dayCases[station.caseId]=old;else delete gs().meta.dayCases[station.caseId];throw err;}
+        }
       }
       active.notice=feedback||'Observation recorded.';active.error=false;cue(sound);if(refresh)render();return true;
     }catch(e){active.notice=e.message||String(e);active.error=true;cue('reject');if(refresh)render();return false;}
   }
   function button(label,action,value,extra){return '<button type="button" data-day-action="'+action+'"'+(value?' data-value="'+escape(value)+'"':'')+(extra||'')+'>'+label+'</button>';}
+  var lazyScripts=Object.create(null),workplaceLoadOwner=0;
+  function loadModule(file,symbol){
+    if(root[symbol])return Promise.resolve(root[symbol]);
+    if(lazyScripts[file])return lazyScripts[file];
+    lazyScripts[file]=new Promise(function(resolve,reject){
+      var script=root.document.createElement('script');script.src=file+'?v=20261203-workplace-r1';
+      script.onload=function(){if(root[symbol])resolve(root[symbol]);else failed();};
+      function failed(){delete lazyScripts[file];script.remove();reject(new Error('Could not load '+file+'. Retry when the connection is available.'));}
+      script.onerror=failed;root.document.head.appendChild(script);
+    });
+    return lazyScripts[file];
+  }
+  function loadWorkplace(){
+    return loadModule('runtime_day_workplace.js','TechOpsDayWorkplace').then(function(api){return api.load();});
+  }
+  function openWorkplace(tab,station){
+    var s=gs();if(!s||s.inBattle||s.gameOver||(!isDay()&&!sideDeskNearby())||!campaign().flags.day_work_unlocked)return false;
+    root.dlg('WORKPLACE OPERATIONS','<p role="status">Opening the workplace service board…</p>',[{t:'Back to floor',f:exit}]);
+    var owner=++workplaceLoadOwner,day=s.day,map=s.map;
+    loadWorkplace().then(function(api){if(owner!==workplaceLoadOwner||gs()!==s||s.day!==day||s.map!==map||!s.inDialog||s.nightMode)return;world().ensureWorld();if(station)openDevice(station);else api.open(typeof tab==='string'?tab:'overview');}).catch(function(error){
+      if(owner!==workplaceLoadOwner||gs()!==s||!s.inDialog)return;
+      root.dlg('WORKPLACE OPERATIONS',escape(error.message),[{t:'Retry workplace board',f:function(){openWorkplace(tab,station);}},{t:'Back to floor',f:exit}]);
+    });return true;
+  }
   function diagram(kind,repaired){
-    // Hotspots align with equipment drawings.
-    var body='',ink='#132936',edge='#9aadb7',metal='#516876',light='#ced7d8',cyan='#81d4ce',gold='#d8ad68';
-    if(kind==='laptop'){
-      body='<path d="M155 176V43Q155 32 166 32H353Q364 32 364 43V176" fill="'+metal+'"/><rect x="166" y="44" width="187" height="122" rx="3" fill="'+ink+'"/><path d="M183 64H302M183 80H330M183 99H259" stroke="#477482" stroke-width="4"/><path d="M151 176H368L393 227H130Z" fill="#83969f"/><path d="M172 185H351L361 207H162Z" fill="#263e4b"/><path d="M185 188L182 204M207 188L205 204M229 188V204M251 188V204M273 188V204M295 188L297 204M317 188L320 204M170 196H355" stroke="#66828e" stroke-width="2"/><path d="M230 212H285L288 222H227Z" fill="#b9c6ca"/><path d="M130 227H393V234H130Z" fill="#3b5361"/><rect x="126" y="182" width="19" height="13" rx="3" fill="#06161f"/><path d="'+(repaired?'M122 183H142V195H122Z':'M102 183H122V195H102Z')+'" fill="'+light+'"/><rect x="'+(repaired?113:93)+'" y="181" width="15" height="17" rx="3" fill="'+gold+'"/><path d="'+(repaired?'M115 190H70V252H470V189':'M95 190H70V252H470V189')+'" fill="none" stroke="'+gold+'" stroke-width="5"/>'+(repaired?'':'<path d="M123 184V194" stroke="#f2d398" stroke-width="2"/>')+'<rect x="419" y="129" width="130" height="64" rx="7" fill="'+metal+'"/><rect x="431" y="168" width="48" height="10" rx="2" fill="'+ink+'"/><path d="M488 173H537" stroke="#263e4b" stroke-width="7"/><circle cx="456" cy="153" r="5" fill="'+cyan+'"/><circle cx="491" cy="153" r="4" fill="'+(repaired?cyan:ink)+'"/><path d="M504 129V84H561V222H548" fill="none" stroke="#728993" stroke-width="4"/><path d="M510 187V221H542V240" fill="none" stroke="#728993" stroke-width="4"/>';
-    }else if(kind==='mini_pc'){
-      body='<rect x="72" y="25" width="367" height="172" rx="8" fill="'+metal+'"/><rect x="84" y="37" width="343" height="148" rx="3" fill="'+ink+'"/>'+(repaired?'':'<rect x="99" y="52" width="312" height="21" rx="2" fill="#554b34"/>')+'<path d="M115 62H196M111 100H294M111 120H352M111 140H315" stroke="#749198" stroke-width="4"/><path d="M237 198V226M199 229H277" stroke="'+edge+'" stroke-width="10"/><path d="M393 196V212H354V199" fill="none" stroke="'+gold+'" stroke-width="5"/><rect x="345" y="180" width="142" height="73" rx="8" fill="#526a77"/><path d="M355 199V239" stroke="#253e4c" stroke-width="3"/><rect x="358" y="184" width="18" height="11" rx="2" fill="#c9b380"/><circle cx="463" cy="218" r="5" fill="'+cyan+'"/><path d="M382 217H437M382 225H437M382 233H437" stroke="#1d3543" stroke-width="3"/><path d="M484 229H526V263" fill="none" stroke="#7c96a0" stroke-width="4"/>';
-    }else if(kind==='printer'||kind==='label_printer'){
-      body='<path d="M154 86V34H411V86" fill="'+light+'"/><path d="M176 51H386M176 65H339" stroke="#7c9099" stroke-width="3"/><rect x="94" y="83" width="384" height="145" rx="13" fill="'+metal+'"/><path d="M94 118H478" stroke="#7c929f" stroke-width="3"/><rect x="384" y="93" width="63" height="15" rx="3" fill="#213d49"/><circle cx="455" cy="100" r="4" fill="'+cyan+'"/><rect x="109" y="139" width="337" height="42" rx="4" fill="#0c202b"/><path d="M139 157H372L399 244H119Z" fill="#e5e1d7"/><path d="M159 182H356M151 199H369M144 218H295" stroke="#74828a" stroke-width="4"/><path d="M113 228V248H411V230M438 157V204" fill="none" stroke="#91a5af" stroke-width="5"/><path d="M109 151H132" stroke="'+gold+'" stroke-width="3"/>';
-    }else if(kind==='plc_hmi'||kind==='hmi'||kind==='plc'){
-      body='<rect x="104" y="27" width="394" height="228" rx="8" fill="'+metal+'"/><rect x="125" y="49" width="185" height="151" rx="5" fill="'+ink+'"/><path d="M143 70H229M143 92H285" stroke="#547a87" stroke-width="4"/><path d="M145 162H188V125H224V143H286" fill="none" stroke="'+cyan+'" stroke-width="4"/><path d="M144 182H244" stroke="'+gold+'" stroke-width="4"/><rect x="329" y="50" width="145" height="100" rx="4" fill="#2b4350"/><circle cx="348" cy="87" r="7" fill="'+cyan+'"/><circle cx="386" cy="87" r="7" fill="#152d3a"/><circle cx="424" cy="87" r="7" fill="#152d3a"/><path d="M337 116H461M337 129H438" stroke="#7b919c" stroke-width="3"/><rect x="329" y="166" width="145" height="64" rx="3" fill="#415a68"/><circle cx="358" cy="196" r="11" fill="#173644"/><circle cx="441" cy="196" r="16" fill="#b29853"/><circle cx="441" cy="196" r="10" fill="#854e49"/><path d="M113 243H485" stroke="#233c4a" stroke-width="3"/><g fill="#b8c5ca"><circle cx="116" cy="39" r="3"/><circle cx="485" cy="39" r="3"/><circle cx="116" cy="243" r="3"/><circle cx="485" cy="243" r="3"/></g>';
-    }else if(kind==='industrial_scanner'||kind==='scanner'){
-      body='<rect x="82" y="41" width="213" height="124" rx="7" fill="'+metal+'"/><rect x="93" y="52" width="190" height="99" rx="3" fill="'+ink+'"/><path d="M110 74H245M110 92H226M110 127H175" stroke="#6896a1" stroke-width="4"/><path d="M183 166V193M139 198H229" stroke="'+edge+'" stroke-width="9"/><path d="M396 74L457 105L442 139L412 128L392 191L365 182L382 117L373 109Z" fill="#73909b"/><path d="M386 81L444 110L437 124L380 99Z" fill="#162f3d"/><path d="M394 89L438 111" stroke="'+cyan+'" stroke-width="3"/><path d="M378 192V221Q378 237 402 237H461V264" fill="none" stroke="#667f8c" stroke-width="4"/><rect x="260" y="168" width="79" height="70" rx="3" fill="#b4c1c4"/><rect x="272" y="177" width="21" height="26" rx="2" fill="#182e39"/><rect x="277" y="188" width="14" height="17" rx="2" fill="'+gold+'"/><circle cx="303" cy="189" r="3" fill="'+cyan+'"/><path d="M284 204V247H238V221H198V165" fill="none" stroke="'+gold+'" stroke-width="4"/><path d="M273 220H325" stroke="#5b737e" stroke-width="4"/>';
-    }else if(kind==='access_point'||kind==='network'||kind==='ap'){
-      body='<path d="M69 22H250" stroke="#718993" stroke-width="4"/><path d="M104 25H212L225 54Q225 88 157 88Q88 88 88 54Z" fill="#b8c5ca"/><path d="M97 51H216" stroke="#8c9ea5" stroke-width="3"/><ellipse cx="138" cy="57" rx="10" ry="4" fill="'+(repaired?cyan:'#344952')+'"/><path d="M194 87V119H525V231H496" stroke="#526f7d" stroke-width="4" stroke-dasharray="7 6" fill="none"/><rect x="73" y="155" width="430" height="80" rx="6" fill="'+metal+'"/><path d="M86 166H489M86 223H489" stroke="#8b9fa9" stroke-width="2"/><g fill="#112b39"><rect x="116" y="180" width="31" height="20" rx="2"/><rect x="171" y="180" width="31" height="20" rx="2"/><rect x="226" y="180" width="31" height="20" rx="2"/><rect x="281" y="180" width="31" height="20" rx="2"/><rect x="336" y="180" width="31" height="20" rx="2"/><rect x="391" y="180" width="31" height="20" rx="2"/></g><path d="'+(repaired?'M124 185H140V201H124Z':'M124 195H140V211H124Z')+'" fill="#c3cbd0"/><path d="'+(repaired?'M131 201V262H91':'M131 211V262H91')+'" fill="none" stroke="'+gold+'" stroke-width="5"/><path d="'+(repaired?'M127 186H135':'M127 192L135 187')+'" stroke="'+gold+'" stroke-width="2"/><path d="M183 197V249H458V236M238 197V257H479V236" fill="none" stroke="#728e9a" stroke-width="4"/><g fill="'+cyan+'"><circle cx="192" cy="211" r="3"/><circle cx="247" cy="211" r="3"/><circle cx="301" cy="211" r="3"/></g><circle cx="138" cy="216" r="3" fill="'+(repaired?cyan:'#1c3542')+'"/><path d="M118 172H144" stroke="#bac5ca" stroke-width="3"/>';
-    }else if(kind==='time_clock'){
-      body='<rect x="71" y="25" width="356" height="238" rx="14" fill="'+metal+'"/><rect x="88" y="44" width="228" height="99" rx="5" fill="'+ink+'"/><text x="105" y="99" fill="'+light+'" font-family="monospace" font-size="37" letter-spacing="3">'+(repaired?'SYNC':'07:42')+'</text><path opacity="'+(repaired?'0':'1')+'" d="M278 56L297 87H259Z" fill="'+gold+'"/><path opacity="'+(repaired?'0':'1')+'" d="M278 66V76M278 80V82" stroke="#283f4b" stroke-width="3"/><path d="M104 123H225" stroke="#78949f" stroke-width="4"/><rect x="339" y="63" width="58" height="144" rx="5" fill="#29434f"/><path d="M350 81H386M350 92H386M350 103H386M350 114H386M350 125H386" stroke="#65818e" stroke-width="3"/><g fill="#1e3745"><rect x="103" y="162" width="51" height="22" rx="3"/><rect x="170" y="162" width="51" height="22" rx="3"/><rect x="237" y="162" width="51" height="22" rx="3"/><rect x="103" y="197" width="51" height="22" rx="3"/><rect x="170" y="197" width="51" height="22" rx="3"/><rect x="237" y="197" width="51" height="22" rx="3"/></g><circle cx="359" cy="233" r="4" fill="'+cyan+'"/><circle cx="380" cy="233" r="4" fill="'+cyan+'"/><path d="M425 224H468V265" stroke="#7694a0" stroke-width="4" fill="none"/>';
-    }else{
-      body='<rect x="81" y="35" width="282" height="171" rx="8" fill="'+metal+'"/><rect x="93" y="47" width="258" height="146" rx="3" fill="'+ink+'"/><rect x="112" y="65" width="156" height="13" rx="2" fill="#4f7785"/><path d="M112 98H324M112 114H299M112 130H310" stroke="#446773" stroke-width="4"/><path d="M112 157H302" stroke="#2b4b5b" stroke-width="10"/><path d="M112 157H215" stroke="'+cyan+'" stroke-width="10"/><path d="M213 208V235M170 239H267" stroke="'+edge+'" stroke-width="10"/><rect x="384" y="47" width="106" height="198" rx="7" fill="#586e7b"/><path d="M399 66H475M399 81H475" stroke="#233f4d" stroke-width="5"/><circle cx="408" cy="129" r="7" fill="'+cyan+'"/><path d="M434 123H472M434 138H472M400 182H475M400 192H475M400 202H475M400 212H475" stroke="#2b4654" stroke-width="4"/><path d="M362 170H379V228" fill="none" stroke="#7a929c" stroke-width="4"/><path d="M94 255H317L330 272H83Z" fill="#687f8c"/>';
+    if(root.TechOpsDayDiagrams)return root.TechOpsDayDiagrams.render(kind,repaired);
+    if(!root.document||!root.document.head)return '<p>Equipment inspection</p>';
+    var owner=active;
+    if(!owner.diagramLoading&&!owner.diagramFailed){
+      owner.diagramLoading=true;
+      loadModule('runtime_day_diagrams.js','TechOpsDayDiagrams').then(function(){if(active===owner&&gs().inDialog){owner.diagramLoading=false;render();}}).catch(function(){if(active===owner&&gs().inDialog){owner.diagramLoading=false;owner.diagramFailed=true;render();}});
     }
-    return '<svg viewBox="0 0 600 300" role="img" aria-label="'+escape(kind||'equipment')+' inspection diagram"><ellipse cx="302" cy="279" rx="235" ry="10" fill="#06121b"/>'+body+'</svg>';
+    return '<p role="status">'+(owner.diagramFailed?'Equipment drawing unavailable. The labeled inspection controls remain available.':'Loading equipment drawing…')+'</p>';
   }
   var doorsScript=null, doorsLoadFailed=false;
   function doorsScreen(station, data, notes){
@@ -130,7 +143,7 @@
     if(root.TechOpsDayDoors)return root.TechOpsDayDoors.view(station,data,active,notes);
     if(!doorsScript&&!doorsLoadFailed){
       doorsScript=root.document.createElement('script');
-      doorsScript.src='runtime_day_doors.js?v=20261105-doors-r1';
+      doorsScript.src='runtime_day_doors.js?v=20261203-workplace-r1';
       doorsScript.onload=doorsScript.onerror=function(){
         doorsLoadFailed=!root.TechOpsDayDoors;
         if(doorsLoadFailed){doorsScript.remove();doorsScript=null;}
@@ -230,6 +243,7 @@
     station=stationById(typeof station==='string'?station:station&&station.id);
     if(station&&station.id==='mike_desk'){if(!desktopNearby()||gs().inBattle)return false;var opened=root.TechOpsCampaignNativeAct1.openWorkstation();if(opened)clearRouteMark('mike_desk');return opened;}
     if(!guard(station))return false;
+    if(station.caseId&&(!root.TechOpsDayCases.ids().includes(station.caseId)||(['laptop_dock_link','printer_queue_blocked'].includes(station.caseId)&&!(root.TechOpsDayWorkplace&&root.TechOpsDayWorkplace.tracksField(station.caseId)))))return openWorkplace('field',station.id);
     if(station.ticketId&&CANON[station.ticketId]){
       var state=campaign(),followup=state.flags.tuesday_morning_reached&&root.TechOpsCampaign.workdayHandoff(state).find(function(item){return item.ticketId===station.ticketId;});
       if(followup&&followup.kind!=='carryover'){clearRouteMark(station.id);return root.TechOpsCampaignNativeAct1.openWorkdayFollowup(station.ticketId);}
@@ -381,16 +395,17 @@
         if(item.target&&(!objective||objective.target!==item.target))options.push({t:'Show route · '+item.title,f:function(){routeTo(item.target);}});
         return '<article data-tone="'+escape(item.tone)+'"><div><strong>'+escape(item.title)+'</strong><small>'+escape(item.status)+'</small></div><p>'+escape(item.impact)+'</p><small>'+escape(item.owner)+(item.target?' · '+escape(item.nextAction):'')+'</small><small>'+escape(item.verification)+'</small></article>';
       }).join('')+'</div>';
-      if(c.flags.day_work_unlocked)options.push({t:'Other service calls',f:function(){openBoard(true);}});
+      if(c.flags.day_work_unlocked)options.push({t:'Other service calls',f:function(){openBoard(true);}},{t:'Workplace operations · rooms, inventory & remote',f:function(){openWorkplace();}});
     }
     options.push({t:'Back to floor',f:root.closeDlg});root.dlg(serviceCalls===true?'FIELD SERVICE CALLS':'FIELD SERVICE BOARD','<div>'+body+'</div>',options);
   }
   function keydown(e){
     var desk=root.TechOpsDayDesktop&&root.TechOpsDayDesktop.active();
-    if(!active&&!desk)return;
+    var workplace=root.TechOpsDayWorkplace&&root.TechOpsDayWorkplace.active();
+    if(!active&&!desk&&!workplace)return;
     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();exit();return;}
     if(e.key==='Tab'){
-      var list=Array.from(root.document.querySelectorAll('#dlg-text button:not(:disabled), #dlg-text input:not(:disabled)')).filter(b=>b.getClientRects().length);
+      var list=Array.from(root.document.querySelectorAll('#dlg-text button:not(:disabled), #dlg-text input:not(:disabled), #dlg-text select:not(:disabled), #dlg-text textarea:not(:disabled)')).filter(b=>b.getClientRects().length);
       var first=list[0],last=list[list.length-1],focus=root.document.activeElement;
       if(!first)return;
       if(!list.includes(focus)||e.shiftKey&&focus===first){e.preventDefault();(e.shiftKey?last:first).focus();}
@@ -399,11 +414,10 @@
     if(e.target.tagName==='INPUT'||/^(Arrow| |Enter$|[wasdemv]$)/i.test(e.key))e.stopPropagation();
   }
   if(root.document)root.document.addEventListener('keydown',keydown,true);
-  root.TechOpsDayExperience={VERSION:1,standupScene:standupScene,sideDeskNearby:sideDeskNearby,openDevice:openDevice,talk:talk,interact:interact,routeTo:routeTo,clearRoute:clearRouteMark,requireDesk:requireDesk,desktopNearby:desktopNearby,release:release,exit:exit,render:render,syncHud:syncHud,workstationSkin:workstationSkin,transact:transact,active:function(){return active;},openBoard:openBoard};
+  root.TechOpsDayExperience={VERSION:2,loadWorkplace:loadWorkplace,openWorkplace:openWorkplace,standupScene:standupScene,sideDeskNearby:sideDeskNearby,openDevice:openDevice,talk:talk,interact:interact,routeTo:routeTo,clearRoute:clearRouteMark,requireDesk:requireDesk,desktopNearby:desktopNearby,release:release,exit:exit,render:render,syncHud:syncHud,workstationSkin:workstationSkin,transact:transact,active:function(){return active;},openBoard:openBoard};
 })(typeof globalThis!=='undefined'?globalThis:this);
 
-/* Day desktop and opening cinematics. Presentation only: native campaign callbacks
- * retain state authority, and the existing dialogue owns input and dismissal. */
+/* Desktop presentation; native campaign callbacks retain state authority. */
 (function(root){
   'use strict';
   var serial=0,timer=null,current=null;
@@ -428,6 +442,7 @@
     box.innerHTML='<section class="os-desktop" aria-label="Doors desktop at Mike’s workstation"><div class="os-wallpaper"><span>Doors</span><p>AEROTECH · NEW HAVEN</p></div><nav class="os-icons" '+(home?'hidden':'')+' aria-label="Desktop applications">'+icons+'</nav><section class="os-window '+(home?'os-welcome':'')+'" aria-label="'+esc(app)+'"><header class="os-titlebar"><span>◈ &nbsp; '+esc(home?'MIKE / WORKSPACE':app)+'</span><div><button type="button" data-os-min aria-label="Minimize window">—</button><button type="button" data-os-max aria-label="Maximize window">□</button><button type="button" data-os-close aria-label="Close application">×</button></div></header><div class="os-address">'+esc(home?'doors://mike/home':'doors://'+app.toLowerCase().replace(/ /g,'-'))+'</div><div class="os-content">'+(home?'<span class="os-kicker">DAY '+esc(root.S.day)+' / MORNING SHIFT</span><h1>Good morning, Mike.</h1><p>Doors Workstation Edition</p><div class="os-shortcuts">'+icons+'</div>': '<h1>'+esc(app)+'</h1>')+'<div class="os-copy">'+body+'</div></div><div class="os-actions"></div></section><footer class="os-taskbar"><button type="button" data-os-home aria-label="Show desktop"><i class="doors-mark" aria-hidden="true"></i> <span>Doors</span></button><button type="button" class="os-task-name" data-os-task aria-label="Minimize current application">'+esc(home?'Workspace':app)+'</button><span class="os-session">MIKE · LOCAL SESSION</span><button type="button" data-os-exit>Leave computer</button></footer></section>';
     function bind(selector,fn){box.querySelectorAll(selector).forEach(function(el){el.onclick=function(){if(!valid(token))return false;if(root.TechOpsDayAudio)root.TechOpsDayAudio.emit('inspect');return fn(el);};});}
     bind('[data-os-app]',function(el){return native.openWorkstationTab(el.dataset.osApp);});
+    if(root.TechOpsCampaign.load(root.localStorage).flags.day_work_unlocked)options=(options||[]).concat([{t:'Workplace operations',f:function(){root.TechOpsDayExperience.openWorkplace();}}]);
     function minimize(value){
       var win=box.querySelector('.os-window'),task=box.querySelector('[data-os-task]');
       win.classList.toggle('os-minimized',value);box.querySelector('.os-desktop').classList.toggle('os-show-desktop',value);

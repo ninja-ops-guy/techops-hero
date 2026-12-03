@@ -21,14 +21,17 @@ function documentMock(){
 }
 function boot(){
   const entries=new Map(),storage={writes:0,fail:false,getItem(k){return entries.get(k)||null;},setItem(k,v){if(this.fail)throw Error('disk full');this.writes++;entries.set(k,String(v));}};
-  const ctx=vm.createContext({console,localStorage:storage,setTimeout:null,S:{day:1,px:21,py:16,map:Array.from({length:32},()=>Array(42).fill(0)),meta:{campaignAct1Native:{shipping:{x:8,y:26},plating:{x:18,y:26},standup:{x:34,y:12},access:{x:38,y:12}}},npcs:[],inDialog:false,inBattle:false,nightMode:false},toast(message){ctx.lastToast=message;},save(){ctx.gameSaveCalls++;if(ctx.failGameSave)return false;ctx.gameCheckpoint=JSON.stringify(ctx.S.meta);return true;}});
+  const ctx=vm.createContext({console,localStorage:storage,setTimeout:null,S:{day:1,clock:540,budget:1000,xp:0,rep:{Engineering:1},tickets:[],px:21,py:16,map:Array.from({length:32},()=>Array(42).fill(0)),meta:{campaignAct1Native:{shipping:{x:8,y:26},plating:{x:18,y:26},standup:{x:34,y:12},access:{x:38,y:12}}},npcs:[],inDialog:false,inBattle:false,nightMode:false},toast(message){ctx.lastToast=message;},save(){ctx.gameSaveCalls++;if(ctx.failGameSave)return false;ctx.gameCheckpoint=JSON.stringify(ctx.S.meta);return true;}});
   ctx.gameSaveCalls=0;ctx.failGameSave=false;
-  for(const file of ['campaign_act1.js','campaign_act1_investigations.js','runtime_day_cases.js','runtime_day_world.js','runtime_day_doors.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx,{filename:file});
+  for(const file of ['campaign_act1.js','campaign_act1_investigations.js','runtime_day_cases.js','runtime_day_world.js','runtime_day_diagrams.js','runtime_day_doors.js','runtime_day_workplace_cases.js','runtime_day_workplace_model.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx,{filename:file});
   const C=ctx.TechOpsCampaign,I=ctx.TechOpsCampaignInvestigations,W=ctx.TechOpsDayWorld;
   const c=C.createInitialState();C.assignTicket(c,SHIPPING,'mike');C.assignTicket(c,PLATING,'amit');C.assignTicket(c,'impossible_access_event','mike');C.completeStandup(c);C.completeWorkstation(c,{feliciaVideoSkipped:true});C.save(c,storage);
   ctx.document=documentMock();ctx.dlg=function(name,body,options){ctx.dialog={name,body,options};ctx.S.inDialog=true;ctx.document.getElementById('dlg-name').textContent=name;ctx.document.getElementById('dlg-text').innerHTML=body;};ctx.closeDlg=function(){ctx.S.inDialog=false;ctx.dialog=null;};
   ctx.TechOpsCampaignNativeAct1={openWorkstation(){ctx.workstationOpens=(ctx.workstationOpens||0)+1;ctx.S.inDialog=true;return true;},openTicketFollowUp(){return true;},recordAccessEvidence(){return true;}};
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'runtime_day.js'),'utf8'),ctx,{filename:'runtime_day.js'});W.ensureWorld();
+  // Keep this suite's eight-station catalog, while using the real transaction
+  // owner for the existing dock/printer calls. Expansion registration is tested
+  // independently by test_day_workplace_cases/integration.
+  for(const file of ['runtime_day.js','runtime_day_workplace.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx,{filename:file});W.ensureWorld();
   const X=ctx.TechOpsDayExperience;
   function move(id){const route=W.route(id);assert(route.ok,route.message);const end=route.path.at(-1);ctx.S.px=end.x;ctx.S.py=end.y;return W.stations().find(st=>st.id===id);}
   function open(id){X.exit();move(id);assert.equal(X.openDevice(id),true);}
@@ -51,6 +54,15 @@ test('Mike’s physical workstation remains available before clock-in',()=>{
 });
 test('no device opens during Night or combat',()=>{
   const b=boot();b.move('laptop_dock_link');b.ctx.S.nightMode=true;assert.equal(b.X.openDevice('laptop_dock_link'),false);b.ctx.S.nightMode=false;b.ctx.S.inBattle=true;assert.equal(b.X.openDevice('laptop_dock_link'),false);
+});
+test('lazy extension benches expose diagnostics only after their tools are available',()=>{
+  const b=boot(),def=json(b.cases.definition('laptop_dock_link'));def.id='registry_fixture';
+  b.cases.register([def]);b.W.registerStations([{id:def.id,caseId:def.id,label:'Extension dock',kind:'device',deviceType:'laptop',roomId:'eng',zoneId:'eng',surface:'both',art:2,x:4,y:9}]);b.W.ensureWorld();
+  b.open(def.id);b.surface('screen');b.click('doors-open','device');
+  let text=b.ctx.document.getElementById('dlg-text').innerHTML;assert.match(text,/diagnostic tools are unavailable/);assert(!text.includes('data-day-action="repair"'));
+  b.ctx.TechOpsDayWorkplaceCases=Object.assign({},b.ctx.TechOpsDayWorkplaceCases,{BENCHES:{registry_fixture:['Expansion Device Manager','display','Expansion dock','','Rescan dock']}});
+  b.click('doors-home');b.click('doors-open','device');text=b.ctx.document.getElementById('dlg-text').innerHTML;
+  assert.match(text,/Expansion Device Manager/);assert.match(text,/data-value="device_inventory"/);assert(!text.includes('data-day-action="repair"'));
 });
 test('screen and physical evidence cannot be cross-collected',()=>{
   const b=boot();b.open('laptop_dock_link');const def=b.cases.definition('laptop_dock_link'),screen=def.evidence.find(e=>e.surface==='screen'),physical=def.evidence.find(e=>e.surface==='physical');

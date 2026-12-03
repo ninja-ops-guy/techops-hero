@@ -2910,7 +2910,8 @@ function endOfDay() {
     `✨ Total XP: ${s.xp} · 💰 Budget: $${s.budget}<br>` +
     `😌 Stress recovered: -${stressRec} · Rank: <b>${rank().name}</b>` +
     (staffReport.length ? `<br><br><b>🧑‍🔧 Team report:</b><br><small>${staffReport.join("<br>")}</small>` : "") +
-    (debtNotes.length ? `<br><br>${debtNotes.join("<br>")}` : "");
+    (debtNotes.length ? `<br><br>${debtNotes.join("<br>")}` : "") +
+    (window.TechOpsDayWorkplace ? window.TechOpsDayWorkplace.reportHTML() : s.meta.workplace ? "<br><br><b>Workplace operations</b><br><small>Workplace progress is saved. Reopen the workplace board for the detailed handoff.</small>" : "");
   $("eod").querySelector("h3").textContent = "Choose one reward:";
   const rewards = [
     { icon: "💻", t: "New Hardware", d: "+1 random stat", f: () => { const k = pick(Object.keys(s.stats)); s.stats[k]++; toast(`📈 ${k} +1`); } },
@@ -3160,6 +3161,7 @@ $("btn-continue").addEventListener("click", () => {
     try { if (window.TechOpsCampaignNativeAct1) window.TechOpsCampaignNativeAct1.ensureWorld(); } catch (e) { }
     try { if (window.TechOpsCampaignNativeAct2) window.TechOpsCampaignNativeAct2.ensureWorld(); } catch (e) { }
   }
+  if (S.meta.workplace && window.TechOpsDayExperience) window.TechOpsDayExperience.loadWorkplace().catch(() => toast("Workplace tools could not load. Your saved progress is preserved; retry from the field board."));
   updateHUD();
   $("title-screen").classList.add("hidden");
   $("hud").classList.remove("hidden");

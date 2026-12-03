@@ -8,7 +8,7 @@
   if (root) root.TechOpsDayWorld = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
   "use strict";
-  var VERSION = 3, TILE = 32, lastState = null, lastMap = null, routeCache = null;
+  var VERSION = 4, TILE = 32, lastState = null, lastMap = null, routeCache = null;
   var CARDINAL = [[0, 1], [-1, 0], [1, 0], [0, -1]];
   var SHIPPING = "shipping_cannot_print", PLATING = "plating_workstation_down", ACCESS = "impossible_access_event";
   var SPECS = [
@@ -27,6 +27,29 @@
     { id: "timeclock_time_sync", caseId: "timeclock_time_sync", label: "HR time clock", kind: "device", deviceType: "time_clock", roomId: "office", zoneId: "hr", surface: "both", art: 21, x: 24, y: 10 }
   ];
   var ROOM_NAMES = { office: "IT / OPERATIONS", factory: "PRODUCTION FLOOR", eng: "ENGINEERING LAB", finance: "FINANCE ROW", lobby: "RECEPTION", hr: "HR CORNER", server: "DATA CENTER", exec: "EXECUTIVE SUITE", sales: "SALES FLOOR" };
+  function safeId(id) { return typeof id === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(id) && ["constructor", "prototype", "__proto__"].indexOf(id) < 0; }
+  function stationSpec(item) {
+    return item && safeId(item.id) && item.id === item.caseId && typeof item.label === "string" && item.label.trim() && item.kind === "device" && safeId(item.deviceType) &&
+      Object.prototype.hasOwnProperty.call(ROOM_NAMES, item.roomId) && Object.prototype.hasOwnProperty.call(ROOM_NAMES, item.zoneId) && ["physical", "screen", "both"].indexOf(item.surface) >= 0 &&
+      Number.isInteger(item.art) && item.art > 0 && item.art < 32 && Number.isInteger(item.x) && Number.isInteger(item.y) && item.x >= 0 && item.y >= 0;
+  }
+  function signature(items) { return items.map(function (item) { return item.id; }).sort().join("|"); }
+  function specCopy(item) {
+    var out = {}; ["id", "caseId", "label", "kind", "deviceType", "roomId", "zoneId", "surface", "art", "x", "y"].forEach(function (key) { out[key] = item[key]; }); return out;
+  }
+  function registerStations(additions) {
+    if (!Array.isArray(additions)) throw new Error("Day station definitions required");
+    var seen = Object.create(null), pending = [];
+    additions.forEach(function (item) {
+      if (!stationSpec(item) || seen[item.id]) throw new Error("Invalid or duplicated Day station definition");
+      seen[item.id] = true;
+      var spec = specCopy(item), old = SPECS.find(function (existing) { return existing.id === spec.id; });
+      if (old) { if (JSON.stringify(specCopy(old)) !== JSON.stringify(spec)) throw new Error("Cannot replace existing Day station: " + spec.id); }
+      else pending.push(Object.freeze(spec));
+    });
+    if (pending.length) { SPECS = SPECS.concat(pending); routeCache = null; }
+    return pending.length;
+  }
   function state() { try { return typeof S !== "undefined" ? S : root.S || null; } catch (_) { return root.S || null; } }
   function active() { var s = state(); return !!(s && s.map && !s.room && !s.nightMode && !(s.meta && s.meta._standaloneMode)); }
   function copy(value) { return JSON.parse(JSON.stringify(value)); }
@@ -143,10 +166,22 @@
     }
     return { item: Object.assign({}, spec, { available: false, roomName: ROOM_NAMES[spec.zoneId], unavailableReason: "No reachable service position in this room." }), component: component };
   }
+  function storedItemsMatch(s, d) {
+    if (!d || d.day !== s.day || d.width !== s.map[0].length || d.height !== s.map.length || !Array.isArray(d.items)) return false;
+    var ids = Object.create(null), positions = Object.create(null);
+    return d.items.every(function (item) {
+      if (!item || ids[item.id] || typeof item.available !== "boolean") return false; ids[item.id] = true;
+      var spec = SPECS.find(function (entry) { return entry.id === item.id; });
+      if (spec ? ["caseId", "kind", "deviceType", "roomId", "zoneId", "surface", "art"].some(function (key) { return item[key] !== spec[key]; }) : !stationSpec(item)) return false;
+      if (!item.available) return true;
+      if (positions[key(item)] || !s.map[item.y] || s.map[item.y][item.x] !== item.art) return false;
+      positions[key(item)] = true; return true;
+    });
+  }
   function validStore(s, d) {
-    return d && d.version === VERSION && d.day === s.day && d.width === s.map[0].length && d.height === s.map.length && Array.isArray(d.items) && d.items.length === SPECS.length && SPECS.every(function (spec) {
-      var item = d.items.find(function (a) { return a.id === spec.id; });
-      return item && (!item.available || s.map[item.y] && s.map[item.y][item.x] === spec.art);
+    // A saved expansion remains physically present until its lazy catalog loads.
+    return d && d.version === VERSION && storedItemsMatch(s, d) && d.catalog === signature(d.items) && SPECS.every(function (spec) {
+      return d.items.some(function (item) { return item.id === spec.id; });
     });
   }
   function ensureWorld() {
@@ -156,20 +191,22 @@
     // Only a matching checkpoint restores collision tiles.
     var newMapInSameRun = lastState === s && lastMap && lastMap !== s.map;
     if (!newMapInSameRun && validStore(s, d)) { lastState = s; lastMap = s.map; routeCache = null; return true; }
+    var append = !newMapInSameRun && d && d.version >= 3 && d.version <= VERSION && storedItemsMatch(s, d);
     // Migrate matching props only. Procedural maps may reuse tile values.
-    if (!newMapInSameRun && d && d.version < VERSION && d.day === s.day && Array.isArray(d.items) && d.items.filter(function (item) { return item.available; }).every(function (item) { return s.map[item.y] && s.map[item.y][item.x] === item.art; })) {
+    if (!append && !newMapInSameRun && d && d.version < VERSION && d.day === s.day && Array.isArray(d.items) && d.items.filter(function (item) { return item.available; }).every(function (item) { return s.map[item.y] && s.map[item.y][item.x] === item.art; })) {
       d.items.forEach(function (item) { if (item.available && !item.authored && !(item.id === "mike_desk" && authoredDesk() && item.x === authoredDesk().x && item.y === authoredDesk().y) && SPECS.some(function (spec) { return spec.id === item.id && spec.art === item.art; })) s.map[item.y][item.x] = 0; });
     }
-    var blockers = occupants(s), component = flood(s.map, player(s), blockers), taken = occupiedProps(s), items = [];
+    var blockers = occupants(s), component = flood(s.map, player(s), blockers), taken = occupiedProps(s), items = append ? d.items.map(copy) : [];
     if (!component.queue.length) return false;
     var protectedTargets = accessTargets(s, component);
-    SPECS.forEach(function (spec) { var placed = place(s, spec, taken, component, blockers, protectedTargets); items.push(placed.item); component = placed.component; });
+    items.forEach(function (item) { if (item.available) { taken[key(item)] = true; protectedTargets.push(item); if (item.approach && component.visited[key(item.approach)]) taken[key(item.approach)] = true; } });
+    SPECS.forEach(function (spec) { if (items.some(function (item) { return item.id === spec.id; })) return; var placed = place(s, spec, taken, component, blockers, protectedTargets); items.push(placed.item); component = placed.component; });
     // Choose approaches after all stations are placed.
     items.forEach(function (item) {
-      if (item.available) item.approach = CARDINAL.map(function (d) { return neighbor(item, d); }).find(function (p) { return !!component.visited[key(p)]; });
+      if (item.available && !(item.approach && component.visited[key(item.approach)])) item.approach = CARDINAL.map(function (d) { return neighbor(item, d); }).find(function (p) { return !!component.visited[key(p)]; });
     });
     s.meta = s.meta || {};
-    s.meta.dayStations = { version: VERSION, day: s.day, width: s.map[0].length, height: s.map.length, items: items, routeTarget: null };
+    s.meta.dayStations = { version: VERSION, catalog: signature(items), day: s.day, width: s.map[0].length, height: s.map.length, items: items, routeTarget: append ? d.routeTarget : null };
     lastState = s; lastMap = s.map; routeCache = null;
     // Invalidate cached map identity after prop changes.
     if (typeof root.draw === "function") { root.draw._tlMap = null; root.draw._mmMap = null; }
@@ -341,5 +378,5 @@
     });
     ctx.restore(); return true;
   }
-  return { VERSION: VERSION, ensureWorld: ensureWorld, stations: stations, nearby: nearby, at: at, deskNearby: deskNearby, route: route, currentRoute: currentRoute, followsFloorRoute: followsFloorRoute, nextObjective: nextObjective, ticketObjective: ticketObjective, markBriefed: markBriefed, render: render, contact: contact, contactSpot: contactSpot };
+  return { VERSION: VERSION, registerStations: registerStations, ensureWorld: ensureWorld, stations: stations, nearby: nearby, at: at, deskNearby: deskNearby, route: route, currentRoute: currentRoute, followsFloorRoute: followsFloorRoute, nextObjective: nextObjective, ticketObjective: ticketObjective, markBriefed: markBriefed, render: render, contact: contact, contactSpot: contactSpot };
 });

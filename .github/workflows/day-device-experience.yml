@@ -7,14 +7,23 @@ on:
       - 'campaign_act1_investigations.js'
       - 'game.js'
       - 'index.html'
+      - 'v54_hooks.js'
+      - 'v733_hooks.js'
+      - 'test_runtime_day*'
+      - 'test_day_workplace*'
       - 'scripts/day_device_acceptance_browser.mjs'
+      - 'scripts/day_workplace_browser.mjs'
+      - 'scripts/lib/doors_workstation.mjs'
+      - 'scripts/media_http_server.py'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/day-device-experience.yml'
 permissions:
   contents: read
 jobs:
   field-experience:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,7 +33,10 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - name: Install the project Playwright Chromium build
+        run: |
+          npx playwright install --with-deps chromium
+          node -e "console.log('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=' + require('playwright').chromium.executablePath())" >> "$GITHUB_ENV"
       - name: Verify spatial, state, and audio boundaries
         run: |
           node test_runtime_day_cases.js
@@ -32,6 +44,7 @@ jobs:
           node test_runtime_day_audio.js
           node test_runtime_day_experience.js
       - name: Capture actual device interactions
+        timeout-minutes: 12
         env:
           DAY_DEVICE_OUT_DIR: runtime-bot-artifacts/day-devices
         run: node scripts/day_device_acceptance_browser.mjs
@@ -40,4 +53,36 @@ jobs:
         with:
           name: day-device-${{ github.event.pull_request.head.sha }}
           path: runtime-bot-artifacts/day-devices/
+          retention-days: 7
+  workplace-experience:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Install the project Playwright Chromium build
+        run: |
+          npx playwright install --with-deps chromium
+          node -e "console.log('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=' + require('playwright').chromium.executablePath())" >> "$GITHUB_ENV"
+      - name: Verify workplace cases and transactions
+        run: |
+          node test_day_workplace_cases.js
+          node test_day_workplace_model.js
+          node test_day_workplace_integration.js
+      - name: Exercise workplace operations on desktop and touch
+        timeout-minutes: 12
+        env:
+          WORKPLACE_OUT_DIR: runtime-bot-artifacts/day-workplace
+        run: node scripts/day_workplace_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: day-workplace-${{ github.event.pull_request.head.sha }}
+          path: runtime-bot-artifacts/day-workplace/
           retention-days: 7

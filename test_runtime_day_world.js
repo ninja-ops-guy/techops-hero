@@ -321,3 +321,34 @@ for(let seed=1;seed<=12;seed++){
   delete global.MIKE_DESK;delete global.COWORKERS;
 }
 console.log('PASS authored office desk reuse, coworker positions and v2 checkpoint migration');
+
+// A lazy expansion adds props without relocating previously discovered equipment.
+s=setup(41);world.ensureWorld();world.route('laptop_dock_link');
+const beforeExpansion=world.stations(),baseSnapshot=JSON.parse(JSON.stringify(s));
+const extra={id:'registry_fixture',caseId:'registry_fixture',label:'Registry service station',kind:'device',deviceType:'laptop',roomId:'eng',zoneId:'eng',surface:'both',art:2,x:4,y:9};
+assert.equal(world.registerStations([extra]),1);assert(world.ensureWorld());
+assert.equal(world.stations().length,14);
+for(const prior of beforeExpansion){
+  const now=world.stations().find(item=>item.id===prior.id);
+  assert.deepEqual([now.x,now.y,now.approach],[prior.x,prior.y,prior.approach],'Existing service position and approach survive catalog additions');
+  assert.equal(s.map[prior.y][prior.x],prior.art);
+}
+assert.equal(s.meta.dayStations.routeTarget,'laptop_dock_link','The current route survives an expansion');
+world.stations().filter(item=>item.available).forEach(item=>assertPath(world.route(item.id)));
+const expansionSnapshot=JSON.stringify(s),catalogSnapshot=JSON.stringify(s.meta.dayStations);
+assert.equal(world.registerStations([JSON.parse(JSON.stringify(extra))]),0);assert(world.ensureWorld());assert.equal(JSON.stringify(s.meta.dayStations),catalogSnapshot);
+assert.throws(()=>world.registerStations([Object.assign({},extra,{label:'Changed'})]),/Cannot replace/);
+assert.throws(()=>world.registerStations([Object.assign({},extra,{id:'registry_second',caseId:'registry_second'}),Object.assign({},extra,{id:'__proto__',caseId:'__proto__'})]),/Invalid/);
+assert(world.ensureWorld());assert.equal(world.stations().length,14,'An invalid batch leaves no partial station registration');
+
+const lazyContext=vm.createContext({S:JSON.parse(expansionSnapshot),TechOpsCampaign:global.TechOpsCampaign});
+vm.runInContext(fs.readFileSync(require.resolve('./runtime_day_world.js'),'utf8'),lazyContext);
+const lazyWorld=lazyContext.TechOpsDayWorld;
+assert(lazyWorld.ensureWorld(),'Saved expansion geometry survives before the optional bundle loads');
+assert.equal(JSON.stringify(lazyContext.S),expansionSnapshot,'Restore must not remove or duplicate extension props');
+assert.equal(lazyWorld.registerStations([extra]),1);assert(lazyWorld.ensureWorld());assert.equal(JSON.stringify(lazyContext.S),expansionSnapshot);
+lazyContext.S=JSON.parse(JSON.stringify(baseSnapshot));lazyContext.S.meta.dayStations.version=3;delete lazyContext.S.meta.dayStations.catalog;
+assert(lazyWorld.ensureWorld());
+for(const prior of beforeExpansion){const now=lazyWorld.stations().find(item=>item.id===prior.id);assert.equal(now.x,prior.x);assert.equal(now.y,prior.y);}
+assert.equal(lazyWorld.stations().length,14,'Version 3 checkpoints gain expansion stations once');
+console.log('PASS atomic station registry, stable positions/routes, lazy-catalog reload and v3 expansion migration');
