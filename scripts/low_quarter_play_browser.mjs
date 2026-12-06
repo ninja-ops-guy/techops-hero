@@ -21,7 +21,18 @@ const outcomes=await Promise.allSettled([['shutdown',false],['control',false],['
   await page.waitForFunction(()=>window.TechOpsProductionTitleExperience?.state().ready,null,{timeout:30000});
   await page.locator('#btn-start').click();await page.locator('#dlg-options button').filter({hasText:'Standard'}).click();await page.locator('#dlg-options button').filter({hasText:'Clock in'}).click();
   await page.waitForFunction(()=>window.TechOpsLateGameBootstrap?.ready()&&window.TechOpsLowQuarterPlay,null,{timeout:30000});
-  await page.evaluate(ending=>{if(S.inDialog)closeDlg();const s=TechOpsCampaign.createInitialState();s.story={ending,facts:{campaign_complete:true}};s.lateGame={chapters:{ending}};TechOpsCampaign.save(s,localStorage);TechOpsLowQuarterRuntime.install();TechOpsLowQuarterRuntime.open();},ending);
+  await page.evaluate(ending=>{
+    if(S.inDialog)closeDlg();
+    const s=TechOpsCampaign.createInitialState();
+    const writer=window.TechOpsLinkedSaveCore;
+    if(!writer || !writer.selectedRun())throw Error('The native campaign writer must own the run before seeding the epilogue.');
+    s.seeWorldLink={...writer.currentId()};
+    s.story={ending,facts:{campaign_complete:true}};
+    s.lateGame={chapters:{ending}};
+    TechOpsCampaign.save(s,localStorage);
+    TechOpsLowQuarterRuntime.install();
+    TechOpsLowQuarterRuntime.open();
+  },ending);
   await page.clock.install();
   await page.getByRole('button',{name:'Enter Hold the Way Home',exact:true}).click();
   const snapshot=()=>page.evaluate(()=>TechOpsLowQuarterPlay.snapshot());
@@ -90,6 +101,8 @@ const outcomes=await Promise.allSettled([['shutdown',false],['control',false],['
    await wait(s=>s.waves['arrival_'+(i+1)].resolved);if(!(await snapshot()).services[sector])await use('repair_'+sector);await walk(1100);await use('sweep_'+sector);console.log(name+': front resolved and swept '+sector);
   }
   await go('approaches');await wait(s=>s.clock>=1082);for(const sector of ['approaches','services','shelters','departure'])if(!(await snapshot()).services[sector]){await go(sector);await use('repair_'+sector);}await go('approaches');await use('account');await use('closeout');await page.getByRole('button',{name:'Confirm permanent closeout',exact:true}).click();
+  await page.waitForURL('**/chorus-survival.html');
+  await page.waitForFunction(()=>!!window.ChorusCampaignEntry && !!window.ChorusCampaignEntry.read());
   const result=await page.evaluate(()=>{const s=TechOpsCampaign.load(localStorage);return {outcome:s.lowQuarter.result.outcome,safe:s.lowQuarter.result.safe.length,ending:s.story.ending,phase:s.lowQuarter.phase,picket:s.lowQuarterMission.picket,arrivals:TechOpsChorusSiege.status(s).resolvedWaves.length};});
   assert.deepEqual(result,{outcome:'district_saved',safe:48,ending,phase:'closed',picket:'safe',arrivals:4});assert.deepEqual(errors,[]);
   await page.screenshot({path:output+'/'+name+'-aftermath.png'});reports.push({name,result,errors,qualification:'Completed-epilogue fixture only; full mission uses keyboard and dialogue controls with virtual time. Touch layout is emulation, not physical iPhone.'});

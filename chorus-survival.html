@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101916">
+  <title>The Last Store • TechOps Hero</title>
+  <link rel="stylesheet" href="chorus_survival.css">
+  <script defer src="campaign_act1.js"></script>
+  <script defer src="campaign_low_quarter.js"></script>
+  <script defer src="campaign_chorus_siege.js"></script>
+  <script defer src="campaign_low_quarter_scenario.js"></script>
+  <script defer src="campaign_living_archive.js"></script>
+  <script defer src="campaign_low_quarter_mission.js"></script>
+  <script defer src="chorus_campaign_entry.js"></script>
+  <script defer src="chorus_survival_world.js"></script>
+  <script defer src="chorus_survival_audio.js"></script>
+  <script defer src="chorus_survival_view.js"></script>
+</head>
+<body>
+  <main id="shell">
+    <header>
+      <div class="identity"><span class="logo" aria-hidden="true">✳</span><div class="identity-copy"><div class="kicker">TechOps Hero</div><h1>The Last Store</h1></div></div>
+      <div class="right-header"><span id="mode"></span><button id="sound" type="button" aria-pressed="false">Sound off</button><button id="pause" type="button" hidden>Pause</button><a id="back" href="index.html">Campaign ↗</a></div>
+    </header>
+    <section id="stage" aria-label="First-person survival playfield">
+      <canvas id="view" tabindex="0" aria-label="First-person view. WASD to move, arrow keys or drag to look, Space to vault, F to fire, E to interact."></canvas>
+      <div id="hud" hidden>
+        <div class="assignment"><div id="phase" class="kicker"></div><div id="objective"></div></div>
+        <button id="map-button" type="button" aria-expanded="false">Map</button>
+        <canvas id="map" hidden aria-label="Map of nearby streets, your position, and objectives"></canvas>
+        <div id="crosshair" aria-hidden="true"></div>
+        <div class="comms"><div id="prompt"></div><div id="message" role="status"></div></div>
+      </div>
+      <div id="overlay" hidden><div class="dialog" role="dialog" aria-labelledby="screen-title">
+        <div class="kicker" id="screen-kicker">TechOps Hero</div><h2 id="screen-title"></h2>
+        <p id="screen-desc"></p><button type="button" id="primary"></button>
+        <a id="secondary" href="index.html">Return to campaign</a>
+      </div></div>
+    </section>
+    <section class="readout" aria-label="Survival status">
+      <div class="meter"><span>Health</span><b id="health">—</b><i><u id="health-bar"></u></i></div>
+      <div class="meter stamina"><span>Stamina</span><b id="stamina">—</b><i><u id="stamina-bar"></u></i></div>
+      <div class="counter"><span>Ammo</span><b id="ammo">—</b></div>
+      <div class="counter"><span>Salvage</span><b id="salvage">—</b></div>
+      <div class="counter partner"><span>Partner</span><b id="partner">—</b></div>
+    </section>
+    <div id="touch" hidden>
+      <div class="pad move" aria-label="Move"><button data-action="forward" class="up" aria-label="Move forward">▲</button><button data-action="left" class="left" aria-label="Strafe left">◀</button><button data-action="back" class="down" aria-label="Move back">▼</button><button data-action="right" class="right" aria-label="Strafe right">▶</button></div>
+      <div class="pad acts"><button data-action="jump">Vault</button><button data-action="interact">Use</button><button data-action="sprint" aria-pressed="false">Sprint</button><button data-action="fire" class="fire">Fire</button></div>
+    </div>
+    <footer><span class="key-info"><b>WASD</b> move <b>← → / drag</b> look <b>Shift</b> sprint <b>Space</b> jump / vault <b>E</b> use <b>F / click</b> fire <b>M</b> map <b>Esc</b> pause</span><span class="touch-info">Drag the view to look. Hold a direction to move.</span><output id="storage" aria-live="polite"></output></footer>
+  </main>
+</body>
+</html>
