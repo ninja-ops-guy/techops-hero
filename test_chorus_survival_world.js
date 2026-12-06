@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const world = require('./chorus_survival_world.js');
+const arms = require('./safehouse_arms.js');
 const DT = 1 / 30;
 const tick = (s, input = {}, duration = DT) => {
   for (let i = 0; i < Math.ceil(duration / DT); i++) world.step(s, input, DT);
@@ -186,4 +187,45 @@ function finishRound(s) {
   settledAt(endless,{x:5.5,y:6.5}); use(endless);
   assert.equal(endless.phase,'round'); assert.equal(endless.round,6);
 }
-console.log('PASS · movement, collision, parkour, save, assisted combat, failure, five objective rounds, four clues and optional escape/endless');
+{
+  const site='simulacrum',s=world.create(),first=arms.offers(s,site),visit=arms.visit(s).number;
+  const commonShelf=world.snapshot(s);
+  commonShelf.meta.safehouseArms.shelves[site]=first.map(item=>item.family+'_common');
+  const starter=world.weaponStats(null);
+  for(const model of arms.offers(commonShelf,site)){
+    const stats=world.weaponStats(model);
+    assert(stats.damage>starter.damage||stats.recovery<starter.recovery||stats.reach>starter.reach,
+      model.name+' should improve at least one combat stat on the starter');
+    if(model.family==='pistol')assert.equal(stats.recovery,.28,'Quay pistol gains a quicker second shot in a corridor');
+  }
+  assert.equal(first.length,6);assert(!world.atRack(s),'spawn starts at push bar');
+  const rack=world.markers(s).find(item=>item.kind==='arms');
+  Object.assign(s.player,{x:rack.x,y:rack.y});assert(world.atRack(s));
+  const item=first.find(offer=>offer.price<=s.budget);
+  assert(item,'opening credit affords a standard weapon');
+  const write=()=>world.isValidSnapshot(world.snapshot(s));
+  assert(!arms.purchase(s,site,visit,item.id,()=>false));assert.equal(s.budget,80);
+  assert(arms.purchase(s,site,visit,item.id,write));assert.equal(s.budget,80-item.price);
+  assert.deepEqual(arms.offers(world.create(world.snapshot(s)),site),first);
+  assert.equal(arms.equipped(world.create(world.snapshot(s))).id,item.id);
+  Object.assign(s.player,{x:4.45,y:6.5,angle:0});use(s);
+  assert.equal(s.phase,'round');assert.equal(arms.visit(s),null);assert(!world.atRack(s));
+  const stats=world.weaponStats(item);
+  Object.assign(s.player,{x:6.5,y:3.5,angle:0});s.ally.state='waiting';
+  s.enemies=[{x:8.5,y:3.5,health:100,kind:'pursuer',id:1,cooldown:4,pin:false}];
+  tick(s,{fire:true});assert.equal(s.hits,1);assert.equal(s.fireIn,stats.recovery);
+  assert.equal(s.enemies[0]?.health||0,Math.max(0,100-stats.damage));
+  s.stage=1;s.enemies=[];Object.assign(s.player,{x:4.45,y:6.5});
+  Object.assign(s.ally,{x:4.3,y:6.5,state:'following'});use(s);
+  assert.equal(s.budget,80-item.price+25);assert.equal(arms.visit(s).number,visit+1);
+  const second=arms.offers(s,site);
+  assert(second.every((offer,i)=>offer.id!==first[i].id),'all six families reroll on round return');
+  use(s);s.player.health=0;tick(s);assert.equal(s.phase,'down');use(s);
+  assert.equal(s.budget,80-item.price+25);assert.equal(arms.equipped(s).id,item.id);
+  assert(arms.offers(s,site).every((offer,i)=>offer.id!==second[i].id),'retry is another real visit');
+  const bad=world.snapshot(s);bad.meta.safehouseArms.equipped='missing';
+  assert(!world.isValidSnapshot(bad));
+  const legacy=world.snapshot(s);delete legacy.budget;delete legacy.meta;
+  const resumed=world.create(legacy);assert.equal(resumed.budget,80);assert.equal(arms.offers(resumed,site).length,6);
+}
+console.log('PASS · movement, collision, parkour, save, assisted combat, five objective rounds, clues, escape/endless and safehouse purchases on return and retry');

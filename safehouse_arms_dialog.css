@@ -1,0 +1,6 @@
+#safehouse-arms-dialog{width:min(30rem,94vw);max-height:80dvh;overflow:auto;box-sizing:border-box;padding:1.1rem 1.2rem;color:#eee5cc;background:#162729;border:1px solid #928460;border-radius:.55rem;box-shadow:0 1rem 3rem #060d11c0;font:1rem/1.45 system-ui,sans-serif}
+#safehouse-arms-dialog::backdrop{background:#061014b8}
+#safehouse-arms-dialog h2{font-size:1.2rem;margin:0 0 .55rem;color:#f2d396}
+#safehouse-arms-dialog .arms-actions{display:grid;gap:.35rem;margin-top:.8rem}
+#safehouse-arms-dialog button{min-height:44px;padding:.5rem .75rem;text-align:left;color:#f1ead5;background:#233d40;border:1px solid #4d6a69;border-radius:.35rem;font:inherit}
+#safehouse-arms-dialog button:focus-visible{outline:2px solid #f2d396;outline-offset:1px}

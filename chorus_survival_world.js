@@ -1,10 +1,10 @@
 /* The Cylinder. World coordinates use tiles, seconds, radians and feet-at-floor height. */
 (function (root, factory) {
   'use strict';
-  const world = factory();
+  const world = factory(typeof module === 'object' && module.exports ? require('./safehouse_arms.js') : root.TechOpsSafehouseArms);
   if (typeof module === 'object' && module.exports) module.exports = world;
   if (root) root.TechOpsChorusWorld = world;
-})(typeof globalThis === 'object' ? globalThis : null, function () {
+})(typeof globalThis === 'object' ? globalThis : null, function (arms) {
   'use strict';
   const map = Object.freeze([
     '#################',
@@ -23,6 +23,8 @@
   ]);
   const door = { x: 5.5, y: 6.5, label: 'Push-bar door', kind: 'door' };
   const counter = { x: 2.5, y: 4.5, label: 'Supply counter', kind: 'supply' };
+  const rack = {x: 2.5, y: 7.5, label: 'Browse standard weapons', kind: 'arms'};
+  const storeSite = 'simulacrum';
   const escape = { x: 2.5, y: 1.5, label: 'Service exit', kind: 'escape' };
   const clues = [
     { id: 'clock', x: 2.5, y: 2.5, label: 'Stopped clock', after: 1, note: 'The clock showed the same minute before the alarm.' },
@@ -53,15 +55,18 @@
     s.revision++;
     s.message = message;
   }
-  function fresh(puzzle = []) {
-    return {
+  function fresh(puzzle = [], previous) {
+    const session = {
       version: 1, phase: 'safehouse', round: 0, completed: 0, revision: 0, elapsed: 0,
+      budget: previous?.budget ?? 80, meta: previous?.meta || {},
       player: { x: 4.45, y: 6.5, angle: 0, z: 0, vz: 0, health: 100, ammo: 22, stamina: 100, traverse: null },
       ally: { x: 3.5, y: 6.5, health: 100, state: 'following', active: true, cooldown: 0 },
       enemies: [], hits: 0, salvage: 0, puzzle: puzzle.slice(), stage: 0,
       hold: 0, spawnIn: 0, remaining: 0, serial: 0, fireIn: 0, flash: 0,
       message: 'The push-bar door leads back into the street.', input: { jump: false, interact: false }
     };
+    arms.beginVisit(session, storeSite, () => true);
+    return session;
   }
   function validActor(actor) {
     return actor && Number.isFinite(actor.x) && Number.isFinite(actor.y) && tileAt(actor.x, actor.y) !== '#'
@@ -72,6 +77,10 @@
   }
   function isValidSnapshot(saved) {
     if (!saved || saved.version !== 1 || !['safehouse', 'round', 'down', 'escaped'].includes(saved.phase)) return false;
+    if (saved.budget !== undefined && (!Number.isSafeInteger(saved.budget) || saved.budget < 0)) return false;
+    if (saved.meta !== undefined && (!saved.meta || typeof saved.meta !== 'object' || Array.isArray(saved.meta))) return false;
+    if (!arms.valid(saved)) return false;
+    if (saved.meta?.safehouseArms && (saved.phase === 'safehouse' ? arms.visit(saved)?.site !== storeSite : !!arms.visit(saved))) return false;
     if (!validActor(saved.player) || !validActor(saved.ally) || !validClues(saved.puzzle) || !Array.isArray(saved.enemies) || saved.enemies.length > 12) return false;
     if (saved.enemies.some(e => !validActor(e) || !['pursuer', 'binder'].includes(e.kind) || !Number.isSafeInteger(e.id) || !boundedNumber(e, 'cooldown', 0, 10))) return false;
     if (!['following', 'pinned', 'down', 'waiting'].includes(saved.ally.state) || !boundedNumber(saved.ally, 'cooldown', 0, 10)) return false;
@@ -94,6 +103,9 @@
   function create(saved) {
     if (!isValidSnapshot(saved)) return fresh();
     const result = copy(saved);
+    result.budget ??= 80;
+    result.meta ??= {};
+    if (result.phase === 'safehouse' && !arms.visit(result)) arms.beginVisit(result, storeSite, () => true);
     result.input = { jump: false, interact: false };
     result.player.traverse = null;
     return result;
@@ -199,7 +211,7 @@
     const result = clues.filter(c => s.completed >= c.after && !known(s).has(c.id))
       .map(c => ({ ...c, label: c.label, kind: 'clue', active: false }));
     if (s.phase === 'safehouse') {
-      result.push({ ...door, label: 'Open door for round ' + (s.completed + 1), active: true }, { ...counter, active: false });
+      result.push({ ...door, label: 'Open door for round ' + (s.completed + 1), active: true }, { ...counter, active: false }, { ...rack, active: false });
       if (s.completed >= 5 && s.puzzle.length === clues.length) result.push({ ...escape, active: true });
     } else {
       const current = mission(s);
@@ -213,7 +225,7 @@
     if (s.phase === 'down') return 'The street resets. Retry the run with your remembered clues.';
     if (s.phase === 'escaped') return 'You escaped the simulacrum.';
     if (s.phase === 'safehouse') return s.completed >= 5 && s.puzzle.length === clues.length ? 'Take the service exit, or use the push bar to stay for another round.'
-      : s.completed >= 5 ? 'Investigate the four repeating details, or open the push-bar door for another round.' : 'Check supplies, then open the push-bar door for round ' + (s.completed + 1) + '.';
+      : s.completed >= 5 ? 'Investigate the four repeating details, or open the push-bar door for another round.' : 'Browse the weapon rack or check supplies, then open the push-bar door for round ' + (s.completed + 1) + '.';
     const m = mission(s);
     if (s.stage < m.actions.length) return m.actions[s.stage].verb + '.';
     if (s.hold > 0) return 'Stay close to the station: ' + Math.ceil(s.hold) + 's.';
@@ -232,6 +244,16 @@
     if (item.kind === 'supply') return s.salvage >= 2 ? 'Trade 2 salvage for medical supplies and ammo' : 'Supplies cost 2 salvage';
     if (item.kind === 'clue') return 'Inspect ' + item.label.toLowerCase();
     return item.verb || item.label;
+  }
+  function atRack(s) {
+    return s.phase === 'safehouse' && nearestUse(s)?.kind === 'arms';
+  }
+  function weaponStats(item) {
+    // The FPS uses tiles and an enemy health scale separate from the street brawler.
+    if (!item) return {damage:44, recovery:.32, reach:12};
+    // A pistol trades some impact for a quicker second shot than the starter.
+    const recoveryMs = item.family === 'pistol' ? Math.round(item.cooldown * .7) : item.cooldown;
+    return {damage:item.damage * 3, recovery:recoveryMs / 1000, reach:item.reach / 20};
   }
   const neighbors = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const width = map[0].length;
@@ -290,21 +312,23 @@
   }
   function shoot(s) {
     if (s.phase !== 'round' || s.fireIn > 0 || s.player.ammo <= 0 || s.player.traverse) return;
-    s.fireIn = 0.32;
+    const stats = weaponStats(arms.equipped(s));
+    s.fireIn = stats.recovery;
     s.flash = 0.10;
     s.player.ammo--;
     const p = s.player, dx = Math.cos(p.angle), dy = Math.sin(p.angle);
     const targets = s.enemies.filter(e => {
       const x = e.x - p.x, y = e.y - p.y;
       const along = x * dx + y * dy;
-      return along > 0 && along <= 12 && Math.abs(x * dy - y * dx) < 0.36 && clearSight(p, e, 0.8);
+      return along > 0 && along <= stats.reach && Math.abs(x * dy - y * dx) < 0.36 && clearSight(p, e, 0.8);
     }).sort((a, b) => length(p, a) - length(p, b));
     if (targets.length) {
-      targets[0].health = Math.max(0, targets[0].health - 44);
+      targets[0].health = Math.max(0, targets[0].health - stats.damage);
       s.hits++;
     }
   }
   function startRound(s) {
+    arms.endVisit(s, storeSite, () => true);
     s.phase = 'round';
     s.round = s.completed + 1;
     s.stage = 0; s.hold = 0; s.elapsed = 0; s.spawnIn = 2.8;
@@ -320,7 +344,7 @@
   function interact(s) {
     if (s.phase === 'down' || s.phase === 'escaped') {
       const stored = s.puzzle.slice(), revision = s.revision;
-      Object.assign(s, fresh(stored), { revision });
+      Object.assign(s, fresh(stored, s), { revision });
       change(s, 'Back at the counter. The details you remember are still here.');
       return;
     }
@@ -333,6 +357,7 @@
     } else if (item.kind === 'clue') {
       s.puzzle.push(item.id); change(s, item.note);
     } else if (item.kind === 'escape') {
+      arms.endVisit(s, storeSite, () => true);
       s.phase = 'escaped'; change(s, 'The chime repeats. This time you take the service exit.');
     } else if (item.kind === 'supply') {
       if (s.salvage < 2) return;
@@ -349,10 +374,12 @@
         return;
       }
       s.completed = s.round; s.phase = 'safehouse'; s.enemies = []; s.remaining = 0;
+      s.budget += 25;
+      arms.beginVisit(s, storeSite, () => true);
       s.salvage += 2; s.player.ammo = Math.max(12, s.player.ammo);
       Object.assign(s.player, { x: 4.45, y: 6.5, angle: Math.PI, z: 0, vz: 0, traverse: null });
       Object.assign(s.ally, { x: 3.5, y: 6.5, state: 'following' });
-      change(s, 'Round ' + s.completed + ' survived. The shop clock is still stopped.');
+      change(s, 'Round ' + s.completed + ' survived. +$25 weapon credit. The shop clock is still stopped.');
     } else if (item.kind === 'objective') {
       const m = mission(s);
       if (s.stage >= m.actions.length) return;
@@ -407,9 +434,12 @@
   }
   function step(s, input = {}, seconds = 0) {
     if (!Number.isFinite(seconds) || seconds <= 0) return s;
+    const weapon = input.fire && arms.equipped(s);
+    const repeatFire = !weapon || weapon.family === 'smg' || weapon.family === 'hmg';
+    let firstFire = !!input.fire && !s.input.fire;
     if (input.interact && !s.input.interact) interact(s);
     if (input.jump && !s.input.jump && (s.phase === 'round' || s.phase === 'safehouse') && !s.player.traverse) beginJump(s);
-    s.input = { jump: !!input.jump, interact: !!input.interact };
+    s.input = { jump: !!input.jump, interact: !!input.interact, fire: !!input.fire };
     if (s.phase === 'down' || s.phase === 'escaped') return s;
     let remaining = Math.min(seconds, 0.25);
     while (remaining > 0.000001) {
@@ -421,7 +451,8 @@
       s.elapsed += dt;
       s.spawnIn = Math.max(0, s.spawnIn - dt);
       if (!s.spawnIn) spawn(s);
-      if (input.fire) shoot(s);
+      if (input.fire && (firstFire || repeatFire)) shoot(s);
+      firstFire = false;
       alliesAndEnemies(s, dt);
       if (s.phase === 'down') break;
       if (s.hold > 0) {
@@ -434,5 +465,5 @@
     }
     return s;
   }
-  return { map, tileAt, wallHeight, create, snapshot, isValidSnapshot, step, markers, objective, prompt };
+  return { map, tileAt, wallHeight, create, snapshot, isValidSnapshot, step, markers, objective, prompt, atRack, weaponStats };
 });
