@@ -123,12 +123,20 @@ const outcomes=await Promise.allSettled([['shutdown',false],['control',false],['
   else await page.keyboard.press('KeyE');
   await page.clock.runFor(100);
   await checkSurvivalPhase('Round 1');
+  const ammo = page.locator('#ammo');
+  const startingAmmo = Number(await ammo.textContent());
+  if (touch) await page.getByRole('button',{name:'Fire',exact:true}).tap();
+  else await page.keyboard.press('KeyF');
+  await page.clock.runFor(100);
+  const remainingAmmo = Number(await ammo.textContent());
+  assert(remainingAmmo > 0 && remainingAmmo < startingAmmo, 'the player spent ammo in round one');
   await page.reload({waitUntil:'domcontentloaded'});
   await checkSurvivalPhase('Round 1');
+  assert.equal(Number(await ammo.textContent()), remainingAmmo, 'FPS reload restores the spent ammo');
   assert.deepEqual(await readEnding(), closedSiege, 'FPS reload preserves the campaign identity and rescue result');
   assert.deepEqual(errors,[]);
   await page.screenshot({path:output+'/'+name+'-round-one-reload.png'});
-  reports.push({name,result,errors,survival:{mode:'Post-siege',enteredRound:1,resumedRound:1},
+  reports.push({name,result,errors,survival:{mode:'Post-siege',enteredRound:1,resumedRound:1,startingAmmo,remainingAmmo},
     qualification:'Starts at a completed-epilogue fixture. Real siege and FPS controls with virtual time. Mobile profiles use emulation.'});
   fs.writeFileSync(output+'/playthroughs.json',JSON.stringify(reports,null,2)+'\n');console.log(name+': all 48 shelter handoffs, four arrivals, closeout and post-siege round-one reload PASS');
   }catch(error){let saved;try{saved=await page.evaluate(()=>window.TechOpsLowQuarterPlay?.snapshot());}catch{}fs.writeFileSync(output+'/'+name+'-failure.json',JSON.stringify({error:String(error),snapshot:saved,startup,errors},null,2)+'\n');await page.screenshot({path:output+'/'+name+'-failure.png'}).catch(()=>{});throw error;}finally{await context.close();}
