@@ -74,19 +74,21 @@
     } catch (_) {saveBlocked='Saved run could not be read';return null;}
   }
   function save() {
-    if (!storageKey || !session || saveBlocked || memoryOnly) return;
+    if (!storageKey || !session || saveBlocked || memoryOnly) return false;
     try {
       if(localStorage.getItem(storageKey)!==storedBytes){
         saveBlocked='Another session updated this run';
-        storageFailed=true;status($('storage'),saveBlocked);return;
+        storageFailed=true;status($('storage'),saveBlocked);return false;
       }
       const bytes=JSON.stringify({version:1,world:world.snapshot(session)});
       localStorage.setItem(storageKey,bytes);
       storedBytes=bytes;savedRevision=session.revision;storageFailed=false;
       status($('storage'),'Checkpoint saved');
+      return true;
     } catch (_) {
       storageFailed=true;
       status($('storage'),'Saving unavailable');
+      return false;
     }
   }
   function clearControls() {
@@ -103,6 +105,24 @@
       paused = false; closeDialog();
     });
     if (storageFailed) $('screen-desc').textContent = saveBlocked ? saveBlocked+'. The stored checkpoint is preserved.' : 'Your session is paused. Saving is unavailable on this device.';
+  }
+  function openWeaponRack() {
+    if (overlay || paused || !world.atRack(session)) return;
+    overlay='arms';
+    if(document.pointerLockElement)document.exitPointerLock();
+    clearControls();
+    const close=()=>{overlay='';lastTime=0;clearControls();view.focus({preventScroll:true});};
+    const shown=window.TechOpsSafehouseArmsDialog.open({
+      player:session,site:'simulacrum',
+      available:()=>overlay==='arms' && world.atRack(session),
+      persist:save,
+      equippedHint:'F, click or Fire to use it in a round. Hold to repeat with a submachine gun or heavy machine gun.',
+      stats:item=>{
+        const result=world.weaponStats(item);
+        return [['Damage',result.damage+' HP'],['Recovery',result.recovery+' s'],['Reach',result.reach+' tiles']];
+      }
+    },close);
+    if(!shown)close();
   }
   $('primary').addEventListener('click', () => action?.());
   $('pause').addEventListener('click', pause);
@@ -124,7 +144,7 @@
   }
   $('map-button').addEventListener('click', toggleMap);
   document.addEventListener('keydown', e => {
-    if (!session || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!session || overlay==='arms' || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.code === 'Escape' || e.code === 'KeyP') {
       e.preventDefault();
       if (!e.repeat && overlay === 'pause') action();
@@ -308,6 +328,15 @@
       g.fillStyle='#d6cba8';g.beginPath();g.arc(48,39,18,0,Math.PI*2);g.fill();
       for(let i=0;i<12;i++){const a=i*Math.PI/6;box('#6c6954',47+Math.cos(a)*15,38+Math.sin(a)*15,2,2);}
       line('#403e34',48,39,42,30,2);line('#403e34',48,39,58,39,2);box('#7b4c3d',47,38,3,3);
+    }else if(type==='arms'){
+      box('#202e29',6,18,83,105);box('#50645a',9,20,77,99);box('#293b34',12,23,71,92);
+      for(let y=38;y<108;y+=7)for(let x=17;x<80;x+=8)box('#48574e',x,y,1,1);
+      for(let i=0;i<3;i++){
+        const y=45+i*21;line('#a5b0a3',20,y,65-i*4,y-6,3);line('#928367',19,y+2,28,y-1,4);
+        line('#566555',37,y+1,40,y+5);box('#a09979',67,y-5,8,4);
+      }
+      box('#a5a890',11,23,73,11);letters('WEAPONS',48,31,8,'#2f4439');
+      box('#182c23',8,110,79,8);box('#a0845f',8,109,79,2);
     }else if(type==='supply'){
       box('#28372e',1,61,94,63);box('#8b7558',3,64,89,55);
       for(let i=0;i<7;i++)box(i%2?'#7d694f':'#9f8561',7+i*12,68,9,46);
@@ -484,6 +513,22 @@
   function drawTool(w,h) {
     const s=Math.max(.75,Math.min(1.5,h/245));
     ctx.save();ctx.translate(Math.round(w*.68),h);ctx.scale(s,s);
+    const family=window.TechOpsSafehouseArms.equipped(session)?.family;
+    if(family==='bow' || family==='crossbow'){
+      const cross=family==='crossbow',x=cross?-24:-12,y=cross?-38:-70;
+      ctx.lineCap='round';ctx.lineWidth=4;ctx.strokeStyle=cross?'#8e998c':'#a88862';
+      ctx.beginPath();ctx.moveTo(x-35,y-11);ctx.quadraticCurveTo(x,y+22,x+38,y-17);ctx.stroke();
+      ctx.lineWidth=1;ctx.strokeStyle='#d5c8a5';ctx.beginPath();ctx.moveTo(x-35,y-11);ctx.lineTo(x+(flash>0?1:7),y+13);ctx.lineTo(x+38,y-17);ctx.stroke();
+      ctx.lineWidth=cross?8:5;ctx.strokeStyle='#665d46';ctx.beginPath();ctx.moveTo(x,y+5);ctx.lineTo(15,0);ctx.stroke();
+      if(!flash){ctx.strokeStyle='#c0c3ad';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+6,y+11);ctx.lineTo(x-9,y-15);ctx.stroke();}
+      ctx.restore();return;
+    }
+    if(family==='shotgun'||family==='hmg'||family==='smg'){
+      const wide=family==='hmg'?18:9,long=family==='smg'?18:33;
+      ctx.fillStyle='#29322f';ctx.fillRect(-28,-48-long,wide,long+15);
+      ctx.fillStyle='#758177';ctx.fillRect(-27,-49-long,wide-2,3);
+      ctx.fillStyle=family==='shotgun'?'#8e7458':'#4e5e52';ctx.fillRect(-28,-57,wide+3,11);
+    }
     ctx.fillStyle='#141b19';ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(-28,-38);ctx.lineTo(-24,-51);ctx.lineTo(-12,-54);ctx.lineTo(14,-43);ctx.lineTo(42,0);ctx.fill();
     ctx.fillStyle='#38443f';ctx.beginPath();ctx.moveTo(-23,-50);ctx.lineTo(-12,-51);ctx.lineTo(8,-43);ctx.lineTo(-3,-41);ctx.fill();
     ctx.fillStyle='#768578';ctx.fillRect(-21,-48,9,2);ctx.fillStyle='#abbe95';ctx.fillRect(-17,-54,3,3);ctx.fillStyle='#725b47';ctx.fillRect(-1,-25,14,25);
@@ -537,7 +582,8 @@
         strafe:Number(pressed('right'))-Number(pressed('left')),
         turn:(Number(pressed('turnRight'))-Number(pressed('turnLeft')))*2.05+dragTurn/Math.max(dt,.001),
         sprint:sprintLatch||pressed('sprint'),jump:pressed('jump'),interact:pressed('interact'),fire:pointerFire||pressed('fire')};
-      world.step(session,input,dt);
+      if(input.interact && !session.input.interact && world.atRack(session))openWeaponRack();
+      else world.step(session,input,dt);
       if(session.player.ammo<previousAmmo)flash=1;
       if(session.player.health<previousHealth)hurt=1;
       previousAmmo=session.player.ammo;previousHealth=session.player.health;

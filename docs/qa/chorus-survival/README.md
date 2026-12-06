@@ -2,6 +2,12 @@
 
 In this review build, confirming the final **Hold the Way Home** siege result takes the player directly into first-person survival horror. On return to the Low Quarter board, **Continue Chorus survival** reopens the same run. Every verified final outcome qualifies, including a partial rescue. The separately developed **First Warning** opening still ends at its siege checkpoint.
 
+## The Cylinder weapon rack
+
+Approach the weapon rack inside the safehouse and press **E** or **Use** to see one pistol, shotgun, submachine gun, heavy machine gun, crossbow and bow. A new visit replaces all six offers. Browsing or reloading inside preserves the shelf. Buying equips the model and adds it to the run’s carried list. The wallet starts at $80 and earns $25 for each completed round. Existing salvage still buys ordinary supplies. Owned models and the remaining wallet survive a retry within the same run. Each model shows its first-person damage, recovery time and reach in tiles.
+
+[Weapon shelf captured in first-person practice](standard-weapons.webp)
+
 ## Playing
 
 Serve the repository root with `python3 scripts/media_http_server.py --port 4208 --bind 127.0.0.1`. Play the native game at `/`. To try the first-person map independently, open `/chorus-survival.html?practice=1`. Practice uses a separate save. Campaign play uses the original verified siege result to identify its own survival checkpoint.
