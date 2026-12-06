@@ -2,6 +2,7 @@
  * adapter; never reads or writes the ordinary localStorage campaign slot. */
 (function(root){'use strict';
  const O=root.TechOpsLowQuarterOperation,C=root.TechOpsCampaign,R=root.TechOpsLowQuarter,V=root.TechOpsLowQuarterOperationVisuals,H=root.TechOpsLowQuarterSafehouse;
+ const arms=root.TechOpsSafehouseArms;
  const $=id=>document.getElementById(id),keys={},storage=root.sessionStorage;
  let state=null,committed=null,paused=false,last=0,saveAge=0,uiAge=0,fatal=false;
  O.register();
@@ -15,15 +16,37 @@
    const candidate=O.begin(initial,ending,'review_'+Date.now().toString(36));
    persist(candidate);state=candidate;committed=JSON.parse(JSON.stringify(state));paused=false;fatal=false;show();
  }
- function resume(){const s=C.load(storage),v=O.validate(s);if(!s.lowQuarterOperation||!v.valid||v.blocked)throw Error(v.reason||'Opening save is unavailable');state=s;committed=JSON.parse(JSON.stringify(s));paused=false;show();}
+ function resume(){const s=C.load(storage),v=O.validate(s);if(!s.lowQuarterOperation||!v.valid||v.blocked)throw Error(v.reason||'Opening save is unavailable');state=s;committed=JSON.parse(JSON.stringify(s));paused=false;show();
+   if(arms.visit(s.lowQuarterOperation.shopper)?.site==='cylinder'&&H.canEnter(s))enterCylinder();
+ }
  function act(fn){if(!state||paused||fatal)return;try{const next=O.transact(state,fn,persist);state=next;committed=JSON.parse(JSON.stringify(state));render();}catch(e){$('save-error').textContent=e.message;paused=true;}}
  function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b;}
  function clearKeys(){Object.keys(keys).forEach(k=>keys[k]=false);}
  function nearby(){const near=O.nearby(state);if(H?.canEnter(state))near.unshift({id:'cylinder',label:'Enter The Cylinder · Dr Mortise',kind:'safehouse'});return near;}
+ function saveCounter(){
+   try{
+     persist(state);committed=JSON.parse(JSON.stringify(state));
+     $('save-error').textContent='';return true;
+   }catch(e){$('save-error').textContent=e.message+' · The counter could not save.';return false;}
+ }
  function enterCylinder(){
-   if(!state||paused||fatal||!H?.canEnter(state)||H.isOpen()||!commit())return;
+   if(!state||paused||fatal||!H?.canEnter(state)||H.isOpen())return;
+   const o=state.lowQuarterOperation,shopper=o.shopper||{budget:250,meta:{}};
+   const newWallet=!o.shopper;
+   o.shopper=shopper;
+   if(!arms.beginVisit(shopper,'cylinder',saveCounter)){if(newWallet)delete o.shopper;paused=true;clearKeys();render();return;}
    paused=true;clearKeys();render();
-   H.open(()=>{clearKeys();last=performance.now();paused=document.hidden||!document.hasFocus();render();$('world').focus();});
+   const browse=()=>root.TechOpsSafehouseArmsDialog.open({
+     player:shopper,site:'cylinder',available:()=>paused&&H.isOpen()&&state.lowQuarterOperation.shopper===shopper,
+     persist:saveCounter,equippedHint:'Use Strike or J during the siege.'
+   },()=>document.getElementById('cylinder-arms')?.focus());
+   function leave(){
+     if(!arms.endVisit(shopper,'cylinder',saveCounter)){
+       H.open(leave,browse);return;
+     }
+     clearKeys();last=performance.now();paused=document.hidden||!document.hasFocus();render();$('world').focus();
+   }
+   H.open(leave,browse);
  }
  let interactionKey='',routeKey='';
  function render(){if(!state)return;const o=state.lowQuarterOperation;V.draw($('world'),state);

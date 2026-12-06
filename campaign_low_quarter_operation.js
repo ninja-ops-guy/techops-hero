@@ -2,10 +2,11 @@
  * Physical simulation produces observations; existing rescue/siege own outcomes. */
 (function(root,factory){
   const api=factory(typeof module==='object'&&module.exports?require('./campaign_low_quarter.js'):root.TechOpsLowQuarter,
-    typeof module==='object'&&module.exports?require('./campaign_chorus_siege.js'):root.TechOpsChorusSiege);
+    typeof module==='object'&&module.exports?require('./campaign_chorus_siege.js'):root.TechOpsChorusSiege,
+    typeof module==='object'&&module.exports?require('./safehouse_arms.js'):root.TechOpsSafehouseArms);
   if(typeof module==='object'&&module.exports)module.exports=api;
   if(root)root.TechOpsLowQuarterOperation=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(R,Siege){
+})(typeof globalThis!=='undefined'?globalThis:this,function(R,Siege,Arms){
   'use strict';
   const ID='low_quarter_opening',REV='review_1',ROOMS=['approaches','services','shelters','departure'];
   const LINKS=[['approaches','services',20],['services','shelters',15],['services','departure',25],['shelters','departure',20]];
@@ -74,6 +75,7 @@
     if(o.schema!==1||o.revision!==REV)return {valid:true,blocked:true,reason:'Opening revision unavailable; retain this save.'};
     try{
       assert(o.scope==='review_opening'&&s.lowQuarter.scenario===ID&&s.lowQuarter.revision===REV,'Wrong opening scope');
+      if(o.shopper!==undefined)assert(o.shopper&&Number.isSafeInteger(o.shopper.budget)&&o.shopper.budget>=0&&Arms.valid(o.shopper),'Invalid Cylinder wallet or weapons');
       assert(Number.isFinite(o.tick)&&o.tick>=0&&o.tick<=7200,'Invalid operation clock');
       assert(['receiving',...ROOMS].includes(o.room)&&Number.isFinite(o.x)&&o.x>=40&&o.x<=1740,'Invalid physical position');
       assert(Array.isArray(o.observations)&&o.observations.length<=2048&&o.observations.every((e,i)=>e.serial===i+1&&e.runId===s.lowQuarter.runId&&e.revision===REV&&Number.isFinite(e.tick)&&e.tick<=o.tick),'Invalid observation provenance');
@@ -201,9 +203,13 @@
     if(o.room==='receiving'&&to==='departure')cost=90;
     if(!cost)return false;o.travel={from:o.room,to,remaining:cost,duration:cost};o.message='Travelling to '+to+'; time and convoy continue.';return true;
   }
-  function attack(s){const o=position(s);if(o.travel||o.work||o.halted||o.checkpoint||o.hp<=0||o.tick-o.attackAt<0.4)return false;o.attackAt=o.tick;
-    const targets=o.enemies.filter(e=>e.alive&&Math.abs(e.x-o.x)<80&&Math.abs(e.y-o.y)<55);const e=targets.sort((a,b)=>Math.abs(a.x-o.x)-Math.abs(b.x-o.x))[0];
-    if(e){e.hp=Math.max(0,e.hp-20);e.x+=o.facing*18;if(!e.hp){e.alive=false;o.kills++;observation(s,'combat','iona',e.id,{defeated:true});}}return true;
+  function attack(s){
+    const o=position(s),weapon=Arms.equipped(o.shopper);
+    const recovery=weapon ? weapon.cooldown/1000 : 0.4;
+    if(o.travel||o.work||o.halted||o.checkpoint||o.hp<=0||(o.attackAt>=0&&o.tick-o.attackAt<recovery))return false;
+    o.attackAt=o.tick;
+    const targets=o.enemies.filter(e=>e.alive&&Math.abs(e.x-o.x)<(weapon?.reach||80)&&Math.abs(e.y-o.y)<55&&(!weapon||(e.x-o.x)*o.facing>=0));const e=targets.sort((a,b)=>Math.abs(a.x-o.x)-Math.abs(b.x-o.x))[0];
+    if(e){e.hp=Math.max(0,e.hp-(weapon?.damage||20));e.x+=o.facing*18;if(!e.hp){e.alive=false;o.kills++;observation(s,'combat','iona',e.id,{defeated:true});}}return true;
   }
   function step(s,seconds,input={}){const o=position(s);if(o.halted||o.checkpoint)return;assert(Number.isFinite(seconds)&&seconds>=0&&seconds<=1,'Bounded simulation step required');const dt=seconds;o.tick+=dt;
     if(o.tick>=900&&!o.done.ready){o.halted=true;o.message='The landing window arrived before command and defense were ready. Review halted with incomplete preparations; no defense or rescue success awarded.';return;}
