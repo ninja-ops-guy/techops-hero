@@ -205,8 +205,18 @@
     goal('repair','Repair it with the person who uses it','floor',1300,'hold','Run the actual task together, then leave a clear handoff.',{seconds:4}),
     goal('remember','Read the consequences people kept','desk',1000,'consequence','The service desk keeps a record of routes, shared work and places made ready.'),
     goal('end','Go home when the handoff is accepted','home',1200,'finish','Someone else owns tomorrow’s queue. Mike can leave. Ordinary life has changed, and it remains worth returning to.')]);
+  // Optional Chorus encounter. Mike's visit does not establish Waldo's private reunion.
+  add('g_fair_haven','Open for Business','The Chorus / Fair Haven','rest','mike',['fracture'],[
+    room('street','Fair Haven industrial street','fracture','G’S WEAPON SUPPLY / OPEN'),
+    room('shop','G’s Weapon Supply','garage','REPURPOSED AUTO BODY SHOP'),
+    room('yard','Sheltered service yard','shelter','LOCAL SAFEHOUSE / CHECK THE EXIT')],[
+    goal('approach','Find the lit shop entrance','street',650,'inspect','The old auto body shop is open behind the fence. A hand-painted sign reads G’s Weapon Supply.'),
+    scene('meet_g','Speak with G','shop',850,[['G','We’re still open.'],['Mike','You picked a strange time to start a business.'],['G','Business opportunity. Waldo’s my brother. If you see him, tell him where I am.'],['Mike','I’ll pass that along if I can.']],['g_fair_haven_met']),
+    goal('check_yard','Check the sheltered service yard','yard',950,'inspect','G keeps a place available to rest. The shop’s local safety does not establish the safety of Fair Haven.'),
+    goal('return','Confirm the meeting point with G','shop',850,'finish','G confirms the shop’s location. Mike can return here; Waldo’s own reunion and route remain separate.')],
+    {bridge:'Optional game encounter during the Earth fracture. No change to the comic reunion, pier reunion or Low Quarter rescue.',privateCompletion:true});
   // Insert the expansions at their dramatic transitions, preserving old completion records.
-  const order=['service_ring','three_calls','annex','pier','rooftops','hangar','prison','home','waldo_visit','low_quarter','dock','iona_local','iona_pressure','archive','factory_heist','last_shift','moving_safehouse','fracture','iona_blackout','borrowed_skill','morrow_array','factory_return','no_common_channel','hold_receiving','iona_receiving','low_return','queue_afterward'];
+  const order=['service_ring','three_calls','annex','pier','rooftops','hangar','prison','home','waldo_visit','low_quarter','dock','iona_local','iona_pressure','archive','factory_heist','last_shift','moving_safehouse','fracture','g_fair_haven','iona_blackout','borrowed_skill','morrow_array','factory_return','no_common_channel','hold_receiving','iona_receiving','low_return','queue_afterward'];
   const prerequisites={annex:['three_calls'],low_quarter:['waldo_visit'],archive:['iona_pressure'],fracture:['moving_safehouse'],factory_return:['morrow_array'],low_return:['iona_receiving']};
   episodes.forEach(e=>{if(prerequisites[e.id])e.after=prerequisites[e.id];if(e.actor==='iona')e.requiresVisit=true;});
   episodes.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
