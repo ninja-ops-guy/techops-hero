@@ -94,6 +94,89 @@ function counterFixture(){
  function choice(prefix){const item=dialog.choices.find(c=>c.t.startsWith(prefix));assert.ok(item,prefix+' in '+dialog.title);return item.f;}
  return {api:r.TechOpsLivingWorldRuntime,s,night,player,checkpoint,dialog,choice,context:r};
 }
+test('every buildable uses one Barrel, one Chassis and one Stock, obtainable in any order',()=>{
+ const slots=['barrel','chassis','stock'];
+ assert.deepEqual(A.G_PART_SLOTS.map(slot=>slot.id),slots);
+ assert.deepEqual(A.G_PART_SLOTS.map(slot=>slot.label),['Barrel','Chassis','Stock']);
+ for(const recipe of A.G_RECIPES){
+  assert.deepEqual(Object.keys(recipe.parts).sort(),[...slots].sort());
+  for(const first of slots)for(const second of slots.filter(id=>id!==first)){
+   const order=[first,second,slots.find(id=>id!==first&&id!==second)];
+   let {s}=counterFixture();
+   const counter=()=>{s.active.room='shop';s.active.x=A.G_COUNTER_X-11;s.active.y=396;};
+   for(const [index,id] of order.entries()){
+    counter();assert.equal(A.buildGWeapon(s,recipe.id),false,'incomplete recipe');
+    const part=recipe.parts[id];s.active.room=part.room;s.active.x=part.x-11;s.active.y=396;
+    assert.equal(A.collectGPart(s,recipe.id,id),true);
+    assert.equal(A.collectGPart(s,recipe.id,id),false,'same pickup cannot fill another slot');
+    s=A.validate(JSON.parse(JSON.stringify(s)));
+    assert.deepEqual(A.gBuildStatus(s,recipe.id).collected,slots.filter(i=>order.slice(0,index+1).includes(i)));
+   }
+   counter();assert.equal(A.buildGWeapon(s,recipe.id),true);
+   s=A.validate(JSON.parse(JSON.stringify(s)));
+   assert.deepEqual(A.gBuildStatus(s,recipe.id),{owned:true,collected:[]});
+   assert.equal(A.buildGWeapon(s,recipe.id),false);
+   for(const id of slots){
+    const p=recipe.parts[id];s.active.room=p.room;s.active.x=p.x-11;
+    assert.equal(A.collectGPart(s,recipe.id,id),false,'built sets stay spent');
+   }
+   assert.equal(s.active.step,2,'optional scavenging leaves the chapter cursor alone');
+  }
+ }
+});
+test('Fair Haven parts respect the meeting, pickup location and the player’s own save',()=>{
+ const {s}=counterFixture(),recipe=A.G_RECIPES.find(r=>r.id==='rw01'),p=recipe.parts.barrel;
+ s.active.room=p.room;s.active.x=p.x-11;
+ delete s.flags.g_fair_haven_met;
+ assert.equal(A.collectGPart(s,recipe.id,'barrel'),false);
+ s.flags.g_fair_haven_met=true;s.active.room='yard';
+ assert.equal(A.collectGPart(s,recipe.id,'barrel'),false);
+ s.active.room=p.room;s.active.y=150;
+ assert.equal(A.collectGPart(s,recipe.id,'barrel'),false);
+ s.active.y=396;s.active.x=p.x+160;
+ assert.equal(A.collectGPart(s,recipe.id,'barrel'),false);
+ s.active.x=p.x-11;assert.equal(A.collectGPart(s,recipe.id,'barrel'),true);
+ A.leave(s);assert.equal(A.collectGPart(s,recipe.id,'chassis'),false);
+ const old=A.initial('campaign');
+ assert.deepEqual(A.gBuildStatus(old,recipe.id),{owned:false,collected:[]});
+ assert.equal(old.gBuilds,undefined,'viewing an old profile does not write progress');
+ for(const entry of [
+  {owned:false,collected:['stock','stock']},
+  {owned:false,collected:['barrel','chassis','extra']},
+  {owned:true,collected:['stock']}
+ ]){
+  const bad=A.clone(old);bad.gBuilds={rw01:entry};
+  assert.throws(()=>A.validate(bad));
+ }
+});
+test('G’s workbench preserves parts on a failed save and grants ownership only once',()=>{
+ const {api,night,player,checkpoint,choice,dialog}=counterFixture();
+ const recipe=A.G_RECIPES.find(item=>item.id==='rw01');
+ const state=()=>player.meta.livingWorld;
+ const stand=(room,x)=>{state().active.room=room;night.x=x-11;night.y=396;};
+ const openBench=()=>{stand('shop',A.G_COUNTER_X);api.interact();choice('Open G’s workbench')();};
+ const canBuild=()=>dialog.choices.some(button=>button.t==='Build RW-01');
+ openBench();assert.match(dialog.body,/0\s*\/\s*3/);assert(!canBuild());
+ choice('Back to the counter')();choice('Leave the counter')();
+ const getPart=id=>{const p=recipe.parts[id];stand(p.room,p.x);api.interact();};
+ checkpoint.fail=true;getPart('stock');assert.equal(dialog.title,'PROGRESS NOT SAVED');
+ assert.deepEqual(A.gBuildStatus(state(),recipe.id).collected,[]);
+ choice('Keep playing')();checkpoint.fail=false;
+ for(const id of ['stock','barrel','chassis']){
+  getPart(id);assert.equal(dialog.title,'Part collected');choice('Continue')();
+ }
+ openBench();assert.match(dialog.body,/3\s*\/\s*3/);assert(canBuild());
+ const distant=choice('Build RW-01');night.x=200;const writes=checkpoint.count;distant();
+ assert.equal(checkpoint.count,writes);assert.equal(A.gBuildStatus(state(),recipe.id).owned,false);
+ stand('shop',A.G_COUNTER_X);
+ checkpoint.fail=true;choice('Build RW-01')();assert.equal(dialog.title,'PROGRESS NOT SAVED');
+ assert.equal(A.gBuildStatus(state(),recipe.id).collected.length,3);
+ checkpoint.fail=false;choice('Keep playing')();openBench();
+ const build=choice('Build RW-01');build();assert.match(dialog.body,/Owned/i);assert(!canBuild());
+ const savedWrites=checkpoint.count;build();assert.equal(checkpoint.count,savedWrites);
+ const saved=JSON.parse(checkpoint.bytes);assert.equal(saved.budget,200);
+ assert.deepEqual(A.gBuildStatus(A.validate(saved.meta.livingWorld),recipe.id),{owned:true,collected:[]});
+});
 test('Fair Haven trades commit wallet, inventory and stock together; old or distant callbacks cannot trade',()=>{
  const {api,player,night,checkpoint,dialog,choice}=counterFixture();
  const receipt=()=>[player.budget,player.supplies?.supply_dressing||0,A.gShop(player.meta.livingWorld).stock.supply_dressing];

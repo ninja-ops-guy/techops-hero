@@ -117,12 +117,30 @@
     if(a.encounters[key]&&Number.isFinite(a.encounters[key].hp))enemy.hp=Math.max(1,a.encounters[key].hp);
     n.enemies=[enemy];
   }
+  function availablePartCases(s){
+    const a=s.active;
+    if(a?.id!==A.G_EPISODE||!s.flags.g_fair_haven_met)return [];
+    const cases=[];
+    for(const recipe of A.G_RECIPES){
+      const progress=A.gBuildStatus(s,recipe.id);
+      if(progress.owned)continue;
+      for(const slot of A.G_PART_SLOTS){
+        const part=recipe.parts[slot.id];
+        if(part.room===a.room&&!progress.collected.includes(slot.id)){
+          cases.push({type:'part',id:recipe.id+'/'+slot.id,recipe,slot,x:part.x,y:413,
+            label:'Collect '+recipe.name+' '+slot.label});
+        }
+      }
+    }
+    return cases;
+  }
   function nearby(){
     if(!active(world()))return [];const n=world(),s=state(),a=s.active,g=A.current(s),c=[];
     if(g&&g.room===a.room)c.push({type:'goal',x:g.x,y:g.y,label:g.label});
     if(a.id===A.G_EPISODE && a.room==='shop' && s.flags.g_fair_haven_met) {
       c.push({type:'trade',x:A.G_COUNTER_X,y:413,label:'Trade with G'});
     }
+    c.push(...availablePartCases(s));
     for(const q of D.sidequests){if(A.sideLocation(s,q).episode===a.id&&A.sideLocation(s,q).room===a.room&&(s.side[q.id]||0)<q.steps.length)c.push({type:'side',id:q.id,x:sideX(q,s),y:413,label:q.title});}
     if(n.x<180||n.x>1490)c.push({type:'exit',x:n.x+11,y:n.y+17,label:'Choose a physical route'});
     return c.map(p=>Object.assign(p,{distance:Math.hypot(n.x+n.w/2-p.x,n.y+n.h/2-p.y)})).filter(p=>p.distance<=96).sort((a,b)=>a.distance-b.distance);
@@ -131,7 +149,9 @@
   function sideX(q,s){return A.sideLocation(s,q).x;}
   function interact(selection){
     if(!active(world())||game().inDialog)return false;
-    const points=nearby(),chosen=selection&&['goal','side','exit','trade'].includes(selection.type)?points.find(p=>p.type===selection.type&&p.id===selection.id):null;
+    const points=nearby(),selected=selection&&['goal','side','exit','trade','part'].includes(selection.type);
+    const chosen=selected?points.find(p=>p.type===selection.type&&p.id===selection.id):null;
+    if(selected&&!chosen)return false;
     if(!chosen&&points.filter(p=>p.type!=='exit').length>1){
       dialog('AT THIS LOCATION','Choose the person or task you want to spend time with.',points.filter(p=>p.type!=='exit').map(p=>({t:p.label,f:()=>{close();interact(p);}})).concat({t:'Step back',f:close}));return true;
     }
@@ -139,6 +159,15 @@
     const s=state(),g=A.current(s);s.active.x=Math.max(0,Math.min(1760,world().x));s.active.y=world().y;
     if(p.type==='exit'){openRoutes();return true;}
     if(p.type==='trade')return openGCounter();
+    if(p.type==='part'){
+      if(commit(st=>A.collectGPart(st,p.recipe.id,p.slot.id))){
+        const found=A.gBuildStatus(state(),p.recipe.id).collected.length;
+        const count=found+'/'+A.G_PART_SLOTS.length+' parts';
+        const next=found===A.G_PART_SLOTS.length?'Return to G’s workbench.':'';
+        dialog('Part collected',html(p.recipe.name+' '+p.slot.label)+'<br>'+count+(next?'<br><br>'+next:''),[{t:'Continue',f:close}]);
+      }
+      return true;
+    }
     if(p.type==='side'){const q=D.sidequests.find(q=>q.id===p.id),step=s.side[q.id]||0;dialog(q.title,html(q.steps[step][1]),[{t:q.steps[step][0],f:()=>{const r=commit(st=>A.sidequest(st,q.id,sideX(q,st)));if(r){const next=A.sideLocation(state(),q);const follow=q.stages&&!r.complete?'<br><br>Next: '+html(A.episode(next.episode).title)+' — '+html(A.episode(next.episode).rooms.find(room=>room.id===next.room).name):'';dialog(q.title,html(r.text)+follow,[{t:r.complete||q.stages?'Keep this moment':'Continue in the room',f:close}]);announce();}}},{t:'Another time',f:close}]);return true;}
     if(g.kind==='scene'){showScene();return true;}
     if(g.kind==='dispatch'){dialog(g.label,html(g.text),g.tasks.filter(t=>!(s.active.tasks||[]).includes(t.id)).map(t=>({t:t.label,f:()=>action(t.id)})).concat({t:'Step back',f:close}));return true;}
@@ -146,18 +175,21 @@
   }
   // The counter and carried supplies share one profile save. Stock is local to
   // G's shop; returning, buying elsewhere or replaying the encounter cannot refill it.
+  function counterOption(session,label,action){
+    return {t:label,f:()=>{
+      if(counterSession!==session||game()!==session.player||!session.player.inDialog||
+          world()?._livingWorld!==session.visit||!nearby().some(p=>p.type==='trade'))return;
+      counterSession=null;
+      action();
+    }};
+  }
   function openGCounter(notice='') {
     if (!nearby().some(p=>p.type==='trade')) return false;
     const player=game(), visit=world()._livingWorld, shop=A.gShop(state());
     const goods=STORE_STOCK.filter(item=>Object.hasOwn(A.G_OPENING_STOCK,item.id));
-    const session={}, options=[], rows=[];
+    const session={player,visit}, options=[], rows=[];
     function offer(label, item, selling=false) {
-      options.push({t:label,f:()=>{
-        if (counterSession!==session || game()!==player || !player.inDialog || world()?._livingWorld!==visit ||
-            !nearby().some(p=>p.type==='trade')) return;
-        counterSession=null;
-        tradeAtCounter(item,selling);
-      }});
+      options.push(counterOption(session,label,()=>tradeAtCounter(item,selling)));
     }
     for (const item of goods) {
       const held=supplyCount(item.id), stock=shop.stock[item.id], salePrice=Math.floor(item.cost/2);
@@ -167,10 +199,40 @@
     }
     rows.push(shop.fieldLamp?'Field Lamp installed':'Field Lamp · widens Mike’s view in dark expeditions');
     if (!shop.fieldLamp) offer('Upgrade Field Lamp — $'+fieldLampPrice,null);
+    options.push(counterOption(session,'Open G’s workbench',openGWorkbench));
     options.push({t:'Leave the counter',f:()=>{if(counterSession===session)close();}});
     const shown=dialog('G’s Weapon Supply','Budget $'+player.budget+'<br><br>'+rows.join('<br>')+
       (notice?'<br><br>'+html(notice):''),options);
     if (shown) counterSession=session;
+    return shown;
+  }
+  function openGWorkbench(){
+    if(!nearby().some(p=>p.type==='trade'))return false;
+    const s=state(),session={player:game(),visit:world()._livingWorld},options=[];
+    const recipes=A.G_RECIPES.map(recipe=>{
+      const progress=A.gBuildStatus(s,recipe.id),total=A.G_PART_SLOTS.length;
+      const parts=A.G_PART_SLOTS.map(slot=>{
+        const found=progress.collected.includes(slot.id);
+        const status=progress.owned?'Installed':found?'Found':'Missing';
+        const hint=!progress.owned&&!found?'<small>'+html(recipe.parts[slot.id].hint)+'</small>':'';
+        return '<li><strong>'+html(slot.label)+'</strong><span>'+status+'</span>'+hint+'</li>';
+      });
+      if(!progress.owned&&progress.collected.length===total){
+        options.push(counterOption(session,'Build '+recipe.name,()=>{
+          const n=world();
+          const built=commit(expedition=>{
+            expedition.active.x=n.x;expedition.active.y=n.y;
+            return A.buildGWeapon(expedition,recipe.id);
+          });
+          if(built)openGWorkbench();
+        }));
+      }
+      const status=progress.owned?'Owned':progress.collected.length+'/'+total+' parts';
+      return '<section><b>'+html(recipe.name)+' · '+status+'</b><ul class="g-workbench-parts">'+parts.join('')+'</ul></section>';
+    });
+    options.push(counterOption(session,'Back to the counter',openGCounter));
+    const shown=dialog('G’s workbench',recipes.join(''),options);
+    if(shown)counterSession=session;
     return shown;
   }
   function tradeAtCounter(item,selling) {
@@ -265,6 +327,10 @@
     const style=root.document.createElement('style');style.textContent='.living-world-active #see-world-linked-button{display:none!important}#living-world-controls[hidden]{display:none!important}#living-world-interact{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;pointer-events:auto;min-height:44px;max-width:310px;padding:10px 15px;border:1px solid #7edbcc;border-radius:6px;background:#071b23f2;color:#e5f7f2;font:12px/1.4 monospace}#living-world-objective{position:absolute;left:12px;right:12px;max-width:520px;box-sizing:border-box;padding:9px 12px;border-left:2px solid #75cbbb;background:#071119ed;color:#e0eeeb;font:12px/1.45 monospace}#living-world-progress{height:3px;background:#75cbbb;margin-top:6px;max-width:100%}@media(max-width:559px){#living-world-interact{left:12px;transform:none;bottom:202px;width:185px;max-width:48vw}}@media(max-height:500px){#living-world-interact{bottom:70px;max-width:280px}#living-world-objective{max-width:390px;font-size:11px;padding:6px 10px}}';style.textContent+=`
       .g-fair-haven-dialogue{display:flex;align-items:flex-start;gap:14px}
       .g-fair-haven-dialogue .g-portrait{flex:0 0 84px;aspect-ratio:96/114;background-color:#252522;background-size:200% 100%;background-repeat:no-repeat;image-rendering:pixelated;box-shadow:inset 0 0 0 1px #cba57260;border-radius:2px}
+      .g-workbench-parts{list-style:none;margin:6px 0 0;padding:0}
+      .g-workbench-parts li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;padding:5px 0;border-top:1px solid #56657566}
+      .g-workbench-parts span{color:#edd39b}
+      .g-workbench-parts small{grid-column:1/-1;color:#c4d1d8}
       @media(max-height:500px){.g-fair-haven-dialogue .g-portrait{flex-basis:52px}}
       .fair-haven #living-world-objective{width:max-content;max-width:calc(100vw - 24px);border-color:#e7b877;background:#121923ec}
       .fair-haven #living-world-interact{border-color:#c59e62;background:#16202af5;color:#fff0d7}
@@ -345,6 +411,24 @@
     ctx.fillStyle='#08091560';
     ctx.beginPath();ctx.ellipse(x,FLOOR,radius*.6,radius*.1,0,0,2*Math.PI);ctx.fill();
   }
+  function drawPartCase(ctx,point,cam,figureScale){
+    const x=Math.round(point.x-cam),scale=Math.min(2,figureScale);
+    contactShadow(ctx,x,24*scale);
+    ctx.save();ctx.translate(x,FLOOR);ctx.scale(scale,scale);
+    ctx.fillStyle='#141a21';ctx.fillRect(-21,-21,42,21);
+    ctx.fillStyle='#4a626b';ctx.fillRect(-20,-20,40,5);
+    ctx.fillStyle='#96aaa2';ctx.fillRect(-18,-20,36,1);
+    ctx.fillStyle='#30404b';ctx.fillRect(-20,-13,40,11);
+    for(const end of [-18,16]){
+      ctx.fillStyle='#87938c';ctx.fillRect(end,-19,2,16);
+      ctx.fillStyle='#e8ba72';ctx.fillRect(end-1,-15,4,4);
+    }
+    // Stencilled G on the brass tag, with a stamped inventory strip beside it.
+    ctx.fillStyle='#dfbf85';ctx.fillRect(-12,-12,24,9);
+    ctx.fillStyle='#27262b';ctx.fillRect(-10,-11,6,1);ctx.fillRect(-10,-10,1,5);
+    ctx.fillRect(-10,-5,6,1);ctx.fillRect(-5,-8,1,3);ctx.fillRect(-7,-8,3,1);
+    ctx.fillRect(-1,-10,10,1);ctx.fillRect(-1,-7,6,1);ctx.restore();
+  }
   function drawGCounter(ctx,n,figureScale){
     const visit=n._livingWorld,clock=visit.shopAnimationTime||0;
     const reduced=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -396,6 +480,7 @@
     ctx.translate(n.cam-camera,ground-FLOOR);
     const figureHeight=paintedHeight*(portrait?.205:art.figureHeight);
     const figureScale=figureHeight/75;
+    for(const point of availablePartCases(state()))drawPartCase(ctx,point,n.cam,figureScale);
     if(room==='shop')drawGCounter(ctx,n,figureScale);
     const x=n.x+n.w/2-n.cam;
     // A jumping actor keeps a grounded shadow; the silhouette still follows Night physics.

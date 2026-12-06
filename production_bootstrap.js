@@ -7,7 +7,7 @@
 (function(root){
   "use strict";
   if(!root||root.TechOpsProductionBootstrap)return;
-  var VERSION=50,BUILD="20261206-fair-haven-r2",started=false,done=false;
+  var VERSION=50,BUILD="20261206-fair-haven-r3",started=false,done=false;
   var FILES=[
     "runtime_mode_shell.js",
     "production_asset_registry.js",

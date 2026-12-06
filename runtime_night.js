@@ -228,7 +228,7 @@
     if(!expeditionLoad){
       const scripts=['campaign_living_world_data.js','campaign_living_world.js','campaign_living_world_runtime.js'];
       expeditionLoad=scripts.reduce((prior,src)=>prior.then(()=>new Promise((resolve,reject)=>{
-        const script=root.document.createElement('script');script.src=src+'?v=20261206-fair-haven-r2';script.async=false;
+        const script=root.document.createElement('script');script.src=src+'?v=20261206-fair-haven-r3';script.async=false;
         script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Could not load '+src));};root.document.head.appendChild(script);
       })),Promise.resolve()).catch(e=>{expeditionLoad=null;throw e;});
     }

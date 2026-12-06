@@ -232,5 +232,18 @@
   chain('place_ready','A Place Kept Ready',[
     ['pier','receiver',650,'Agree a staffed receiving place','The contact records capacity and a callback.'],['hold_receiving','desk',800,'Recheck the place with its attendant','The place remains useful because someone is actually here.'],['queue_afterward','home',1000,'Remember who kept the place ready','A receiving place is work people keep doing.']], 'place_kept');
 
-  return {version:2,episodes,sidequests};
+  const gPartSlots=Object.freeze([
+    Object.freeze({id:'barrel',label:'Barrel'}),
+    Object.freeze({id:'chassis',label:'Chassis'}),
+    Object.freeze({id:'stock',label:'Stock'})
+  ]);
+  const gRecipes=[{
+    id:'rw01',name:'RW-01',
+    parts:{
+      barrel:{room:'street',x:430,hint:'In a case on the street, left of the lit service bay.'},
+      chassis:{room:'shop',x:490,hint:'In a case by the workshop shelves, left of G’s counter.'},
+      stock:{room:'yard',x:1210,hint:'In a case on the ground to the right of the blue gate.'}
+    }
+  }];
+  return {version:2,episodes,sidequests,gPartSlots,gRecipes};
 });
