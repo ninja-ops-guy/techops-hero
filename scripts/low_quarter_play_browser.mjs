@@ -112,8 +112,9 @@ const outcomes=await Promise.allSettled([['shutdown',false],['control',false],['
   const closedSiege = await readEnding();
   async function checkSurvivalPhase(phase) {
     await page.locator('#hud').waitFor({state:'visible'});
-    assert.equal(await page.locator('#mode').innerText(), 'Post-siege');
-    await page.getByText('The Cylinder • ' + phase, {exact:true}).waitFor({state:'visible'});
+    assert.equal(await page.locator('#mode').textContent(), 'Post-siege');
+    await page.waitForFunction(expected => document.querySelector('#phase')?.textContent === expected, 'The Cylinder • ' + phase);
+    assert.equal(await page.locator('#phase').isVisible(), true);
     assert.equal(await page.locator('#overlay').isHidden(), true);
   }
   await checkSurvivalPhase('Safehouse');
