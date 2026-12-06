@@ -20,7 +20,7 @@
   function inputBlocked(){const s=typeof S!=='undefined'?S:root.S;return !!(s&&(s.inDialog||s.inBattle||s.paused||s.gameOver)||root.document&&root.document.hidden||root.TechOpsNightRuntime&&root.TechOpsNightRuntime.blocked());}
   function wallClock(){return root.performance?root.performance.now():Date.now();}
   function say(n,text){n.msg=text;n.msgT=wallClock()+1000;}
-  function event(n,type,e,extra){const c=state(n),r=Object.assign({id:++c.serial,type,time:c.time,x:e?e.x+e.w/2:n.x+n.w/2,y:e?e.y+e.h/2:n.y},extra||{});c.events.push(r);if(c.events.length>32)c.events.shift();c.fx.push(r);if(c.fx.length>24)c.fx.shift();root.__nightCombatEvent=r;try{if(root.TechOpsCombatAudio){const map={uppercut:'launcher',low:'jab',kick:'launcher','rising-kick':'launcher',sweep:'cross','air-kick':'air','air-slam':'slam','air-down':'air','bicycle-kick':'air','grab-miss':'whiff'};root.TechOpsCombatAudio.emit(n,map[type]?Object.assign({},r,{type:map[type]}):r);}}catch(_){}return r;}
+  function event(n,type,e,extra){const c=state(n),r=Object.assign({id:++c.serial,type,time:c.time,x:e?e.x+e.w/2:n.x+n.w/2,y:e?e.y+e.h/2:n.y},extra||{});c.events.push(r);if(c.events.length>32)c.events.shift();c.fx.push(r);if(c.fx.length>24)c.fx.shift();root.__nightCombatEvent=r;try{if(root.TechOpsCombatAudio){const map={uppercut:'launcher',low:'jab',kick:'launcher','rising-kick':'launcher',sweep:'cross','air-kick':'air','air-slam':'slam','air-down':'air','bicycle-kick':'air','grab-miss':'whiff','weapon-hit':'jab'};root.TechOpsCombatAudio.emit(n,map[type]?Object.assign({},r,{type:map[type]}):r);}}catch(_){}return r;}
   // Capture joystick state when the action is pressed, not only inside v55's
   // temporary joystick-to-keys frame bridge. Never mutate the caller's keys.
   function normalizeInput(k={},j={}){
@@ -76,6 +76,33 @@
     c.dash={at:c.time,until:c.time+RULES.dashGrabWindow,face,spent:false};event(n,'dash');sound('dash');return true;
   }
   function damage(n,e,value,kind,flags){if(!e.alive||e.hp<=0)return false;const c=state(n),ec=enemy(e);e.hp=Math.max(0,e.hp-Math.round(value));e.hitT=8;e.windup=0;ec.stunUntil=Math.max(ec.stunUntil,c.time+RULES.stun);n.hitStop=Math.max(n.hitStop||0,kind==='throw'||kind==='launcher'?5:3);event(n,kind,e,Object.assign({damage:Math.round(value)},flags||{}));if(root.TechOpsArtHandoff)root.TechOpsArtHandoff.impact(n,e,kind==='jab'?'hit':'finisher',wallClock());sound('hit');if(e.hp<=0){e.alive=false;ec.held=false;n.kills=(n.kills||0)+1;const cash=e.cash||[0,0],pay=cash[0]+Math.floor(Math.random()*(cash[1]-cash[0]+1));n.cash=(n.cash||0)+pay;event(n,'ko',e,{cash:pay});say(n,'KNOCKOUT · +$'+pay);if(typeof root.nmCheckClear==='function')root.nmCheckClear();}return true;}
+  function equippedWeapon(n){
+    const player=typeof S!=='undefined'?S:root.S;
+    if(!active(n)||!player||player.nightMode!==n||n.drive||n.district==='home')return null;
+    if(n._livingWorld){
+      // The street actor fallback also covers pets and other expedition leads.
+      // Only an explicitly identified Mike can use his own safehouse inventory.
+      if(root.TechOpsLivingWorldRuntime?.viewpoint(n)!=='mike'||player.meta?.livingWorld?.active?.id==='g_fair_haven')return null;
+    }else if(actor(n)!=='mike')return null;
+    return root.TechOpsSafehouseArms?.equipped(player)||null;
+  }
+  function useWeapon(n,k={},held=false){
+    const item=equippedWeapon(n);
+    if(!item||inputBlocked()||n.hp<=0||n.block||n.dashT>0||n.hitStop>0)return false;
+    if(held&&item.family!=='smg'&&item.family!=='hmg')return false;
+    const c=state(n);
+    if(c.grab||c.attack||c.stunUntil>c.time||c.weaponReadyAt>c.time)return false;
+    if(!held&&root.TechOpsCombatAudio)root.TechOpsCombatAudio.unlock();
+    c.weaponReadyAt=c.time+item.cooldown;
+    faceInput(n,readInput(k));
+    const face=n.face||1,opponent=target(n,{},false,{reach:item.reach,face});
+    const fromX=n.x+n.w/2,fromY=n.y+n.h*.4;
+    const toX=opponent?opponent.x+opponent.w/2:clamp(fromX+face*item.reach,0,1800);
+    const toY=opponent?opponent.y+opponent.h/2:fromY;
+    event(n,'weapon-use',null,{family:item.family,fromX,fromY,toX,toY});
+    if(opponent)damage(n,opponent,item.damage,'weapon-hit',{weaponId:item.id});
+    return true;
+  }
   function lift(n,e,vx,vy,thrown){const c=state(n),ec=enemy(e);ec.held=false;ec.air=true;ec.airHits=0;ec.locked=false;ec.vx=vx;ec.vy=vy;ec.thrown=thrown;ec.flightHits=[];ec.wallHit=false;ec.stunUntil=c.time+450;e.launch=0;e.down=0;e.kb=0;c.follow={enemy:e,engaged:false};}
   function throwHeld(n,dir){
     const c=state(n),g=c.grab;if(!g)return false;
@@ -217,8 +244,18 @@
       lean:a.face*(wind?-.08:low?.34*power:a.kind==='uppercut'?-.16*power:.16*power),shift:a.face*(wind?-3:9*power)};
   }
   function draw(ctx,n){if(!active(n))return;const c=state(n),W=ctx.canvas.width,calm=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches,hud=root.TechOpsRuntimeHud;ctx.save();ctx.font='bold '+(hud?13*hud.viewport(ctx.canvas).scaleY:11)+'px monospace';ctx.textAlign='center';
+    for(const fx of c.fx){
+      if(fx.type!=='weapon-use')continue;
+      const arrow=fx.family==='bow'||fx.family==='crossbow',life=arrow?200:105,age=c.time-fx.time;
+      if(age>=life)continue;
+      const progress=arrow&&!calm?Math.min(1,(age+36)/life):1;
+      const dx=fx.toX-fx.fromX,dy=fx.toY-fx.fromY,cam=n.cam||0;
+      const endX=fx.fromX+dx*progress-cam,endY=fx.fromY+dy*progress;
+      ctx.save();ctx.globalAlpha=.8*(1-age/life);ctx.strokeStyle=arrow?'#b3d9c6':'#ffe6a9';
+      ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(arrow?endX-Math.sign(dx)*12:fx.fromX-cam,arrow?endY:fx.fromY);ctx.lineTo(endX,endY);ctx.stroke();ctx.restore();
+    }
     for(const e of n.enemies||[]){const ec=enemy(e);if(!e.alive)continue;const x=e.x+e.w/2-(n.cam||0),y=e.y-60;if(ec.held){ctx.fillStyle='#ffd166';ctx.fillText('GRAB',x,y);}else if(ec.stunUntil>c.time&&!ec.air){ctx.fillStyle='#ffd166';for(let i=0;i<3;i++)ctx.fillRect(x-12+i*10,y+(calm?0:Math.sin(c.time/100+i)*3),4,4);}}
-    for(const e of c.fx){const age=c.time-e.time;if(!['jab','cross','launcher','uppercut','low','kick','rising-kick','sweep','air','air-kick','air-slam','air-down','bicycle-kick','throw','collision','slam','wall','ko'].includes(e.type))continue;ctx.globalAlpha=Math.max(0,1-age/450);ctx.fillStyle=e.type==='ko'?'#ffd166':'#fff2cd';ctx.fillText(e.type==='ko'?'KO':String(e.damage||''),e.x-(n.cam||0),e.y-45-(calm?0:age/25));}ctx.globalAlpha=1;
+    for(const e of c.fx){const age=c.time-e.time;if(!['jab','cross','launcher','uppercut','low','kick','rising-kick','sweep','air','air-kick','air-slam','air-down','bicycle-kick','throw','collision','slam','wall','ko','weapon-hit'].includes(e.type))continue;ctx.globalAlpha=Math.max(0,1-age/450);ctx.fillStyle=e.type==='ko'?'#ffd166':'#fff2cd';ctx.fillText(e.type==='ko'?'KO':String(e.damage||''),e.x-(n.cam||0),e.y-45-(calm?0:age/25));}ctx.globalAlpha=1;
     // The passive screen-space HUD draws the rhythm bar with status/captions.
     // World-attached grab and damage feedback above keep their world anchors.
     if(hud&&hud.handles(n)){ctx.restore();return;}
@@ -227,5 +264,5 @@
     const width=Math.min(290,W-20),x=(W-width)/2,y=91;ctx.fillStyle='#08111de8';ctx.fillRect(x,y,width,42);ctx.fillStyle='#a9c4d9';ctx.fillText(c.grab?'← / → THROW   ↑ LAUNCH   ↓ SLAM':c.stunUntil>c.time?'RECOVER':dashReady?'DASH → ATTACK TO GRAB':c.attack?.kind==='bicycle-kick'?'BICYCLE · THREE AIR HITS MAX':c.attack?.kind==='air-down'?'DOWN LIGHT · AIM BELOW':c.attack?.kind?.startsWith('air')?'AIR COMBO · THREE HITS MAX':'↑ / ↓ AIM · JUMP TO FOLLOW',W/2,y+14);
     const age=c.time-c.lastInput,barW=width-24;ctx.fillStyle='#27354b';ctx.fillRect(x+12,y+25,barW,6);ctx.fillStyle='#b18b39';ctx.fillRect(x+12+barW*RULES.beatMin/700,y+25,barW*(RULES.beatMax-RULES.beatMin)/700,6);if(c.lastHit>=0&&age<700){ctx.fillStyle=age>=RULES.beatMin&&age<=RULES.beatMax?'#ffe39a':'#8dc6fa';ctx.fillRect(x+12+barW*age/700-2,y+23,4,10);}ctx.restore();
   }
-  root.TechOpsNightCombat={VERSION:4,RULES,MOVES,active,actor,state,attack,dash,tick,stepEnemy,blocked:blockedContact,hurt,cancel,pose,draw,target,normalizeInput,readInput,jumpCancel,grab:(n,k)=>attack(n,k,'grab'),kick:(n,k)=>attack(n,k,'kick')};
+  root.TechOpsNightCombat={VERSION:4,RULES,MOVES,active,actor,state,attack,equippedWeapon,useWeapon,dash,tick,stepEnemy,blocked:blockedContact,hurt,cancel,pose,draw,target,normalizeInput,readInput,jumpCancel,grab:(n,k)=>attack(n,k,'grab'),kick:(n,k)=>attack(n,k,'kick')};
 })(typeof globalThis!=='undefined'?globalThis:this);

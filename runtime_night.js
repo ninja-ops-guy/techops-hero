@@ -24,6 +24,7 @@
     // missing combat object is pre-combat; a partial one is not an older schema.
     return object(combat)&&finite(combat.time,0,1000000000)&&Array.isArray(combat.events)&&Array.isArray(combat.fx)&&
       finite(combat.stunUntil,0,1000000000)&&['lastInput','lastHit'].every(key=>finite(combat[key],-10000,1000000000))&&
+      (combat.weaponReadyAt===undefined||finite(combat.weaponReadyAt,0,1000002000))&&
       count(combat.serial)&& (combat.relay===undefined||count(combat.relay));
   }
   function validEnemyCombat(combat){
@@ -58,6 +59,7 @@
     if((n.district==='waldo'||n.waldo!==undefined)&&!validWaldoState(n.waldo))return false;
     if(!Array.isArray(n.platforms)||n.platforms.length>100||n.platforms.some(p=>!p||!finite(p.x,-100,1900)||!finite(p.y,-2000,900)||!finite(p.w,1,1900)||!finite(p.h,1,200)))return false;
     if(!Array.isArray(n.enemies)||n.enemies.length>100||n.enemies.some(e=>!e||!finite(e.x,-300,2100)||!finite(e.y,-2000,900)||!finite(e.w,1,200)||!finite(e.h,1,200)||!finite(e.hp,-100000,100000)||!finite(e.maxHp,1,100000)||e.hp>e.maxHp||typeof e.alive!=='boolean'||e.alive!==(e.hp>0)||!finite(e.dmg,0,10000)||!finite(e.spd,0,100)||!Array.isArray(e.cash)||e.cash.length!==2||!e.cash.every(v=>finite(v,0,100000))))return false;
+    if(s.meta.safehouseArms!==undefined&&(!root.TechOpsSafehouseArms?.valid(s)||!count(s.budget)))return false;
     if(n._nightCombat!==undefined&&!validCombatState(n._nightCombat))return false;
     if(n.enemies.some(e=>e._nightCombat!==undefined&&!validEnemyCombat(e._nightCombat)))return false;
     if(n._nightLifecycle&&!finite(n._nightLifecycle.seconds,0,MINUTE_SECONDS))return false;
@@ -226,9 +228,9 @@
     if(root.TechOpsLivingWorldRuntime)return root.TechOpsLivingWorldRuntime.openBoard();
     dialog('LIVING WORLD','Opening the expedition casebook…',[{t:'Back',f:root.closeDlg}]);
     if(!expeditionLoad){
-      const scripts=['campaign_living_world_data.js','campaign_living_world.js','campaign_living_world_runtime.js'];
+      const scripts=['safehouse_arms_shop.js','campaign_living_world_data.js','campaign_living_world.js','campaign_living_world_runtime.js'];
       expeditionLoad=scripts.reduce((prior,src)=>prior.then(()=>new Promise((resolve,reject)=>{
-        const script=root.document.createElement('script');script.src=src+'?v=20261206-fair-haven-r3';script.async=false;
+        const script=root.document.createElement('script');script.src=src+'?v=20261206-safehouse-stock-r1';script.async=false;
         script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Could not load '+src));};root.document.head.appendChild(script);
       })),Promise.resolve()).catch(e=>{expeditionLoad=null;throw e;});
     }

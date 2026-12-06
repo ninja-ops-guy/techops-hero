@@ -6,6 +6,14 @@
   let origin=null,saveAge=0,lastHP=100,ui=null,images={},saveError=null;
   let counterSession=null;
   const fieldLampPrice=60;
+  const safehouseCounters={
+    [A.G_EPISODE]:{room:'shop',x:A.G_COUNTER_X},
+    moving_safehouse:{room:'shelter',x:710}
+  };
+  function safehouseSite(s){
+    const a=s.active;
+    return a && safehouseCounters[a.id]?.room===a.room?a.id:null;
+  }
   const gAtlas='assets/chorus-g/g-fair-haven.png';
   const gPortrait='assets/chorus-g/g-dialogue.png';
   const fairHavenRooms={
@@ -43,6 +51,16 @@
   function persist(){
     try{A.validate(state());const ok=typeof save==='function'?save():root.save&&root.save();if(!ok)throw new Error(root.__techopsSaveError||'Save did not complete');saveError=null;return true;}catch(e){saveError=String(e.message||e);return false;}
   }
+  // Room changes and rotating stock share one save. Browsing and checkpoint
+  // restoration both keep the same visit number when the room is unchanged.
+  function persistVisit(){
+    const arms=root.TechOpsSafehouseArms;
+    if(!arms)return persist();
+    const site=safehouseSite(state()),current=arms.visit(game())?.site;
+    if(site && site!==current)return arms.beginVisit(game(),site,persist);
+    if(!site && current && Object.hasOwn(safehouseCounters,current))return arms.endVisit(game(),current,persist);
+    return persist();
+  }
   function failed(){dialog('PROGRESS NOT SAVED','This action could not be saved. Its completion has been rolled back. Your supplies remain unchanged.<br><br>'+html(saveError||'Storage is unavailable.'),[{t:'Keep playing and retry the action',f:close},{t:'Open field journal',f:openJournal}]);}
   function commit(fn){
     const before=clone(state()),journal=(game().journal||[]).slice();let result;
@@ -52,7 +70,7 @@
         const e=A.episode(a.id);
         if(!e.privateCompletion&&(e.actor==='mike'||e.actors&&e.actors.includes('mike')))game().journal=journal.concat({day:game().day,title:'Field report — '+e.title,body:e.ending});
       }
-      if(!persist()){game().meta.livingWorld=before;game().journal=journal;failed();return null;}
+      if(!persistVisit()){game().meta.livingWorld=before;game().journal=journal;failed();return null;}
       return result;
     }catch(e){game().meta.livingWorld=before;game().journal=journal;dialog('ROUTE NOT AVAILABLE',html(e.message),[{t:'Back',f:close}]);return null;}
   }
@@ -140,6 +158,9 @@
     if(a.id===A.G_EPISODE && a.room==='shop' && s.flags.g_fair_haven_met) {
       c.push({type:'trade',x:A.G_COUNTER_X,y:413,label:'Trade with G'});
     }
+    if(safehouseSite(s)==='moving_safehouse'){
+      c.push({type:'armory',x:safehouseCounters.moving_safehouse.x,y:413,label:'Browse standard weapons'});
+    }
     c.push(...availablePartCases(s));
     for(const q of D.sidequests){if(A.sideLocation(s,q).episode===a.id&&A.sideLocation(s,q).room===a.room&&(s.side[q.id]||0)<q.steps.length)c.push({type:'side',id:q.id,x:sideX(q,s),y:413,label:q.title});}
     if(n.x<180||n.x>1490)c.push({type:'exit',x:n.x+11,y:n.y+17,label:'Choose a physical route'});
@@ -149,7 +170,7 @@
   function sideX(q,s){return A.sideLocation(s,q).x;}
   function interact(selection){
     if(!active(world())||game().inDialog)return false;
-    const points=nearby(),selected=selection&&['goal','side','exit','trade','part'].includes(selection.type);
+    const points=nearby(),selected=selection&&['goal','side','exit','trade','part','armory'].includes(selection.type);
     const chosen=selected?points.find(p=>p.type===selection.type&&p.id===selection.id):null;
     if(selected&&!chosen)return false;
     if(!chosen&&points.filter(p=>p.type!=='exit').length>1){
@@ -159,6 +180,7 @@
     const s=state(),g=A.current(s);s.active.x=Math.max(0,Math.min(1760,world().x));s.active.y=world().y;
     if(p.type==='exit'){openRoutes();return true;}
     if(p.type==='trade')return openGCounter();
+    if(p.type==='armory')return openStandardArms();
     if(p.type==='part'){
       if(commit(st=>A.collectGPart(st,p.recipe.id,p.slot.id))){
         const found=A.gBuildStatus(state(),p.recipe.id).collected.length;
@@ -199,12 +221,25 @@
     }
     rows.push(shop.fieldLamp?'Field Lamp installed':'Field Lamp · widens Mike’s view in dark expeditions');
     if (!shop.fieldLamp) offer('Upgrade Field Lamp — $'+fieldLampPrice,null);
+    if(root.TechOpsSafehouseArmsShop)options.push(counterOption(session,'Browse standard weapons',openStandardArms));
     options.push(counterOption(session,'Open G’s workbench',openGWorkbench));
     options.push({t:'Leave the counter',f:()=>{if(counterSession===session)close();}});
     const shown=dialog('G’s Weapon Supply','Budget $'+player.budget+'<br><br>'+rows.join('<br>')+
       (notice?'<br><br>'+html(notice):''),options);
     if (shown) counterSession=session;
     return shown;
+  }
+  function openStandardArms(){
+    const shop=root.TechOpsSafehouseArmsShop,arms=root.TechOpsSafehouseArms;
+    const player=game(),entry=world()?._livingWorld,site=safehouseSite(state());
+    const point=site===A.G_EPISODE?'trade':'armory';
+    const available=()=>game()===player && world()?._livingWorld===entry &&
+      safehouseSite(state())===site && nearby().some(p=>p.type===point);
+    if(!shop||!arms||!site||!available())return false;
+    // Materialize stock once for saves created before safehouses had an armory.
+    if(arms.visit(player)?.site!==site && !commit(()=>true))return false;
+    return shop.open({player,site,available,show:dialog,persist,onSaveFailure:failed,
+      back:site===A.G_EPISODE?openGCounter:close});
   }
   function openGWorkbench(){
     if(!nearby().some(p=>p.type==='trade'))return false;
@@ -499,6 +534,9 @@
       const lamp=a.actor==='mike'&&!e.vehicle&&s.gShop?.fieldLamp;
       const light=ctx.createRadialGradient(n.x-n.cam+n.w/2,n.y+10,lamp?135:80,n.x-n.cam+n.w/2,n.y+10,lamp?445:360);
       light.addColorStop(0,'#02071100');light.addColorStop(1,'#02071199');ctx.fillStyle=light;ctx.fillRect(0,145,W,H-145);
+    }
+    if(safehouseSite(s)==='moving_safehouse'){
+      marker(ctx,safehouseCounters.moving_safehouse.x-n.cam,FLOOR,'Standard weapons','#dfbd83','side');
     }
     if(g&&g.room===a.room)marker(ctx,g.x-n.cam,g.y+17,g.label,accent,'goal');
     for(const q of D.sidequests)if(A.sideLocation(s,q).episode===a.id&&A.sideLocation(s,q).room===a.room&&(s.side[q.id]||0)<q.steps.length)marker(ctx,sideX(q,s)-n.cam,FLOOR,q.title,'#dfbd83','side');

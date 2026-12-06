@@ -7,7 +7,7 @@
 (function(root){
   "use strict";
   if(!root||root.TechOpsProductionBootstrap)return;
-  var VERSION=50,BUILD="20261206-fair-haven-r3",started=false,done=false;
+  var VERSION=50,BUILD="20261206-safehouse-stock-r1",started=false,done=false;
   var FILES=[
     "runtime_mode_shell.js",
     "production_asset_registry.js",
@@ -16,6 +16,7 @@
     "state_validator.js",
     "runtime_combat_audio.js",
     "runtime_hud.js",
+    "safehouse_arms.js",
     "night_combat.js",
     "night_move_atlas.js",
     "night_move_visuals.js",

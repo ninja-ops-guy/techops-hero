@@ -193,6 +193,51 @@ test('Fair Haven trades commit wallet, inventory and stock together; old or dist
  const writes=checkpoint.count;player.budget=0;choice('Buy Field Dressing')();assert.equal(checkpoint.count,writes);
  night.x=375;choice('Sell First Aid Kit')();assert.equal(checkpoint.count,writes);
 });
+function armoryFixture(){
+ const fixture=counterFixture(),{context}=fixture;
+ context.TechOpsSafehouseArms=require('./safehouse_arms');
+ vm.runInNewContext(fs.readFileSync('safehouse_arms_shop.js','utf8'),context);
+ const node=()=>({style:{},append(){},setAttribute(){},querySelector:()=>({}),classList:{remove(){}}});
+ Object.assign(context.document,{createElement:node,head:node(),body:node()});
+ return {...fixture,arms:context.TechOpsSafehouseArms};
+}
+test('G sells six standard families; buying, equipping and room transitions preserve the right visit',()=>{
+ const {api,arms,context,player,night,dialog,checkpoint,choice}=armoryFixture();
+ const site=A.G_EPISODE,budget=player.budget;
+ function browse(){night.x=A.G_COUNTER_X-11;api.interact({type:'trade'});choice('Browse standard weapons')();}
+ function travel(room){night.x=1550;api.openRoutes();choice('Travel — '+room)();}
+ browse();const first=arms.offers(player,site),pistol=first[0];
+ assert.equal(first.length,6);assert.equal(arms.visit(player).number,1);
+ assert.deepEqual(dialog.choices.slice(0,6).map(c=>c.t.split(' · ')[0]).join('/'),first.map(item=>item.name).join('/'));
+ choice(pistol.name)();assert(dialog.body.includes(pistol.damage+' HP'));
+ const stale=choice('Buy and equip');night.x=425;stale();assert.equal(player.budget,budget);
+ night.x=A.G_COUNTER_X-11;checkpoint.fail=true;stale();assert.equal(dialog.title,'PROGRESS NOT SAVED');
+ assert.equal(player.budget,budget);assert.deepEqual(arms.owned(player),[]);
+ checkpoint.fail=false;choice('Keep playing')();browse();choice(pistol.name)();const buy=choice('Buy and equip');
+ buy();buy();stale();assert.equal(player.budget,budget-pistol.price);assert.equal(arms.equipped(player).id,pistol.id);
+ const saved=JSON.parse(checkpoint.bytes);assert.deepEqual(arms.offers(saved,site),first);
+ choice('Holster')();assert.equal(arms.equipped(player),null);
+ choice('Back to this visit')();choice('Carried weapons')();choice(pistol.name)();choice('Equip '+pistol.name)();
+ assert.equal(arms.equipped(player).id,pistol.id);context.closeDlg();
+ checkpoint.fail=true;travel('Sheltered service yard');assert.equal(dialog.title,'PROGRESS NOT SAVED');
+ assert.equal(player.meta.livingWorld.active.room,'shop');assert.deepEqual(arms.offers(player,site),first);
+ checkpoint.fail=false;choice('Keep playing')();travel('Sheltered service yard');assert.equal(arms.visit(player),null);
+ travel('G’s Weapon Supply');browse();assert.equal(arms.visit(player).number,2);
+ const next=arms.offers(player,site);assert(next.every((item,i)=>item.family===first[i].family && item.id!==first[i].id));
+ assert.equal(arms.equipped(player).id,pistol.id);assert.equal(player.budget,budget-pistol.price);
+});
+test('the moving safehouse stocks the same six families at the staffed destination on physical arrival',()=>{
+ const {api,arms,player,night,s,dialog,choice}=armoryFixture(),site='moving_safehouse';
+ s.done.push('last_shift');A.start(s,site,{},true);s.active.room='stop';
+ s.flags.safehouse_cooling=s.flags.passengers_ready=true;
+ night.x=1550;api.openRoutes();choice('Travel — Staffed destination')();assert.equal(arms.visit(player).site,site);
+ night.x=710-night.w/2;api.interact({type:'armory'});assert.equal(dialog.title,'Standard weapons');
+ assert.equal(arms.offers(player,site).length,6);
+ player.budget=0;choice(arms.offers(player,site).find(item=>item.family==='bow').name)();assert.match(dialog.body,/more needed/);assert(!dialog.choices.some(x=>x.t.includes('Buy and equip')));
+ choice('Back to this visit')();choice('Back to safehouse')();assert.equal(player.inDialog,false);
+ night.x=1550;api.openRoutes();choice('Travel — Roadside service stop')();assert.equal(arms.visit(player),null);
+ night.x=710;assert.equal(api.interact({type:'armory'}),false);
+});
 test('Fair Haven returns preserve completion, replay cursor, lasting stock and earlier saves',()=>{
  const {s}=counterFixture();assert.equal(A.canVisitGSafehouse(s),false);
  while(!s.active.finished){at(s,A.current(s));assert(A.interact(s).ok);}

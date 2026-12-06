@@ -7,6 +7,7 @@ const tests = [
   "test_living_world.js",
   "test_living_world_progression.js",
   "test_store_supplies.js",
+  "test_safehouse_arms.js",
   "test_day_dialogue_variance.js",
   "test_campaign_day_spatial_music.js",
   "test_runtime_day_cases.js",
