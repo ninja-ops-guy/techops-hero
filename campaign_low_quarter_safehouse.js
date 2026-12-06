@@ -1,9 +1,9 @@
 /* The Cylinder: a paused shop visit owned by the opening review runtime.
- * No campaign currency, rescue receipts, healing or inventory mutations.
+ * The local review wallet is separate from rescue outcomes and campaign saves.
  * Dr Mortise's new pixel appearance is a provisional game design. */
 (function(root){'use strict';
  const ENTRANCE={room:'services',x:640,reach:58};
- let dialog=null,onLeave=null;
+ let dialog=null,onLeave=null,onBrowse=null;
  const rect=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
  function text(c,value,x,y,size=12,color='#eed9a7',align='left'){
   c.fillStyle=color;c.font='bold '+size+'px monospace';c.textAlign=align;c.fillText(value,x,y);
@@ -70,10 +70,11 @@
  }
  function create(){
   dialog=document.createElement('dialog');dialog.id='cylinder';dialog.setAttribute('aria-labelledby','cylinder-title');
-  dialog.innerHTML='<header class="cylinder-heading"><p class="eyebrow">LOW QUARTER · SAFEHOUSE</p><h2 id="cylinder-title">The Cylinder</h2><p>Dr Mortise’s hardware shop</p></header><div class="cylinder-room"><canvas id="cylinder-scene" width="600" height="360" role="img" aria-label="Dr Mortise behind a hardware counter. The exit door on the right has a horizontal push-bar exit device and an overhead closer with a jointed arm."></canvas><button class="cylinder-hotspot cylinder-keeper" id="cylinder-talk" aria-label="Talk to Dr Mortise">Talk to Dr Mortise</button><button class="cylinder-hotspot cylinder-exit" id="cylinder-exit" aria-label="Push the exit device and leave The Cylinder">Push bar · Exit</button></div><div class="cylinder-conversation"><p id="cylinder-dialogue" aria-live="polite"></p><nav aria-label="Shop conversations"><button id="cylinder-stock">Browse hardware</button><button id="cylinder-door">Ask about the door</button></nav><p class="cylinder-status">Siege paused while inside · Escape or the exit door returns you to the street.</p></div>';
+  dialog.innerHTML='<header class="cylinder-heading"><p class="eyebrow">LOW QUARTER · SAFEHOUSE</p><h2 id="cylinder-title">The Cylinder</h2><p>Dr Mortise’s hardware shop</p></header><div class="cylinder-room"><canvas id="cylinder-scene" width="600" height="360" role="img" aria-label="Dr Mortise behind a hardware counter. The exit door on the right has a horizontal push-bar exit device and an overhead closer with a jointed arm."></canvas><button class="cylinder-hotspot cylinder-keeper" id="cylinder-talk" aria-label="Talk to Dr Mortise">Talk to Dr Mortise</button><button class="cylinder-hotspot cylinder-exit" id="cylinder-exit" aria-label="Push the exit device and leave The Cylinder">Push bar · Exit</button></div><div class="cylinder-conversation"><p id="cylinder-dialogue" aria-live="polite"></p><nav aria-label="Shop conversations"><button id="cylinder-arms">Browse standard weapons</button><button id="cylinder-stock">Browse hardware</button><button id="cylinder-door">Ask about the door</button></nav><p class="cylinder-status">Siege paused while inside · Escape or the exit door returns you to the street.</p></div>';
   document.body.append(dialog);
   const say=words=>{dialog.querySelector('#cylinder-dialogue').textContent='Dr Mortise: “'+words+'”';};
   dialog.querySelector('#cylinder-talk').onclick=()=>say('Welcome to The Cylinder. Take a breath. I’m Dr Mortise.');
+  dialog.querySelector('#cylinder-arms').onclick=()=>onBrowse?.();
   dialog.querySelector('#cylinder-stock').onclick=()=>say('Cylinders, hinges, exit devices and door closers. Have a look around.');
   dialog.querySelector('#cylinder-door').onclick=()=>say('Push the bar to get out. The closer overhead brings the door back behind you.');
   dialog.querySelector('#cylinder-exit').onclick=()=>dialog.close();
@@ -86,7 +87,7 @@
   dialog.addEventListener('close',()=>{const leave=onLeave;onLeave=null;if(leave)leave();});
   drawRoom(dialog.querySelector('canvas'));
  }
- function open(leave){if(!dialog)create();if(dialog.open)return false;onLeave=leave;
+ function open(leave,browse){if(!dialog)create();if(dialog.open)return false;onLeave=leave;onBrowse=browse;
   dialog.querySelector('#cylinder-dialogue').textContent='Dr Mortise: “Welcome to The Cylinder. Take a breath. I’m Dr Mortise.”';
   dialog.showModal();dialog.querySelector('#cylinder-talk').focus();return true;
  }

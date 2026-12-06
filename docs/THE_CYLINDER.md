@@ -26,14 +26,14 @@ The entire door is an accessible button; its label also describes the hardware.
 The review runtime commits the current street checkpoint before opening a modal
 shop visit. Simulation remains paused, including travel, combat, arrivals,
 convoys and timers. Closing returns to the same position and clears held input.
-Reloading while inside resumes from the committed street checkpoint. A failed
+Reloading while inside restores the same paused shop visit when the review resumes. A failed
 save prevents entry. Hidden/unfocused pages remain paused on exit.
 
 Entry requires proximity, a grounded living player and no active work/travel or
-terminal operation state. The room does not create a rescue location, move
-residents or units, issue receipts, grant healing, or change the save schema.
-Stock browsing is conversation only; this request adds no prices or economy.
+terminal operation state. The hardware conversation stays available. **Browse standard weapons** shows six rotating models from the shared safehouse catalogue. Each physical arrival rolls a new shelf. Viewing a model, purchasing and reloading preserve the current shelf. The opening review gives Iona a one-time $250 wallet on her first visit. Purchases persist in this tab’s review checkpoint and equip automatically. Use **Strike** or **J** in the siege. Players can also switch or holster equipment from the carried list.
 The ordinary campaign localStorage slot is untouched by the opening review.
+
+[Portrait view of the rotating weapon shelf](graphics/cylinder-standard-weapons.webp)
 
 This is a branch-local addition to the First Warning opening. The separate
 Hold the Way Home mission (#154/#160) is not reconciled by this change.

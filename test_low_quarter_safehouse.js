@@ -16,3 +16,28 @@ for(const ending of ['shutdown','control','open_network']){
 }
 assert(!H.canEnter(null));assert(!H.canEnter(C.createInitialState()));
 console.log('PASS The Cylinder: nearby grounded entry only, busy/dead/end-state guards, all endings, no mission mutations.');
+
+const arms=require('./safehouse_arms.js');
+const seed=C.createInitialState();
+seed.story={ending:'shutdown',facts:{campaign_complete:true}};
+const s=O.begin(seed,'shutdown','cylinder_stock'),o=s.lowQuarterOperation;
+o.shopper={budget:250,meta:{}};
+const save=()=>O.validate(s).valid;
+assert(arms.beginVisit(o.shopper,'cylinder',save));
+const offers=arms.offers(o.shopper,'cylinder'),item=offers.find(w=>w.family==='bow');
+assert.equal(offers.length,6);
+assert(arms.purchase(o.shopper,'cylinder',arms.visit(o.shopper).number,item.id,save));
+assert.equal(o.shopper.budget,250-item.price);
+o.room='departure';o.x=400;o.facing=1;
+o.enemies=[{id:'review_enemy',x:520,y:0,hp:60,alive:true}];o.spawned=1;
+assert(O.attack(s));assert.equal(o.enemies[0].hp,60-item.damage);
+assert.equal(O.attack(s),false);
+o.tick+=item.cooldown/1000+.01;o.facing=-1;
+assert(O.attack(s));assert.equal(o.enemies[0].hp,60-item.damage);
+const reload=JSON.parse(JSON.stringify(s));
+assert.deepEqual(arms.offers(reload.lowQuarterOperation.shopper,'cylinder'),offers);
+assert(arms.endVisit(o.shopper,'cylinder',save));assert(arms.beginVisit(o.shopper,'cylinder',save));
+assert(arms.offers(o.shopper,'cylinder').every((w,i)=>w.id!==offers[i].id));
+assert.equal(arms.equipped(o.shopper).id,item.id);
+assert.deepEqual(s.lowQuarter.events,[]);
+console.log('PASS The Cylinder rotating counter, wallet, carried loadout, directional combat and visit persistence.');
