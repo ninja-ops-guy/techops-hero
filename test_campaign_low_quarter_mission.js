@@ -26,7 +26,7 @@ function driver(ending='shutdown'){
    use('deploy');while(!Mission.objects(s).some(o=>o.id==='launch'))step();use('launch');
  }
  function waitUntil(fn,max=10000){for(let n=0;!fn(s);n++){assert(n<max,'wait condition reached: '+s.lowQuarterMission.message);step({attack:true,block:true});}}
- function finish(savePicket=true){
+ function finish(savePicket=true, stopAtFinalHold=false){
    if(savePicket&&s.lowQuarterMission.picket==='exposed'){walk(350);waitUntil(s=>s.lowQuarterMission.waves.arrival_1?.arrived!==null&&s.lowQuarterMission.waves.arrival_1?.arrived!==undefined);use('picket');}
    else if(!savePicket){walk(2600);waitUntil(s=>s.lowQuarterMission.picket==='assimilated');use('reserve');waitUntil(s=>Object.keys(s.lowQuarterMission.orders).length>0);use('counter');}
    for(const area of Mission.content.places){go(area.id);waitUntil(s=>s.lowQuarterMission.waves['arrival_'+(Mission.content.places.indexOf(area)+1)]?.arrived!=null);
@@ -39,7 +39,7 @@ function driver(ending='shutdown'){
    go('approaches');waitUntil(s=>s.lowQuarterMission.clock>=1082);
    // Live off-screen attacks can invalidate a service after the first visit.
    for(const area of Mission.content.places){if(!s.lowQuarterMission.services[area.id]){go(area.id);use('repair_'+area.id);}}
-   go('approaches');waitUntil(s=>Siege.status(s).phase==='complete');use('account');use('closeout');choose('confirm');return s;
+   go('approaches');waitUntil(s=>Siege.status(s).phase==='complete');if(stopAtFinalHold)return s;use('account');use('closeout');choose('confirm');return s;
  }
  return {get state(){return s;},set state(v){s=v;},step,walk,use,choose,go,prepare,finish,waitUntil};
 }

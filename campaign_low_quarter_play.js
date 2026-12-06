@@ -69,7 +69,9 @@
     root.cancelAnimationFrame(frame);root.removeEventListener('keydown',down,true);root.removeEventListener('keyup',up,true);root.removeEventListener('blur',release);root.document.removeEventListener('visibilitychange',visibility);
     var focus=ui.focus;ui.host.remove();ui=null;keys={};if(root.S)root.S.inDialog=priorDialog;if(focus&&focus.isConnected)focus.focus();return true;
   }
-  function choose(value){try{var next=Mission.step(state,{choice:value},.1);save(next);state=next;keys={};}catch(e){error=e.message;message('Choice was not saved: '+error);}}
+  function choose(value){try{var next=Mission.step(state,{choice:value},.1);save(next);state=next;keys={};
+    if(value==='confirm'&&next.lowQuarter.phase==='closed'&&root.ChorusCampaignEntry)root.ChorusCampaignEntry.enter();
+  }catch(e){error=e.message;message('Could not finish this choice: '+error);}}
   function dialog(){var m=state.lowQuarterMission,d=m.dialog,key=d?JSON.stringify(d):null;if(key===ui.dialogKey)return;ui.dialogKey=key;ui.choice.replaceChildren();ui.choice.hidden=!d;if(!d)return;
     if(d.kind==='archive'){
       var heading=root.document.createElement('h3');heading.textContent=d.sector?'Records left here':'Your copies of local records';ui.choice.appendChild(heading);

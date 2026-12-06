@@ -18,8 +18,9 @@
     {src:"campaign_low_quarter_mission.js",global:"TechOpsLowQuarterMission",revision:"20261125-stigmergy-r1",optional:true},
     {src:"campaign_low_quarter_motion.js",global:"TechOpsLowQuarterMotion",revision:"20261123-art-motion-r1",optional:true},
     {src:"campaign_low_quarter_art.js",global:"TechOpsLowQuarterArt",revision:"20261123-art-motion-r1",optional:true},
-    {src:"campaign_low_quarter_play.js",global:"TechOpsLowQuarterPlay",revision:"20261125-stigmergy-r1",optional:true},
-    {src:"campaign_low_quarter_runtime.js",global:"TechOpsLowQuarterRuntime",revision:"20261122-hold-r1"},
+    {src:"chorus_campaign_entry.js",global:"ChorusCampaignEntry",revision:"20261206-survival-r1",optional:true},
+    {src:"campaign_low_quarter_play.js",global:"TechOpsLowQuarterPlay",revision:"20261206-survival-r1",optional:true},
+    {src:"campaign_low_quarter_runtime.js",global:"TechOpsLowQuarterRuntime",revision:"20261206-survival-r1"},
     {src:"chapters_vii_x.js",global:"TechOpsLateGameCampaign",revision:"20261122-hold-r1"},
     {src:"felicia_first_office.js",global:"TechOpsFeliciaFirstOfficeDialogue"},
     {src:"campaign_completion_runtime.js",global:"TechOpsCampaignCompletionRuntime",revision:"20261122-hold-r1"}

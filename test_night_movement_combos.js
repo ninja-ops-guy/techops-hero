@@ -14,6 +14,42 @@ function fixture(dt=.016){
 function test(name,fn){fn();passed++;console.log('PASS '+name);}
 function tap(f,dir){f.r.keys[dir]=true;f.frame();f.r.keys[dir]=false;f.frame();}
 function events(f,type){return f.n._nightCombat.events.filter(e=>e.type===type);}
+test('running into the loading rail stops; a directional Jump vaults to the far side',()=>{
+ for(const dir of [-1,1]){
+  const f=fixture(1/60);
+  const rail={x:381,y:310,w:18,h:20,parkourRail:true};
+  Object.assign(f.n,{x:dir>0?350:410,y:296,enemies:[],platforms:[{x:300,y:330,w:160,h:14},rail]});
+  f.r.keys[dir>0?'d':'a']=true;
+  for(let i=0;i<25;i++)f.frame();
+  assert.equal(f.n.x,dir>0?rail.x-f.n.w:rail.x+rail.w);
+  f.input.dispatch('jump');f.frame();
+  assert.equal(f.n.msg,'Vault');
+  f.until(()=>dir>0?f.n.x>=rail.x+rail.w:f.n.x+f.n.w<=rail.x,'clear the rail');
+ }
+});
+test('directional Jump catches a reachable lip on descent, even after spending the double jump',()=>{
+ for(const dir of [-1,1]){
+  const f=fixture(1/60);
+  Object.assign(f.n,{x:dir>0?273:434,y:314,vy:1,onGround:false,jumps:2,enemies:[],
+   platforms:[{x:300,y:330,w:130,h:14}]});
+  f.r.keys[dir>0?'d':'a']=true;
+  f.input.dispatch('jump');f.frame();
+  assert.equal(f.n.msg,'Mantle');
+  f.until(()=>f.n.onGround,'land on platform');
+  assert.equal(f.n.y+f.n.h,330);
+ }
+});
+test('a spent jump cannot mantle in empty air or when facing away from the lip',()=>{
+ for(const dir of [-1,1]){
+  const f=fixture(1/60);
+  Object.assign(f.n,{x:dir>0?250:273,y:314,vy:1,onGround:false,jumps:2,enemies:[],
+   platforms:[{x:300,y:330,w:130,h:14}]});
+  f.r.keys[dir>0?'d':'a']=true;
+  f.input.dispatch('jump');f.frame();
+  assert.ok(f.n.vy>0);
+  assert.equal(f.n._parkourPull,undefined);
+ }
+});
 test('double-tap both keyboard directions, with no repeat while held',()=>{
  for(const dir of ['a','d','arrowleft','arrowright']){const f=fixture();f.n.enemies=[];tap(f,dir);tap(f,dir);assert.equal(events(f,'dash').length,1);assert.equal(f.n.face,/left|^a$/.test(dir)?-1:1);f.r.keys[dir]=true;for(let i=0;i<90;i++)f.frame();assert.equal(events(f,'dash').length,1);}
 });

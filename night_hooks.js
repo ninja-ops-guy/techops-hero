@@ -270,6 +270,8 @@ function nmStagePlatforms(st, dist) {
     { x: 820, y: 340, w: 150, h: 14 }, { x: 1100, y: 270, w: 120, h: 14 }, { x: 1380, y: 338, w: 140, h: 14 },
   ];
   if (st >= 2) base.push({ x: 420, y: 192, w: 90, h: 14 }, { x: 940, y: 200, w: 90, h: 14 });
+  // An optional rail on the first loading platform leaves the street route open.
+  if (st === 1 && dist === "downtown") base.push({ x: 381, y: 310, w: 18, h: 20, parkourRail: true });
   if (D.danger >= 1.3) base.push({ x: 680, y: 152, w: 80, h: 14 }, { x: 1500, y: 222, w: 80, h: 14 });
   return base;
 }
@@ -317,7 +319,7 @@ function enterNight() {
     combo: 0, comboT: 0, lastJab: 0, jabAnim: 0, jabStage: 0, perfectT: 0,
     platforms: nmStagePlatforms(1, "downtown"), enemies: nmSpawnEnemies(1, "downtown"),
     clear: false, cam: 0,
-    msg: `DOWNTOWN — STREET 1/2 · clear every enemy · ← the Charger waits`, msgT: performance.now() + 3600,
+    msg: `DOWNTOWN · Move toward a rail or ledge and tap Jump to vault or mantle`, msgT: performance.now() + 4400,
   };
   s.nightMode = NM;
   if (window.TechOpsModeShell) window.TechOpsModeShell.enterNight(s);
@@ -494,7 +496,10 @@ function stepNM(dt) {
   if (!L && !R && NM.onGround) NM.vx *= Math.pow(.76, f);
   // jump / double jump (flip)
   if (J && !NM.jHeld) {
-    if (NM.onGround) { NM.vy = -10.4; NM.onGround = false; NM.jumps = 1; sfx("jump"); }
+    const traversed = streetCombat && streetCombat.active(NM) && !keys.k &&
+      nmParkourJump(NM, Number(!!R) - Number(!!L), now);
+    if (traversed) { sfx("jump"); }
+    else if (NM.onGround) { NM.vy = -10.4; NM.onGround = false; NM.jumps = 1; sfx("jump"); }
     else if (NM.jumps < 2) { NM.vy = -8.8; NM.jumps = 2; NM.flip = 16; sfx("jump"); }
   }
   NM.jHeld = !!J;
@@ -511,6 +516,7 @@ function stepNM(dt) {
   NM.vy = Math.min(NM.vy + NM_GRAV * f, 13.5);
   // integrate
   const prevBottom = NM.y + NM.h;
+  const prevX = NM.x;
   NM.x = clamp(NM.x + NM.vx * f, 0, NM_W - NM.w);
   NM.y += NM.vy * f;
   if(grounded)ground.resolve(NM);
@@ -522,7 +528,13 @@ function stepNM(dt) {
     if (NM.vy >= 0 && prevBottom <= p.y && NM.y + NM.h >= p.y && NM.x + NM.w > p.x && NM.x < p.x + p.w) {
       NM.y = p.y - NM.h; NM.vy = 0; NM.onGround = true; NM.jumps = 0;
     }
+    if (p.parkourRail && NM.y < p.y + p.h && NM.y + NM.h > p.y &&
+        NM.x < p.x + p.w && NM.x + NM.w > p.x) {
+      if (prevX + NM.w <= p.x) { NM.x = p.x - NM.w; NM.vx = 0; }
+      if (prevX >= p.x + p.w) { NM.x = p.x + p.w; NM.vx = 0; }
+    }
   }
+  if (NM.onGround) delete NM._parkourPull;
   // grounded? blocking is a grounded stance (beat-'em-up rules)
   if (NM.onGround && keys.k) NM.block = true;
   if (NM.flip > 0) NM.flip -= f;
@@ -597,6 +609,32 @@ function stepNM(dt) {
   NM.cam = cameraResult ? cameraResult.x : clamp(NM.x - cv.width / 2.4, 0, NM_W - cv.width);
   if (NM.clear && NM.district !== "home" && !NM._sector04 && !NM._nightwalker && NM.x > NM_W - 110) nmNextStage();
   // Home is an explicit interaction, not an invisible end-of-map trigger.
+}
+
+// A fresh directional jump can vault a rail underfoot or pull up over a lip
+// within arm's reach. Gravity and landing still belong to the normal street step.
+function nmParkourJump(n, dir, now) {
+  const combat = n._nightCombat;
+  if (!dir || n._parkourPull || n._v736 || n._sector04 || n.dashT > 0 ||
+      combat && (combat.attack || combat.grab || combat.follow?.engaged)) return false;
+  const handX = dir > 0 ? n.x + n.w : n.x;
+  const feet = n.y + n.h;
+  const lip = n.platforms.find(p => {
+    const gap = dir * ((dir > 0 ? p.x : p.x + p.w) - handX);
+    const rise = feet - p.y;
+    if (gap < -3 || gap > 10 || rise < 5 || rise > Math.min(28, n.h - 4)) return false;
+    return n.onGround ? p.parkourRail : n.vy >= 0;
+  });
+  if (!lip) return false;
+  const vault = n.onGround;
+  n.vy = -Math.sqrt(2 * NM_GRAV * (feet - lip.y + 9));
+  n.vx = dir * 4.8;
+  n.onGround = false;
+  n.jumps = vault ? 1 : 2;
+  n._parkourPull = true;
+  n.msg = vault ? "Vault" : "Mantle";
+  n.msgT = now + 650;
+  return true;
 }
 
 // ---------- night rendering ----------
@@ -772,6 +810,13 @@ function drawNM() {
   if(!sceneArt||!sceneArt.drawPlatforms(ctx,NM,NM_FLOOR)){
   ctx.fillStyle = "#3a4663";
   for (const p of NM.platforms) { ctx.fillRect(p.x - NM.cam, p.y, p.w, p.h); ctx.fillStyle = "#55628a"; ctx.fillRect(p.x - NM.cam, p.y, p.w, 3); ctx.fillStyle = "#3a4663"; }
+  }
+  for (const p of NM.platforms) if (p.parkourRail) {
+    const x = Math.round(p.x - NM.cam);
+    ctx.fillStyle = "#30291c"; ctx.fillRect(x, p.y, p.w, p.h);
+    ctx.fillStyle = "#e4af4f"; ctx.fillRect(x, p.y, p.w, 3);
+    ctx.fillRect(x + 2, p.y + 3, 2, p.h - 3);
+    ctx.fillRect(x + p.w - 4, p.y + 3, 2, p.h - 3);
   }
   // the Charger waits on Earth streets; Good Boys owns its campaign world.
   if (!NM._v736 && !NM._sector04 && !NM._nightwalker) {

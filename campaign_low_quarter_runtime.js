@@ -21,7 +21,10 @@
       body+='<br><br>Holding the district requires coordinated military defense. Robots require a verified command arrangement. Iona’s AeroTech campaign and the wider Chorus threat continue. Deep space requires its own mission, vessel and crew preparation.';
       var options=[{t:'Close',f:root.closeDlg}];
       var campaign=load();
-      if(root.TechOpsLowQuarterPlay&&campaign.story&&campaign.story.facts&&campaign.story.facts.campaign_complete&&(!campaign.lowQuarter||campaign.lowQuarter.phase==='legacy_unassessed'||campaign.lowQuarter.scenario==='lq_hold_01')){
+      if(root.ChorusCampaignEntry && root.ChorusCampaignEntry.read()){
+        body+='<br><br>The siege is recorded. Continue in first person inside the Chorus simulacrum.';
+        options.unshift({t:'Continue Chorus survival',f:root.ChorusCampaignEntry.enter});
+      }else if(root.TechOpsLowQuarterPlay&&campaign.story&&campaign.story.facts&&campaign.story.facts.campaign_complete&&(!campaign.lowQuarter||campaign.lowQuarter.phase==='legacy_unassessed'||campaign.lowQuarter.scenario==='lq_hold_01')){
         body+='<br><br><b>Hold the Way Home</b><br>Playable surveyed response area: 48 residents. Wider Low Quarter unassessed.';
         options.unshift({t:campaign.lowQuarterMission?'Resume Hold the Way Home':'Enter Hold the Way Home',f:root.TechOpsLowQuarterPlay.open});
       }
@@ -35,7 +38,8 @@
     root.dlg('LOW QUARTER // CLOSEOUT','This closes the rescue operation for this run.<br><br>Outcome: '+escape(r.outcome.replace(/_/g,' '))+'<br>Unresolved people: '+escape(r.unresolved.join(', ')||'None')+'<br>Missing defense requirements: '+escape(r.missing.join(', ')||'None'),[
       {t:'Keep working',f:open},
       {t:'Confirm permanent closeout',f:function(){try{
-        var latest=load();root.TechOpsLowQuarter.transact(latest,function(s){return root.TechOpsLowQuarter.closeout(s,count,true);},function(s){return root.TechOpsCampaign.save(s,root.localStorage);});open();
+        var latest=load();root.TechOpsLowQuarter.transact(latest,function(s){return root.TechOpsLowQuarter.closeout(s,count,true);},function(s){return root.TechOpsCampaign.save(s,root.localStorage);});
+        if(!root.ChorusCampaignEntry||!root.ChorusCampaignEntry.enter())open();
       }catch(e){root.dlg('RESCUE NOT SAVED',escape(e.message),[{t:'Return to rescue board',f:open}]);}}}
     ]);return true;
   }
