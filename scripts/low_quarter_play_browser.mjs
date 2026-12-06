@@ -104,9 +104,32 @@ const outcomes=await Promise.allSettled([['shutdown',false],['control',false],['
   await page.waitForURL('**/chorus-survival.html');
   await page.waitForFunction(()=>!!window.ChorusCampaignEntry && !!window.ChorusCampaignEntry.read());
   const result=await page.evaluate(()=>{const s=TechOpsCampaign.load(localStorage);return {outcome:s.lowQuarter.result.outcome,safe:s.lowQuarter.result.safe.length,ending:s.story.ending,phase:s.lowQuarter.phase,picket:s.lowQuarterMission.picket,arrivals:TechOpsChorusSiege.status(s).resolvedWaves.length};});
-  assert.deepEqual(result,{outcome:'district_saved',safe:48,ending,phase:'closed',picket:'safe',arrivals:4});assert.deepEqual(errors,[]);
-  await page.screenshot({path:output+'/'+name+'-aftermath.png'});reports.push({name,result,errors,qualification:'Completed-epilogue fixture only; full mission uses keyboard and dialogue controls with virtual time. Touch layout is emulation, not physical iPhone.'});
-  fs.writeFileSync(output+'/playthroughs.json',JSON.stringify(reports,null,2)+'\n');console.log(name+': playable mission, four sectors, all 48 shelter handoffs, four physical arrivals, pause/reload and closeout PASS');
+  assert.deepEqual(result,{outcome:'district_saved',safe:48,ending,phase:'closed',picket:'safe',arrivals:4});
+  const readEnding = () => page.evaluate(() => ({
+    entry: ChorusCampaignEntry.read(),
+    rescue: TechOpsCampaign.load(localStorage).lowQuarter.result
+  }));
+  const closedSiege = await readEnding();
+  async function checkSurvivalPhase(phase) {
+    await page.locator('#hud').waitFor({state:'visible'});
+    assert.equal(await page.locator('#mode').innerText(), 'Post-siege');
+    await page.getByText('The Cylinder • ' + phase, {exact:true}).waitFor({state:'visible'});
+    assert.equal(await page.locator('#overlay').isHidden(), true);
+  }
+  await checkSurvivalPhase('Safehouse');
+  await page.screenshot({path:output+'/'+name+'-aftermath.png'});
+  if (touch) await page.getByRole('button',{name:'Use',exact:true}).tap();
+  else await page.keyboard.press('KeyE');
+  await page.clock.runFor(100);
+  await checkSurvivalPhase('Round 1');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await checkSurvivalPhase('Round 1');
+  assert.deepEqual(await readEnding(), closedSiege, 'FPS reload preserves the campaign identity and rescue result');
+  assert.deepEqual(errors,[]);
+  await page.screenshot({path:output+'/'+name+'-round-one-reload.png'});
+  reports.push({name,result,errors,survival:{mode:'Post-siege',enteredRound:1,resumedRound:1},
+    qualification:'Starts at a completed-epilogue fixture. Real siege and FPS controls with virtual time. Mobile profiles use emulation.'});
+  fs.writeFileSync(output+'/playthroughs.json',JSON.stringify(reports,null,2)+'\n');console.log(name+': all 48 shelter handoffs, four arrivals, closeout and post-siege round-one reload PASS');
   }catch(error){let saved;try{saved=await page.evaluate(()=>window.TechOpsLowQuarterPlay?.snapshot());}catch{}fs.writeFileSync(output+'/'+name+'-failure.json',JSON.stringify({error:String(error),snapshot:saved,startup,errors},null,2)+'\n');await page.screenshot({path:output+'/'+name+'-failure.png'}).catch(()=>{});throw error;}finally{await context.close();}
  }finally{await browser.close();}
 }));
