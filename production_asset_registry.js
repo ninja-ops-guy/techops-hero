@@ -48,7 +48,15 @@
   var WEBP_ASSETS=["assets/iona-nightwalker/iona-bicycle-v1.webp","assets/iona-nightwalker/iona-band-v1.webp","assets/visual-combat/industrial.webp","assets/visual-combat/longwharf.webp","assets/visual-combat/gooddogs-home.webp","assets/visual-combat/waldo.webp","assets/visual-combat/home.webp"];
   var fairHavenSprites=["assets/chorus-g/g-fair-haven.png","assets/chorus-g/g-dialogue.png","assets/chorus-g/g-karambit-poses.png"];
   PNG_ASSETS.push.apply(PNG_ASSETS,fairHavenSprites);
-  WEBP_ASSETS.push("assets/chorus-g/g-storefront.webp");
+  WEBP_ASSETS.push(
+    "assets/chorus-g/g-storefront.webp",
+    "assets/chorus-g/g-street-v2.webp",
+    "assets/chorus-g/g-workshop-v2.webp",
+    "assets/chorus-g/g-yard-v2.webp",
+    "assets/chorus-g/g-street-portrait-v2.webp",
+    "assets/chorus-g/g-workshop-portrait-v2.webp",
+    "assets/chorus-g/g-yard-portrait-v2.webp"
+  );
   var DOG_FRAMES=["kat_bark","kat_cheer","kat_crouch","kat_dizzy","kat_down","kat_down_heavy","kat_hack","kat_hack2","kat_hack_low","kat_idle0","kat_idle1","kat_idle2","kat_idle3","kat_idle4","kat_idle5","kat_idle6","kat_leap","kat_leap2","kat_leap_low","kat_look","kat_pounce","kat_pounce2","kat_pounce_low","kat_roll","kat_shield","kat_sleep","kat_stand","kat_strike","kat_wall_hit","man_bark","man_crouch","man_down","man_down_wall","man_hack","man_idle0","man_idle1","man_idle2","man_idle3","man_idle4","man_idle5","man_idle6","man_leap","man_look","man_pounce","man_roll","man_shield","man_strike","man_wall_down","man_wall_hit"];
   DOG_FRAMES.forEach(function(n){PNG_ASSETS.push("assets/v736/katrin_manchez/"+n+".png");});
   var JSON_ASSETS=["assets/good-dogs-3d/asset-manifest.json","assets/good-dogs-3d/package.json","assets/visual-combat/mike-moves.json","assets/visual-combat/scene-sources.json","assets/visual-combat/waldo-props.json","assets/handoff/atlas.json","assets/campaign/production_source_manifest.json","assets/v736/katrin_manchez_manifest.json","assets/cutscenes/good_dogs/campaign_clip_manifest_v2_2_pixel.json"];

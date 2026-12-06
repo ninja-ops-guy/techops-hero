@@ -8,6 +8,15 @@
   const fieldLampPrice=60;
   const gAtlas='assets/chorus-g/g-fair-haven.png';
   const gPortrait='assets/chorus-g/g-dialogue.png';
+  const fairHavenRooms={
+    street:{asset:'street',worldX:650,focusX:.51,floor:.75,figureHeight:.24,landmark:'lit service bay',accent:'#e7b877'},
+    shop:{asset:'workshop',worldX:A.G_COUNTER_X+66,focusX:.55,floor:.75,figureHeight:.265,landmark:'counter',accent:'#e4b57a'},
+    yard:{asset:'yard',worldX:950,focusX:.63,floor:.77,figureHeight:.305,landmark:'blue gate',accent:'#9dbbc6'}
+  };
+  function fairHavenSource(room,portrait){
+    return 'assets/chorus-g/g-'+room.asset+(portrait?'-portrait':'')+'-v2.webp';
+  }
+  function portraitCanvas(){return root.cv?root.cv.width/root.cv.height<.82:root.innerWidth/root.innerHeight<.82;}
   const game=()=>typeof S!=='undefined'?S:root.S;
   const world=()=>game()&&game().nightMode;
   const active=n=>!!(n&&n===world()&&n._livingWorld&&n._livingWorld.active);
@@ -21,8 +30,8 @@
     counterSession=null;
     if(!root.dlg)return false;
     if(title==='G'||title==='G’s Weapon Supply'){
-      const portraitOffset=title==='G'?-48:0;
-      body='<div style="display:flex;align-items:flex-start;gap:12px"><span aria-hidden="true" style="flex:none;width:48px;height:57px;image-rendering:pixelated;background:url('+gPortrait+') '+portraitOffset+'px 0 / 96px 57px no-repeat"></span><div>'+body+'</div></div>';
+      const expression=title==='G'?'right':'left';
+      body='<div class="g-fair-haven-dialogue"><span aria-hidden="true" class="g-portrait" style="background-image:url('+gPortrait+');background-position:'+expression+' center"></span><div>'+body+'</div></div>';
     }
     root.dlg(title,body,options);
     const el=root.document&&root.document.getElementById('dialogue');
@@ -62,7 +71,7 @@
     options.push({t:'Back to Night Walker',f:close});
     return dialog('LIVING WORLD / EXPEDITIONS','<b>'+s.done.length+' / '+D.episodes.length+' chapters completed</b><br>Explore → fight → preserve a route → rescue → return.<br><br>'+(s.scope==='standalone'?'A chronological companion campaign with its own character knowledge and consequences. It includes later-comic spoilers as you advance. Main Day-story milestones remain separate.':'Expeditions open alongside your main campaign. Day evidence and authored milestones determine access. Expedition reports remain in this playthrough.')+(reason?'<br><br><b>Next:</b> '+html(reason):''),options);
   }
-  function brief(id){const e=A.episode(id),s=state(),resume=resumable(s,id);return dialog(e.title.toUpperCase(),'<b>'+html(e.chapter)+'</b><br><br>'+html(e.bridge||'')+(e.bridge?'<br><br>':'')+html(e.premise)+'<br><br>Move with arrows / stick. Jump with Space. Use E or INTERACT beside a marked point. Open C for routes, supplies, and the field journal.'+(e.vehicle?'<br><br>You control the '+(e.vehicle==='cradle'?'supported transport':e.vehicle==='service_car'?'service car':'service carrier')+' from '+html(e.actor)+'’s viewpoint. Use wide routes; this is a grounded transport segment.':''),[{t:resume?'Resume this chapter':'Enter this chapter',f:()=>enter(id)},{t:'Back to expeditions',f:openBoard}]);}
+  function brief(id){if(id===A.G_EPISODE&&root.Image)image(fairHavenSource(fairHavenRooms.street,portraitCanvas()));const e=A.episode(id),s=state(),resume=resumable(s,id);return dialog(e.title.toUpperCase(),'<b>'+html(e.chapter)+'</b><br><br>'+html(e.bridge||'')+(e.bridge?'<br><br>':'')+html(e.premise)+'<br><br>Move with arrows / stick. Jump with Space. Use E or INTERACT beside a marked point. Open C for routes, supplies, and the field journal.'+(e.vehicle?'<br><br>You control the '+(e.vehicle==='cradle'?'supported transport':e.vehicle==='service_car'?'service car':'service carrier')+' from '+html(e.actor)+'’s viewpoint. Use wide routes; this is a grounded transport segment.':''),[{t:resume?'Resume this chapter':'Enter this chapter',f:()=>enter(id)},{t:'Back to expeditions',f:openBoard}]);}
   function enter(id,safehouse=false){
     const n=world();if(!n||n._v736||n._sector04||n._nightwalker)return false;
     ensure();if(!origin)origin=snapshotNight(n);
@@ -89,7 +98,13 @@
     return make([[420,350,180],[810,320,210],[1080,350,190]]);
   }
   function loadRoom(){
-    const n=world(),a=state().active,e=A.episode(a.id);n._livingWorld={active:true};n.district='industrial';n.street=1;n.drive=null;n.x=a.x;n.y=a.y;n.vx=0;n.vy=0;n.w=e.vehicle==='cradle'?76:e.vehicle?68:22;n.h=34;n.cam=0;n.face=1;n.clear=false;n.platforms=platforms(e,a);n.enemies=[];delete n._nightCombat;n.hitStop=0;n.jHeld=false;n.onGround=true;n.dashCD=0;n.dashT=0;lastHP=n.hp;spawn(n);resetInput();announce();
+    const n=world(),a=state().active,e=A.episode(a.id);
+    if(a.id===A.G_EPISODE&&root.Image){
+      const portrait=portraitCanvas();
+      image(fairHavenSource(fairHavenRooms[a.room],portrait));
+      image(fairHavenSource(fairHavenRooms[a.room==='shop'?'yard':'shop'],portrait));
+    }
+    n._livingWorld={active:true};n.district='industrial';n.street=1;n.drive=null;n.x=a.x;n.y=a.y;n.vx=0;n.vy=0;n.w=e.vehicle==='cradle'?76:e.vehicle?68:22;n.h=34;n.cam=0;n.face=1;n.clear=false;n.platforms=platforms(e,a);n.enemies=[];delete n._nightCombat;n.hitStop=0;n.jHeld=false;n.onGround=true;n.dashCD=0;n.dashT=0;lastHP=n.hp;spawn(n);resetInput();announce();
   }
   function resetInput(){if(root.TechOpsNightInput)root.TechOpsNightInput.reset();try{for(const k of Object.keys(keys))keys[k]=false;}catch(_){} }
   function spawn(n){
@@ -247,7 +262,21 @@
   function input(action){if(!active(world()))return false;if(action==='punch'&&nearest()){interact();return true;}return !!A.episode(state().active.id).vehicle;}
   function ensureUI(){
     if(ui)return;
-    const style=root.document.createElement('style');style.textContent='.living-world-active #see-world-linked-button{display:none!important}#living-world-controls[hidden]{display:none!important}#living-world-interact{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;pointer-events:auto;min-height:44px;max-width:310px;padding:10px 15px;border:1px solid #7edbcc;border-radius:6px;background:#071b23f2;color:#e5f7f2;font:12px/1.4 monospace}#living-world-objective{position:absolute;left:12px;right:12px;max-width:520px;box-sizing:border-box;padding:9px 12px;border-left:2px solid #75cbbb;background:#071119ed;color:#e0eeeb;font:12px/1.45 monospace}#living-world-progress{height:3px;background:#75cbbb;margin-top:6px;max-width:100%}@media(max-width:559px){#living-world-interact{left:12px;transform:none;bottom:202px;width:185px;max-width:48vw}}@media(max-height:500px){#living-world-interact{bottom:70px;max-width:280px}#living-world-objective{max-width:390px;font-size:11px;padding:6px 10px}}';root.document.head.append(style);
+    const style=root.document.createElement('style');style.textContent='.living-world-active #see-world-linked-button{display:none!important}#living-world-controls[hidden]{display:none!important}#living-world-interact{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;pointer-events:auto;min-height:44px;max-width:310px;padding:10px 15px;border:1px solid #7edbcc;border-radius:6px;background:#071b23f2;color:#e5f7f2;font:12px/1.4 monospace}#living-world-objective{position:absolute;left:12px;right:12px;max-width:520px;box-sizing:border-box;padding:9px 12px;border-left:2px solid #75cbbb;background:#071119ed;color:#e0eeeb;font:12px/1.45 monospace}#living-world-progress{height:3px;background:#75cbbb;margin-top:6px;max-width:100%}@media(max-width:559px){#living-world-interact{left:12px;transform:none;bottom:202px;width:185px;max-width:48vw}}@media(max-height:500px){#living-world-interact{bottom:70px;max-width:280px}#living-world-objective{max-width:390px;font-size:11px;padding:6px 10px}}';style.textContent+=`
+      .g-fair-haven-dialogue{display:flex;align-items:flex-start;gap:14px}
+      .g-fair-haven-dialogue .g-portrait{flex:0 0 84px;aspect-ratio:96/114;background-color:#252522;background-size:200% 100%;background-repeat:no-repeat;image-rendering:pixelated;box-shadow:inset 0 0 0 1px #cba57260;border-radius:2px}
+      @media(max-height:500px){.g-fair-haven-dialogue .g-portrait{flex-basis:52px}}
+      .fair-haven #living-world-objective{width:max-content;max-width:calc(100vw - 24px);border-color:#e7b877;background:#121923ec}
+      .fair-haven #living-world-interact{border-color:#c59e62;background:#16202af5;color:#fff0d7}
+      .fair-haven #living-world-interact:disabled{visibility:hidden}
+      @media(min-width:560px){.fair-haven #living-world-interact{bottom:max(12px,env(safe-area-inset-bottom))}}
+      @media(orientation:landscape) and (max-height:500px){
+        .fair-haven #living-world-interact{left:calc(50% - 65px);transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));max-width:min(28vw,calc(100vw - 558px - env(safe-area-inset-left) - env(safe-area-inset-right)));padding:4px 8px;font-size:11px}
+      }
+      @media(orientation:landscape) and (max-height:500px) and (max-width:729px){
+        .fair-haven #living-world-interact{left:max(8px,env(safe-area-inset-left));transform:none;bottom:calc(60px + env(safe-area-inset-bottom));width:auto;max-width:42vw}
+      }
+    `;root.document.head.append(style);
     ui=root.document.createElement('div');ui.id='living-world-controls';ui.style.cssText='position:fixed;inset:0;z-index:35;pointer-events:none';
     const button=root.document.createElement('button');button.id='living-world-interact';button.textContent='INTERACT';button.onclick=interact;ui.append(button);
     const card=root.document.createElement('div');card.id='living-world-objective';card.innerHTML='<b></b><div class="living-world-location"></div><div id="living-world-progress"></div>';ui.append(card);
@@ -267,25 +296,6 @@
     // loading marker, never a different cast member substituted as the actor.
     ctx.fillStyle='#98e3d6';ctx.fillRect(cx-5,feet-20,10,20);ctx.font='11px monospace';ctx.textAlign='center';ctx.fillText(a.actor.toUpperCase(),cx,feet-30);
   }
-  function serviceYard(ctx,cam){
-    const gate=950-cam,awning=gate-325;
-    ctx.save();
-    ctx.fillStyle='#172a31';ctx.fillRect(awning,285,252,145);
-    ctx.fillStyle='#53646a';ctx.fillRect(awning,280,252,7);
-    ctx.fillStyle='#35454b';ctx.fillRect(awning+5,287,5,143);ctx.fillRect(awning+240,287,5,143);
-    ctx.fillStyle='#e8c887';ctx.fillRect(awning+88,289,44,4);
-    for(const x of [awning+62,awning+145]){
-      ctx.strokeStyle='#98a2a4';ctx.lineWidth=3;
-      ctx.beginPath();ctx.moveTo(x,386);ctx.lineTo(x+26,428);ctx.moveTo(x+27,404);ctx.lineTo(x+3,428);ctx.stroke();
-      ctx.fillStyle='#ab8057';ctx.fillRect(x-3,380,25,13);ctx.fillRect(x,401,28,5);
-    }
-    ctx.fillStyle='#102430';ctx.fillRect(gate-37,310,75,120);
-    for(let x=gate-35;x<gate+37;x+=9){ctx.fillStyle='#416778';ctx.fillRect(x,312,7,116);}
-    ctx.fillStyle='#8eafbc';ctx.fillRect(gate-38,310,3,120);ctx.fillRect(gate+37,310,3,120);
-    ctx.fillStyle='#c8b891';ctx.fillRect(gate+19,380,13,4);
-    ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillStyle='#e3cfaa';ctx.fillText('ALLEY',gate,337);
-    ctx.restore();
-  }
   function backdrop(ctx,n,W,H,t){
     const a=state().active,e=A.episode(a.id),r=e.rooms.find(r=>r.id===a.room),quiet=['home','studio','shelter'].includes(r.theme),quarter=r.theme.startsWith('quarter'),accent=quiet?'#dfb577':quarter?'#a4c39b':r.theme==='prison'?'#b88695':'#64c7cd';
     ctx.fillStyle=quiet?'#142124':'#071019';ctx.fillRect(0,0,W,H);ctx.imageSmoothingEnabled=false;
@@ -296,10 +306,6 @@
     for(let x=-n.cam%100;x<W;x+=100){ctx.fillStyle='#0b131c';ctx.fillRect(x,FLOOR+30,60,3);}
     if(['factory','service','darkfactory','annex','hangar','dock','prison'].includes(r.theme)){for(let i=0;i<8;i++){const x=i*235-n.cam;ctx.fillStyle='#263d46';ctx.fillRect(x,115,10,315);ctx.fillStyle='#62727a';ctx.fillRect(x+2,115,2,315);ctx.fillStyle='#c89e5e';ctx.fillRect(x,132,150,5);}ctx.strokeStyle='#688d92';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-n.cam,220);ctx.lineTo(1800-n.cam,220);ctx.stroke();}
     if(r.theme==='pier'){ctx.fillStyle='#0c303d';ctx.fillRect(0,300,W,115);for(let i=0;i<12;i++){ctx.fillStyle='#285b67';ctx.fillRect((i*110+t*.005)%W,330+(i%3)*20,50,2);}const x=900-n.cam;ctx.fillStyle='#bd8d4d';ctx.fillRect(x,150,20,280);ctx.fillRect(x-120,150,250,13);ctx.strokeStyle='#aeaa8a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+120,160);ctx.lineTo(x+120,350);ctx.stroke();}
-    if(e.id===A.G_EPISODE&&r.id==='street'){
-      const facade=image('assets/chorus-g/g-storefront.webp');
-      if(facade)ctx.drawImage(facade,Math.round(650-272-n.cam),FLOOR-306,544,306);
-    }
     if(r.theme==='roof'){
       ctx.fillStyle='#0a172a';ctx.fillRect(0,145,W,285);
       for(let i=0;i<30;i++){ctx.fillStyle=i%3?'#63778c':'#adcbd1';ctx.fillRect((i*97+31)%W,155+(i*29)%100,2,2);}
@@ -322,8 +328,7 @@
       for(const x of [640-n.cam,1140-n.cam]){ctx.fillStyle='#8c7959';ctx.fillRect(x,352,180,12);ctx.fillStyle='#344c51';ctx.fillRect(x+12,364,8,66);ctx.fillRect(x+158,364,8,66);ctx.fillStyle='#151f29';ctx.fillRect(x+60,312,65,40);ctx.fillStyle='#80b9a5';ctx.fillRect(x+67,319,51,24);ctx.fillStyle='#b2bec1';ctx.fillRect(x+16,344,30,6);}
     }
     if(quarter){for(let i=0;i<5;i++){const x=i*390-n.cam;ctx.fillStyle=r.theme==='quarter_ruin'?'#363a33':'#70513d';ctx.fillRect(x,250,280,180);ctx.fillStyle='#122525';ctx.fillRect(x+115,320,55,110);ctx.fillStyle=accent;ctx.fillRect(x+105,300,75,8);if(r.theme==='quarter_ruin'){ctx.fillStyle='#77716a';ctx.fillRect(x+30,405,65,25);ctx.fillRect(x+170,393,80,37);}}}
-    if(e.id===A.G_EPISODE&&r.id==='yard')serviceYard(ctx,n.cam);
-    else if(quiet){const x=550-n.cam;ctx.fillStyle='#746d54';ctx.fillRect(x,355,230,60);ctx.fillStyle='#a8a285';ctx.fillRect(x+12,350,205,20);ctx.fillStyle='#ad8863';ctx.fillRect(x+320,385,95,9);ctx.fillRect(x+330,394,5,36);ctx.fillRect(x+400,394,5,36);if(e.id==='home'&&state().flags.two_cups){ctx.fillStyle='#bbddd2';ctx.fillRect(x+341,369,11,16);ctx.fillRect(x+368,369,11,16);}}
+    if(quiet){const x=550-n.cam;ctx.fillStyle='#746d54';ctx.fillRect(x,355,230,60);ctx.fillStyle='#a8a285';ctx.fillRect(x+12,350,205,20);ctx.fillStyle='#ad8863';ctx.fillRect(x+320,385,95,9);ctx.fillRect(x+330,394,5,36);ctx.fillRect(x+400,394,5,36);if(e.id==='home'&&state().flags.two_cups){ctx.fillStyle='#bbddd2';ctx.fillRect(x+341,369,11,16);ctx.fillRect(x+368,369,11,16);}}
     if(e.id==='home'&&r.id==='porch'&&state().flags.separate_record){ctx.fillStyle='#dab87e';ctx.fillRect(490-n.cam,245,80,40);ctx.fillStyle='#1c2a27';ctx.font='bold 20px monospace';ctx.fillText('K',520-n.cam,273);}
     if(e.id==='home'&&r.id==='garage'&&state().flags.soundcheck){for(let i=0;i<4;i++){ctx.fillStyle=Math.floor(t/500)%4===i?'#e4c886':'#466466';ctx.fillRect(920+i*22-n.cam,280,14,14);}}
     if(e.id==='service_ring'&&r.id==='bay'&&state().flags.ordinary_delivery){ctx.fillStyle='#b9d9b2';ctx.font='13px monospace';ctx.fillText('RECEIVER: IN USE',650-n.cam,290);}
@@ -334,62 +339,113 @@
     return accent;
   }
   function marker(ctx,x,y,label,color,kind){ctx.save();ctx.fillStyle='#07151bef';ctx.fillRect(x-22,y-38,44,38);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.strokeRect(x-22,y-38,44,38);ctx.fillStyle=color;ctx.font='bold 17px monospace';ctx.textAlign='center';ctx.fillText(kind==='side'?'◇':'!',x,y-13);ctx.font='11px monospace';ctx.fillText(label,x,y-52);ctx.restore();}
-  function drawGCounter(ctx,n,goal){
-    const visit=n._livingWorld, clock=visit.shopAnimationTime||0;
+  function contactShadow(ctx,x,radius){
+    ctx.fillStyle='#090b1870';
+    ctx.beginPath();ctx.ellipse(x,FLOOR+1,radius,radius*.19,0,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle='#08091560';
+    ctx.beginPath();ctx.ellipse(x,FLOOR,radius*.6,radius*.1,0,0,2*Math.PI);ctx.fill();
+  }
+  function drawGCounter(ctx,n,figureScale){
+    const visit=n._livingWorld,clock=visit.shopAnimationTime||0;
     const reduced=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const elapsed=visit.approachStarted===undefined?0:Math.max(0,clock-visit.approachStarted);
     const working=!!counterSession||clock<(visit.counterPoseUntil||0);
     const progress=reduced||working?1:Math.min(1,elapsed/1.2);
-    const counterX=A.G_COUNTER_X+50-n.cam;
+    const counterX=fairHavenRooms.shop.worldX-n.cam;
     const clerkX=counterX-70*(1-progress);
-    ctx.save();
-    ctx.textAlign='center';
-    ctx.fillStyle='#342d24';ctx.fillRect(counterX-76,269,176,34);
-    ctx.fillStyle='#c3a777';ctx.fillRect(counterX-76,269,176,2);ctx.fillRect(counterX-76,301,176,2);
-    ctx.font='bold 14px monospace';ctx.fillStyle='#ffdf9d';ctx.fillText('G’S WEAPON SUPPLY',counterX+12,291);
     const sheet=image(gAtlas);
-    if(sheet){
-      // Each unmirrored source cell has the same boot anchor at (42,110).
-      const scale=.75;
-      function cell(index,x){
-        ctx.drawImage(sheet,index*160,0,160,112,Math.round(x-42*scale),Math.round(FLOOR-110*scale),160*scale,112*scale);
-      }
-      if(working)cell(5,counterX);
-      else{
-        cell(6,counterX);
-        const frame=progress>0&&progress<1?[1,2,3,2][Math.floor(elapsed/.14)%4]:0;
-        cell(frame,clerkX);
-      }
+    if(!sheet)return;
+    const scale=.75*figureScale;
+    // The separate till and staffed pose share this foot pivot, including during the approach.
+    function cell(index,x){
+      ctx.drawImage(sheet,index*160,0,160,112,Math.round(x-42*scale),Math.round(FLOOR-110*scale),160*scale,112*scale);
     }
-    if(goal){
-      ctx.fillStyle='#ffdf9d';ctx.beginPath();ctx.moveTo(clerkX-4,332);ctx.lineTo(clerkX+4,332);
-      ctx.lineTo(clerkX,338);ctx.fill();
+    contactShadow(ctx,counterX+64*scale,44*scale);
+    contactShadow(ctx,clerkX,17*figureScale);
+    if(working)cell(5,counterX);
+    else{
+      cell(6,counterX);
+      const frame=progress>0&&progress<1?[1,2,3,2][Math.floor(elapsed/.14)%4]:0;
+      cell(frame,clerkX);
     }
-    ctx.restore();
   }
-  function drawScene(ctx,n,W,H,t){
-    if(!active(n))return false;const s=state(),a=s.active,e=A.episode(a.id),g=A.current(s),accent=backdrop(ctx,n,W,H,t);
-    const atGCounter=a.id===A.G_EPISODE&&a.room==='shop';
+  function drawFairHaven(ctx,n,W,H,t,room){
+    const art=fairHavenRooms[room],portrait=W/H<.82;
+    const plate=image(fairHavenSource(art,portrait));
+    const ground=Math.round(H*(portrait?.665:.77)),floor=portrait?.665:art.floor;
+    const focus=portrait?(room==='yard'?.61:.5):art.focusX;
+    const overscan=portrait?1.04:W/H>1.9?1.08:1.24;
+    // Project the near walk line to the actors' feet. A uniform scale keeps doors,
+    // figures and work surfaces in proportion while the camera pans within the plate.
+    const artScale=plate?Math.max(W*overscan/plate.naturalWidth,ground/(floor*plate.naturalHeight),
+      (H-ground)/((1-floor)*plate.naturalHeight)):0;
+    const paintedHeight=plate?plate.naturalHeight*artScale:H;
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    ctx.fillStyle='#131b26';ctx.fillRect(0,0,W,H);
+    const width=plate?plate.naturalWidth*artScale:W;
+    // Frame the walk-up and the painted landmark in the same coordinate system.
+    // The extra lead at the shop leaves room on the right for the separate till.
+    const focalScreen=Math.max(W-width+width*focus,Math.min(width*focus,W*(portrait&&room==='shop'?.44:.49)));
+    const lead=room==='shop'?66:0;
+    const camera=Math.max(0,Math.min(Math.max(0,1800-W),n.x+n.w/2+lead-focalScreen));
+    if(plate){
+      const left=Math.max(W-width,Math.min(0,art.worldX-camera-width*focus));
+      ctx.drawImage(plate,Math.floor(left),Math.floor(ground-paintedHeight*floor),Math.ceil(width)+1,Math.ceil(paintedHeight)+1);
+    }
+    ctx.translate(n.cam-camera,ground-FLOOR);
+    const figureHeight=paintedHeight*(portrait?.205:art.figureHeight);
+    const figureScale=figureHeight/75;
+    if(room==='shop')drawGCounter(ctx,n,figureScale);
+    const x=n.x+n.w/2-n.cam;
+    // A jumping actor keeps a grounded shadow; the silhouette still follows Night physics.
+    contactShadow(ctx,x,19*figureScale*Math.max(.45,1-(FLOOR-n.y-n.h)/260));
+    ctx.save();
+    ctx.translate(x,n.y+n.h);ctx.scale(figureScale,figureScale);ctx.translate(-x,-n.y-n.h);
+    actor(ctx,n,t);
+    ctx.restore();
+    if(root.TechOpsNightCombat)root.TechOpsNightCombat.draw(ctx,n);
+    ctx.restore();
+    return art.accent;
+  }
+  function drawWorld(ctx,n,W,H,t,s,a,e,g){
+    const accent=backdrop(ctx,n,W,H,t);
     if(['horror','rescue','stealth'].includes(e.mode)&&!a.finished){
       const lamp=a.actor==='mike'&&!e.vehicle&&s.gShop?.fieldLamp;
       const light=ctx.createRadialGradient(n.x-n.cam+n.w/2,n.y+10,lamp?135:80,n.x-n.cam+n.w/2,n.y+10,lamp?445:360);
       light.addColorStop(0,'#02071100');light.addColorStop(1,'#02071199');ctx.fillStyle=light;ctx.fillRect(0,145,W,H-145);
     }
-    if(atGCounter)drawGCounter(ctx,n,g&&g.room===a.room);
-    else if(g&&g.room===a.room)marker(ctx,g.x-n.cam,g.y+17,g.label,accent,'goal');
+    if(g&&g.room===a.room)marker(ctx,g.x-n.cam,g.y+17,g.label,accent,'goal');
     for(const q of D.sidequests)if(A.sideLocation(s,q).episode===a.id&&A.sideLocation(s,q).room===a.room&&(s.side[q.id]||0)<q.steps.length)marker(ctx,sideX(q,s)-n.cam,FLOOR,q.title,'#dfbd83','side');
     if(a.escort&&a.escort.room===a.room){const x=a.escort.x-n.cam;ctx.fillStyle='#98b7ac';ctx.fillRect(x,386,20,44);ctx.fillStyle='#f0d49e';ctx.fillRect(x+3,374,14,15);ctx.fillStyle='#dbf2e7';ctx.font='11px monospace';ctx.textAlign='center';ctx.fillText(a.escort.name,x+10,365);}
     if(!a.finished&&e.danger&&['horror','rescue','stealth'].includes(e.mode)){const h=A.cycle(s),x=h.x-n.cam;ctx.fillStyle=h.on?'#dba16a':'#435657';ctx.fillRect(x-30,355,60,68);ctx.fillStyle='#172731';ctx.fillRect(x-14,369,28,30);ctx.strokeStyle=h.on||h.warning?'#ffbb72':'#8caaa7';ctx.strokeRect(x-30,355,60,68);ctx.font='11px monospace';ctx.textAlign='center';ctx.fillStyle='#ebd7bd';ctx.fillText(h.on?'WORK CYCLE / KEEP CLEAR':h.warning?'WORK CYCLE / STARTING':'WORK CYCLE / PAUSED',x,340);}
     for(const enemy of n.enemies||[]){if(!enemy.alive)continue;if(root.drawNightEnemyAtlas)root.drawNightEnemyAtlas(ctx,enemy,enemy.x-n.cam,t);ctx.fillStyle='#8b69aa';ctx.fillRect(enemy.x-n.cam,enemy.y-9,30*enemy.hp/enemy.maxHp,4);if(enemy.windup>8){ctx.fillStyle='#ffd596';ctx.font='bold 20px monospace';ctx.fillText('!',enemy.x-n.cam,enemy.y-18);}}
     actor(ctx,n,t);if(root.TechOpsNightCombat)root.TechOpsNightCombat.draw(ctx,n);
-    const hud=root.TechOpsRuntimeHud;if(hud)hud.drawNight(ctx,n,{district:{name:e.title,streets:1,accent,danger:e.danger},clock:a.actor.toUpperCase(),status:a.finished?'QUIET AFTERMATH':e.mode.toUpperCase(),now:t});
+    return accent;
+  }
+  function drawScene(ctx,n,W,H,t){
+    if(!active(n))return false;
+    const s=state(),a=s.active,e=A.episode(a.id),g=A.current(s),inFairHaven=a.id===A.G_EPISODE;
+    const accent=inFairHaven?drawFairHaven(ctx,n,W,H,t,a.room):drawWorld(ctx,n,W,H,t,s,a,e,g);
+    const hud=root.TechOpsRuntimeHud;if(hud)hud.drawNight(ctx,n,{district:{name:e.title,streets:1,accent,danger:e.danger},safehouseBudget:inFairHaven?(Number(game().budget)||0):undefined,clock:a.actor.toUpperCase(),status:a.finished?'QUIET AFTERMATH':e.mode.toUpperCase(),now:t});
     if(ui){
-      ui.hidden=!!game().inDialog||!!game().paused;root.document.body.classList.add('living-world-active');
+      ui.hidden=!!game().inDialog||!!game().paused;ui.classList.toggle('fair-haven',inFairHaven);root.document.body.classList.add('living-world-active');
       const p=nearest(),button=ui.querySelector('button');button.disabled=!p;button.textContent=p?'INTERACT · '+p.label:'Move to a marked point';
       const card=ui.querySelector('#living-world-objective'),receipt=root.__techOpsNightHudEvidence;
       card.style.top=((receipt&&receipt.bottom||100)+8)+'px';
       card.querySelector('b').textContent=Math.min(a.step+1,e.goals.length)+' / '+e.goals.length+' · '+(g?g.label:'Quiet aftermath');
-      card.querySelector('.living-world-location').textContent=a.escort&&Math.abs(a.escort.x-n.x)>240?a.escort.name+' is waiting behind. Return and stay close.':g?'Next: '+e.rooms.find(r=>r.id===g.room).name:'Optional moments remain. C opens the field journal.';
+      const location=card.querySelector('.living-world-location');
+      const target=g&&e.rooms.find(r=>r.id===g.room);
+      location.hidden=false;
+      if(inFairHaven&&g){
+        const direction=n.x+n.w/2<g.x?'right':'left';
+        location.hidden=a.room===g.room&&Math.abs(n.x+n.w/2-g.x)<90;
+        location.textContent=a.room===g.room?'Walk '+direction+' to the '+fairHavenRooms[g.room].landmark+'.':'Walk to either end for a route to '+target.name+'.';
+      }else if(inFairHaven){
+        location.textContent='Trade at the counter. Walk to either end for routes.';
+      }else{
+        location.textContent=a.escort&&Math.abs(a.escort.x-n.x)>240?a.escort.name+' is waiting behind. Return and stay close.':g?'Next: '+target.name:'Optional moments remain. C opens the field journal.';
+      }
       const progress=card.querySelector('#living-world-progress');progress.hidden=!(a.holding&&g);progress.style.width=a.holding&&g?Math.min(100,a.hold/A.holdSeconds(s,g)*100)+'%':'0%';
     }
     return true;

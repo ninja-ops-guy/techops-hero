@@ -84,7 +84,11 @@ function counterFixture(){
   dlg(title,body,choices){Object.assign(dialog,{title,body,choices});player.inDialog=true;},
   closeDlg(){player.inDialog=false;},
   save(){checkpoint.count++;if(checkpoint.fail)return false;checkpoint.bytes=JSON.stringify(player);return true;},
-  Image:class{constructor(){this.complete=true;this.naturalWidth=1120;}},
+  Image:class{
+    get complete(){return true;}
+    get naturalWidth(){return this.src?.includes('-street-portrait')?1024:this.src?.includes('-portrait-v2')?941:1672;}
+    get naturalHeight(){return this.src?.includes('-street-portrait')?1536:this.src?.includes('-portrait-v2')?1672:941;}
+  },
  };r.globalThis=r;
  vm.runInNewContext(fs.readFileSync('campaign_living_world_runtime.js','utf8'),r);
  function choice(prefix){const item=dialog.choices.find(c=>c.t.startsWith(prefix));assert.ok(item,prefix+' in '+dialog.title);return item.f;}
@@ -135,5 +139,28 @@ test('Fair Haven uses separate approach and counter sprite cells and the lamp wi
  choice('Leave the counter')();s.active.room='yard';assert.deepEqual(draw(),[]);
  A.start(s,'fracture',{},true);draw();const dim=light;
  s.gShop={...A.gShop(s),fieldLamp:true};draw();assert(light[0]>dim[0]&&light[1]>dim[1]);
+});
+test('each Fair Haven room uses its own full-bleed painting through the camera range',()=>{
+ const {s,night,api,context}=counterFixture();
+ context.drawNightPlayerAtlas=()=>true;
+ let plates=[],labels=[];
+ const ctx=new Proxy({
+   drawImage(img,x,y,width,height){if(img.src.endsWith('.webp'))plates.push({src:img.src,x,y,width,height});},
+   fillText(label){labels.push(label);},
+ },{get:(obj,key)=>obj[key]??(()=>{})});
+ for(const [room,file] of [['street','g-street-v2'],['shop','g-workshop-v2'],['yard','g-yard-v2']]){
+   s.active.room=room;
+   for(const [width,height] of [[1152,720],[333,720],[1169,540]]){
+     for(const cam of [0,400,Math.max(0,1800-width)]){
+       night.cam=cam;night.x=cam===0?60:cam===400?940:1700;plates=[];labels=[];
+       assert(api.drawScene(ctx,night,width,height,0));
+       assert.equal(plates.length,1);const plate=plates[0];assert.equal(plate.src,'assets/chorus-g/'+file.replace('-v2',width/height<.82?'-portrait-v2':'-v2')+'.webp');
+       assert(plate.x<=0&&plate.y<=0&&plate.x+plate.width>=width&&plate.y+plate.height>=height);
+       const sourceAspect=width/height<.82?(room==='street'?1024/1536:941/1672):1672/941;
+       assert(Math.abs(plate.width/plate.height-sourceAspect)<.01,'painting keeps its aspect ratio');
+       assert.deepEqual(labels,[],'objectives and routes are shown by the interactive HUD');
+     }
+   }
+ }
 });
 console.log(JSON.stringify({suite:'living-world-progression',checks}));

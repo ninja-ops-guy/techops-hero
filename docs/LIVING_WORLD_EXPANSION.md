@@ -50,9 +50,11 @@ The sprites in `assets/chorus-g/` come from the original **TechOps Hero: G Chara
 
 The separate `g-karambit-poses.png` strip preserves four poses and their silver blade arcs from the sheet. From left to right they are **Light Attack (Karambit L)**, **Light Attack (Karambit R)**, **Heavy Attack (Combo)**, and **Evade/Dodge**. Each cell is 192 × 112 with a shared foot anchor at (96, 108), measured from the cell’s top-left corner. G uses the shop poses during his Fair Haven encounter.
 
-The street entrance uses the original exterior panel from **Fair Haven: G’s Weapon Supply**. The 512 × 288 crop frames the painted sign and open bay at dusk.
+All three rooms have full-screen environment art. The painted sign, crossed wrenches and open bay come from the supplied **Fair Haven: G’s Weapon Supply** exterior. The Long Wharf game plate supplied the reference for blue shadows, amber work lights and wet reflections. The workshop keeps the cashier space clear for G’s animated register. In the yard, the two folding chairs sit under the work light beside the blue alley gate.
 
-[View the three campaign panels](qa/fair-haven/g-panels.png) · [View the shop on a portrait screen](qa/fair-haven/portrait-counter.webp)
+Each room ships with separately composed wide and portrait illustrations. The game loads the image for the current room and orientation. Mike and G use their original game sprites over the background, with their boots aligned to the floor. When the next objective is in another room, the interaction guidance points the player toward the exits.
+
+[View the three campaign panels](qa/fair-haven/g-panels.png) · [Compare the two builds at the same locations](qa/fair-haven/visual-comparison.webp) · [Portrait gameplay](qa/fair-haven/portrait-gameplay.webp) · [Portrait trading screen](qa/fair-haven/portrait-counter.webp)
 
 ## Chapters and maps
 
