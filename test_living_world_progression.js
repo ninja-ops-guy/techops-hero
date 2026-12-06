@@ -71,4 +71,69 @@ test('aftermath reports only completed consequences',()=>{
  const s=A.initial();assert(!A.consequences(s).includes('An Unfinished Song:'));s.flags.song_shared=true;
  assert(A.consequences(s).includes('An Unfinished Song:'));assert(!A.consequences(s).includes('The Spare Key:'));
 });
+function counterFixture(){
+ const s=A.initial('standalone');s.done=['fracture'];
+ const run=A.start(s,A.G_EPISODE,{});run.room='shop';run.step=2;run.x=A.G_COUNTER_X-11;s.flags.g_fair_haven_met=true;
+ const night={_livingWorld:{active:true},x:run.x,y:396,w:22,h:34,cam:0,enemies:[],platforms:[],hp:100};
+ const player={budget:200,meta:{livingWorld:s},nightMode:night};
+ const dialog={choices:[]},checkpoint={fail:false,count:0,bytes:null};
+ const r={
+  TechOpsLivingWorld:A,S:player,document:{getElementById:()=>null},
+  STORE_STOCK:[{id:'supply_dressing',name:'Field Dressing',cost:20},{id:'supply_firstaid',name:'First Aid Kit',cost:40}],
+  supplyCount:id=>player.supplies?.[id]||0,
+  dlg(title,body,choices){Object.assign(dialog,{title,body,choices});player.inDialog=true;},
+  closeDlg(){player.inDialog=false;},
+  save(){checkpoint.count++;if(checkpoint.fail)return false;checkpoint.bytes=JSON.stringify(player);return true;},
+  Image:class{constructor(){this.complete=true;this.naturalWidth=1120;}},
+ };r.globalThis=r;
+ vm.runInNewContext(fs.readFileSync('campaign_living_world_runtime.js','utf8'),r);
+ function choice(prefix){const item=dialog.choices.find(c=>c.t.startsWith(prefix));assert.ok(item,prefix+' in '+dialog.title);return item.f;}
+ return {api:r.TechOpsLivingWorldRuntime,s,night,player,checkpoint,dialog,choice,context:r};
+}
+test('Fair Haven trades commit wallet, inventory and stock together; old or distant callbacks cannot trade',()=>{
+ const {api,player,night,checkpoint,dialog,choice}=counterFixture();
+ const receipt=()=>[player.budget,player.supplies?.supply_dressing||0,A.gShop(player.meta.livingWorld).stock.supply_dressing];
+ api.interact();assert.equal(dialog.title,'G’s Weapon Supply');
+ const oldBuy=choice('Buy Field Dressing');oldBuy();assert.deepEqual(receipt(),[180,1,1]);
+ oldBuy();assert.equal(checkpoint.count,1);
+ choice('Sell Field Dressing')();assert.deepEqual(receipt(),[190,0,2]);
+ checkpoint.fail=true;choice('Buy Field Dressing')();assert.equal(dialog.title,'PROGRESS NOT SAVED');
+ assert.deepEqual(receipt(),[190,0,2]);
+ choice('Keep playing')();checkpoint.fail=false;api.interact();choice('Upgrade Field Lamp')();
+ assert.equal(player.budget,130);assert.equal(JSON.parse(checkpoint.bytes).meta.livingWorld.gShop.fieldLamp,true);
+ assert(!dialog.choices.some(c=>c.t.startsWith('Upgrade')));
+ choice('Buy First Aid Kit')();assert(!dialog.choices.some(c=>c.t.startsWith('Buy First Aid Kit')));
+ const writes=checkpoint.count;player.budget=0;choice('Buy Field Dressing')();assert.equal(checkpoint.count,writes);
+ night.x=375;choice('Sell First Aid Kit')();assert.equal(checkpoint.count,writes);
+});
+test('Fair Haven returns preserve completion, replay cursor, lasting stock and earlier saves',()=>{
+ const {s}=counterFixture();assert.equal(A.canVisitGSafehouse(s),false);
+ while(!s.active.finished){at(s,A.current(s));assert(A.interact(s).ok);}
+ const after=A.gShop(s);after.stock.supply_firstaid=0;after.fieldLamp=true;s.gShop=after;A.leave(s);
+ const reload=A.validate(JSON.parse(JSON.stringify(s)));A.visitGSafehouse(reload,{});
+ assert.equal(reload.active.room,'shop');assert(reload.active.finished);assert.deepEqual(reload.gShop,after);
+ A.leave(reload);A.start(reload,A.G_EPISODE,{},true);at(reload,A.current(reload));A.interact(reload);
+ at(reload,A.current(reload));A.interact(reload);const line=A.sceneLine(reload);A.leave(reload);
+ A.visitGSafehouse(reload,{});assert.deepEqual(A.sceneLine(reload),line);assert.equal(reload.active.finished,false);
+ const legacy=A.validate(A.initial());assert.deepEqual(A.gShop(legacy),{stock:{supply_dressing:2,supply_firstaid:1},fieldLamp:false});
+ reload.gShop.stock.supply_firstaid=-1;assert.throws(()=>A.validate(reload),/stock/);
+});
+test('Fair Haven uses separate approach and counter sprite cells and the lamp widens Mike’s dark view',()=>{
+ const {s,api,night,context,choice}=counterFixture();let reduced=false,frames=[],light;
+ context.matchMedia=()=>({matches:reduced});
+ const ctx=new Proxy({
+  drawImage(img,sourceX){if(img.src.endsWith('/g-fair-haven.png'))frames.push(sourceX/160);},
+  createRadialGradient(...args){light=[args[2],args[5]];return {addColorStop(){}};},
+ },{get:(target,key)=>target[key]??(()=>{})});
+ const draw=()=>{frames=[];light=null;assert(api.drawScene(ctx,night,960,540,0));return frames;};
+ assert.deepEqual(draw(),[6,0]);
+ night.x=A.G_COUNTER_X-218;
+ for(let i=0;i<4;i++)api.afterStep(night,.05);
+ assert(draw().some(i=>i>0&&i<4));
+ reduced=true;assert.deepEqual(draw(),[6,0]);reduced=false;
+ night.x=A.G_COUNTER_X-11;api.interact();assert.deepEqual(draw(),[5]);
+ choice('Leave the counter')();s.active.room='yard';assert.deepEqual(draw(),[]);
+ A.start(s,'fracture',{},true);draw();const dim=light;
+ s.gShop={...A.gShop(s),fieldLamp:true};draw();assert(light[0]>dim[0]&&light[1]>dim[1]);
+});
 console.log(JSON.stringify({suite:'living-world-progression',checks}));

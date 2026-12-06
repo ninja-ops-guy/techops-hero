@@ -4,6 +4,10 @@
   'use strict';
   const A=root.TechOpsLivingWorld,D=A.Data,FLOOR=430;
   let origin=null,saveAge=0,lastHP=100,ui=null,images={},saveError=null;
+  let counterSession=null;
+  const fieldLampPrice=60;
+  const gAtlas='assets/chorus-g/g-fair-haven.png';
+  const gPortrait='assets/chorus-g/g-dialogue.png';
   const game=()=>typeof S!=='undefined'?S:root.S;
   const world=()=>game()&&game().nightMode;
   const active=n=>!!(n&&n===world()&&n._livingWorld&&n._livingWorld.active);
@@ -12,8 +16,19 @@
   const now=()=>root.performance?root.performance.now():Date.now();
   const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const clone=A.clone;
-  function close(){if(root.TechOpsCampaignVisuals)root.TechOpsCampaignVisuals.hide();if(root.closeDlg)root.closeDlg();}
-  function dialog(title,body,options){if(!root.dlg)return false;root.dlg(title,body,options);const el=root.document&&root.document.getElementById('dialogue');if(el){el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','dlg-name');const first=el.querySelector('button');if(first)first.focus();}return true;}
+  function close(){counterSession=null;if(root.TechOpsCampaignVisuals)root.TechOpsCampaignVisuals.hide();if(root.closeDlg)root.closeDlg();}
+  function dialog(title,body,options){
+    counterSession=null;
+    if(!root.dlg)return false;
+    if(title==='G'||title==='G’s Weapon Supply'){
+      const portraitOffset=title==='G'?-48:0;
+      body='<div style="display:flex;align-items:flex-start;gap:12px"><span aria-hidden="true" style="flex:none;width:48px;height:57px;image-rendering:pixelated;background:url('+gPortrait+') '+portraitOffset+'px 0 / 96px 57px no-repeat"></span><div>'+body+'</div></div>';
+    }
+    root.dlg(title,body,options);
+    const el=root.document&&root.document.getElementById('dialogue');
+    if(el){el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','dlg-name');const first=el.querySelector('button');if(first)first.focus();}
+    return true;
+  }
   function native(){try{const n=A.facts(root.TechOpsCampaign.load(root.localStorage));n.day=Math.max(n.day,Number(game().day)||0);return n;}catch(_){return {facts:{},day:0};}}
   function ensure(){const s=game();s.meta=s.meta||{};const scope=s.meta._standaloneMode==='nightcrawler'?'standalone':'campaign';if(!s.meta.livingWorld)s.meta.livingWorld=A.initial(scope);A.validate(s.meta.livingWorld);if(s.meta.livingWorld.scope!==scope)throw new Error('This expedition belongs to a different playthrough.');return s.meta.livingWorld;}
   function persist(){
@@ -39,25 +54,31 @@
     let s;try{s=ensure();}catch(e){return dialog('EXPEDITION SAVE NEEDS ATTENTION',html(e.message)+' No progress has been reset.',[{t:'Back to Night Walker',f:close}]);}
     if(active(world()))return openJournal();
     const ns=s.scope==='campaign'?native():{},options=[];
+    if (A.canVisitGSafehouse(s) && A.gate(s,A.G_EPISODE,ns).open) {
+      options.push({t:'Return to G’s safehouse', f:()=>enter(A.G_EPISODE,true)});
+    }
     for(const e of D.episodes){const g=A.gate(s,e.id,ns);if(!g.open)continue;options.push({t:(resumable(s,e.id)?'Resume — ':s.done.includes(e.id)?'Revisit — ':'Begin — ')+e.title,f:()=>brief(e.id)});}
     const next=D.episodes.find(e=>!s.done.includes(e.id)),reason=next&&!A.gate(s,next.id,ns).open?A.gate(s,next.id,ns).reason:'';
     options.push({t:'Back to Night Walker',f:close});
     return dialog('LIVING WORLD / EXPEDITIONS','<b>'+s.done.length+' / '+D.episodes.length+' chapters completed</b><br>Explore → fight → preserve a route → rescue → return.<br><br>'+(s.scope==='standalone'?'A chronological companion campaign with its own character knowledge and consequences. It includes later-comic spoilers as you advance. Main Day-story milestones remain separate.':'Expeditions open alongside your main campaign. Day evidence and authored milestones determine access. Expedition reports remain in this playthrough.')+(reason?'<br><br><b>Next:</b> '+html(reason):''),options);
   }
   function brief(id){const e=A.episode(id),s=state(),resume=resumable(s,id);return dialog(e.title.toUpperCase(),'<b>'+html(e.chapter)+'</b><br><br>'+html(e.bridge||'')+(e.bridge?'<br><br>':'')+html(e.premise)+'<br><br>Move with arrows / stick. Jump with Space. Use E or INTERACT beside a marked point. Open C for routes, supplies, and the field journal.'+(e.vehicle?'<br><br>You control the '+(e.vehicle==='cradle'?'supported transport':e.vehicle==='service_car'?'service car':'service carrier')+' from '+html(e.actor)+'’s viewpoint. Use wide routes; this is a grounded transport segment.':''),[{t:resume?'Resume this chapter':'Enter this chapter',f:()=>enter(id)},{t:'Back to expeditions',f:openBoard}]);}
-  function enter(id){
+  function enter(id,safehouse=false){
     const n=world();if(!n||n._v736||n._sector04||n._nightwalker)return false;
     ensure();if(!origin)origin=snapshotNight(n);
     // Set the transient marker before saving, so the Night checkpoint owner
     // writes a validated street return plus the expedition state atomically.
     n._livingWorld={active:true};
-    const result=commit(s=>A.start(s,id,s.scope==='campaign'?native():{},s.done.includes(id)&&!resumable(s,id)));
+    const result=commit(s=>{
+      const facts=s.scope==='campaign'?native():{};
+      return safehouse?A.visitGSafehouse(s,facts):A.start(s,id,facts,s.done.includes(id)&&!resumable(s,id));
+    });
     if(!result){delete n._livingWorld;origin=null;return false;}
     loadRoom();close();ensureUI();return true;
   }
   function platforms(e,a){
     const r=e.rooms.find(r=>r.id===a.room),make=rows=>rows.map(([x,y,w])=>({x,y,w,h:14}));
-    if(e.vehicle||['home','studio','garage','shelter'].includes(r.theme))return [];
+    if(e.vehicle||e.id===A.G_EPISODE||['home','studio','garage','shelter'].includes(r.theme))return [];
     if(r.theme==='roof')return make([[420,350,180],[650,305,120],[810,280,210],[1080,350,190]]);
     if(r.theme==='pier')return make([[420,365,240],[830,330,250],[1320,370,180]]);
     if(r.theme==='prison')return make([[400,360,180],[700,320,190],[1040,345,280]]);
@@ -84,6 +105,9 @@
   function nearby(){
     if(!active(world()))return [];const n=world(),s=state(),a=s.active,g=A.current(s),c=[];
     if(g&&g.room===a.room)c.push({type:'goal',x:g.x,y:g.y,label:g.label});
+    if(a.id===A.G_EPISODE && a.room==='shop' && s.flags.g_fair_haven_met) {
+      c.push({type:'trade',x:A.G_COUNTER_X,y:413,label:'Trade with G'});
+    }
     for(const q of D.sidequests){if(A.sideLocation(s,q).episode===a.id&&A.sideLocation(s,q).room===a.room&&(s.side[q.id]||0)<q.steps.length)c.push({type:'side',id:q.id,x:sideX(q,s),y:413,label:q.title});}
     if(n.x<180||n.x>1490)c.push({type:'exit',x:n.x+11,y:n.y+17,label:'Choose a physical route'});
     return c.map(p=>Object.assign(p,{distance:Math.hypot(n.x+n.w/2-p.x,n.y+n.h/2-p.y)})).filter(p=>p.distance<=96).sort((a,b)=>a.distance-b.distance);
@@ -92,17 +116,83 @@
   function sideX(q,s){return A.sideLocation(s,q).x;}
   function interact(selection){
     if(!active(world())||game().inDialog)return false;
-    const points=nearby(),chosen=selection&&['goal','side','exit'].includes(selection.type)?points.find(p=>p.type===selection.type&&p.id===selection.id):null;
+    const points=nearby(),chosen=selection&&['goal','side','exit','trade'].includes(selection.type)?points.find(p=>p.type===selection.type&&p.id===selection.id):null;
     if(!chosen&&points.filter(p=>p.type!=='exit').length>1){
       dialog('AT THIS LOCATION','Choose the person or task you want to spend time with.',points.filter(p=>p.type!=='exit').map(p=>({t:p.label,f:()=>{close();interact(p);}})).concat({t:'Step back',f:close}));return true;
     }
     const p=chosen||points[0];if(!p)return false;
     const s=state(),g=A.current(s);s.active.x=Math.max(0,Math.min(1760,world().x));s.active.y=world().y;
     if(p.type==='exit'){openRoutes();return true;}
+    if(p.type==='trade')return openGCounter();
     if(p.type==='side'){const q=D.sidequests.find(q=>q.id===p.id),step=s.side[q.id]||0;dialog(q.title,html(q.steps[step][1]),[{t:q.steps[step][0],f:()=>{const r=commit(st=>A.sidequest(st,q.id,sideX(q,st)));if(r){const next=A.sideLocation(state(),q);const follow=q.stages&&!r.complete?'<br><br>Next: '+html(A.episode(next.episode).title)+' — '+html(A.episode(next.episode).rooms.find(room=>room.id===next.room).name):'';dialog(q.title,html(r.text)+follow,[{t:r.complete||q.stages?'Keep this moment':'Continue in the room',f:close}]);announce();}}},{t:'Another time',f:close}]);return true;}
     if(g.kind==='scene'){showScene();return true;}
     if(g.kind==='dispatch'){dialog(g.label,html(g.text),g.tasks.filter(t=>!(s.active.tasks||[]).includes(t.id)).map(t=>({t:t.label,f:()=>action(t.id)})).concat({t:'Step back',f:close}));return true;}
     const choices=g.options?g.options.map(o=>({t:o[1],f:()=>action(o[0])})):[{t:g.kind==='hold'?'Begin working at the station':g.label,f:()=>action()}];choices.push({t:'Step back',f:close});dialog(g.label,html(g.kind==='consequence'?A.consequences(s):g.text),choices);return true;
+  }
+  // The counter and carried supplies share one profile save. Stock is local to
+  // G's shop; returning, buying elsewhere or replaying the encounter cannot refill it.
+  function openGCounter(notice='') {
+    if (!nearby().some(p=>p.type==='trade')) return false;
+    const player=game(), visit=world()._livingWorld, shop=A.gShop(state());
+    const goods=STORE_STOCK.filter(item=>Object.hasOwn(A.G_OPENING_STOCK,item.id));
+    const session={}, options=[], rows=[];
+    function offer(label, item, selling=false) {
+      options.push({t:label,f:()=>{
+        if (counterSession!==session || game()!==player || !player.inDialog || world()?._livingWorld!==visit ||
+            !nearby().some(p=>p.type==='trade')) return;
+        counterSession=null;
+        tradeAtCounter(item,selling);
+      }});
+    }
+    for (const item of goods) {
+      const held=supplyCount(item.id), stock=shop.stock[item.id], salePrice=Math.floor(item.cost/2);
+      rows.push(html(item.name)+' · '+stock+' in stock · '+held+' carried');
+      if (stock>0) offer('Buy '+item.name+' — $'+item.cost,item);
+      if (held>0) offer('Sell '+item.name+' — $'+salePrice,item,true);
+    }
+    rows.push(shop.fieldLamp?'Field Lamp installed':'Field Lamp · widens Mike’s view in dark expeditions');
+    if (!shop.fieldLamp) offer('Upgrade Field Lamp — $'+fieldLampPrice,null);
+    options.push({t:'Leave the counter',f:()=>{if(counterSession===session)close();}});
+    const shown=dialog('G’s Weapon Supply','Budget $'+player.budget+'<br><br>'+rows.join('<br>')+
+      (notice?'<br><br>'+html(notice):''),options);
+    if (shown) counterSession=session;
+    return shown;
+  }
+  function tradeAtCounter(item,selling) {
+    const player=game(), s=state(), stock=clone(A.gShop(s));
+    const price=item?(selling?Math.floor(item.cost/2):item.cost):fieldLampPrice;
+    if (!selling && player.budget<price) return openGCounter('Insufficient budget.');
+    const balance=player.budget+(selling?price:-price);
+    if (!Number.isSafeInteger(balance)) return openGCounter('The budget cannot record that trade.');
+    let supplies=player.supplies, message;
+    if (item) {
+      const delta=selling?-1:1, held=supplyCount(item.id)+delta;
+      const left=stock.stock[item.id]-delta;
+      if (![held,left].every(n=>Number.isSafeInteger(n)&&n>=0)) return openGCounter('That quantity is unavailable.');
+      supplies={...supplies,[item.id]:held};
+      stock.stock[item.id]=left;
+      message=(selling?'Sold ':'Bought ')+item.name+'.';
+    } else {
+      if (stock.fieldLamp) return openGCounter('The Field Lamp is already installed.');
+      stock.fieldLamp=true;
+      message='Field Lamp installed.';
+    }
+    const oldBudget=player.budget, oldSupplies=player.supplies;
+    const saved=commit(expedition=>{
+      expedition.gShop=stock;
+      if (item) player.supplies=supplies;
+      player.budget=balance;
+      return true;
+    });
+    if (!saved) {
+      player.budget=oldBudget;
+      if (oldSupplies===undefined) delete player.supplies;
+      else player.supplies=oldSupplies;
+      return false;
+    }
+    const visit=world()._livingWorld;
+    visit.counterPoseUntil=(visit.shopAnimationTime||0)+1.5;
+    return openGCounter(message);
   }
   function showScene(){const line=A.sceneLine(state()),g=A.current(state());if(!line)return;dialog(line[0],html(line[1]),[{t:(state().active.sceneIndex||0)+1===g.lines.length?'Finish the conversation':'Continue',f:()=>action()},{t:'Pause the conversation',f:close}]);}
   function action(choice){const r=commit(s=>A.interact(s,choice));if(!r)return;if(!r.ok){dialog('CHECK THE OBSERVATION',html(r.text),[{t:'Try again',f:()=>{close();interact();}},{t:'Return to the room',f:close}]);return;}if(r.scene){showScene();return;}close();if(r.finished)completion();else if(r.advanced){world().enemies=[];spawn(world());announce();}}
@@ -127,6 +217,14 @@
   function afterStep(n,dt){
     if(!active(n)||game().inDialog||game().paused||root.document.hidden)return;
     const s=state(),a=s.active,e=A.episode(a.id),hurt=n.hp<lastHP,before=clone(s);
+    if(a.id===A.G_EPISODE&&a.room==='shop'){
+      const visit=n._livingWorld;
+      visit.shopAnimationTime=(visit.shopAnimationTime||0)+Math.max(0,Math.min(.05,dt||0));
+      if(visit.approachStarted===undefined&&Math.abs(n.x+n.w/2-A.G_COUNTER_X)<265){
+        visit.approachStarted=visit.shopAnimationTime;
+        if(Math.abs(n.x+n.w/2-A.G_COUNTER_X)<96)visit.approachStarted-=1.2;
+      }
+    }
     if(e.vehicle){n.y=FLOOR-n.h;n.vy=0;n.vx=Math.max(-2.6,Math.min(2.6,n.vx));}
     const result=A.tick(s,dt,{x:n.x,y:n.y,vx:n.vx,hurt,paused:false});
     for(const enemy of n.enemies){if(enemy._livingEncounter)a.encounters[enemy._livingEncounter]={hp:Math.max(0,enemy.hp),cleared:!enemy.alive};}
@@ -169,6 +267,25 @@
     // loading marker, never a different cast member substituted as the actor.
     ctx.fillStyle='#98e3d6';ctx.fillRect(cx-5,feet-20,10,20);ctx.font='11px monospace';ctx.textAlign='center';ctx.fillText(a.actor.toUpperCase(),cx,feet-30);
   }
+  function serviceYard(ctx,cam){
+    const gate=950-cam,awning=gate-325;
+    ctx.save();
+    ctx.fillStyle='#172a31';ctx.fillRect(awning,285,252,145);
+    ctx.fillStyle='#53646a';ctx.fillRect(awning,280,252,7);
+    ctx.fillStyle='#35454b';ctx.fillRect(awning+5,287,5,143);ctx.fillRect(awning+240,287,5,143);
+    ctx.fillStyle='#e8c887';ctx.fillRect(awning+88,289,44,4);
+    for(const x of [awning+62,awning+145]){
+      ctx.strokeStyle='#98a2a4';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(x,386);ctx.lineTo(x+26,428);ctx.moveTo(x+27,404);ctx.lineTo(x+3,428);ctx.stroke();
+      ctx.fillStyle='#ab8057';ctx.fillRect(x-3,380,25,13);ctx.fillRect(x,401,28,5);
+    }
+    ctx.fillStyle='#102430';ctx.fillRect(gate-37,310,75,120);
+    for(let x=gate-35;x<gate+37;x+=9){ctx.fillStyle='#416778';ctx.fillRect(x,312,7,116);}
+    ctx.fillStyle='#8eafbc';ctx.fillRect(gate-38,310,3,120);ctx.fillRect(gate+37,310,3,120);
+    ctx.fillStyle='#c8b891';ctx.fillRect(gate+19,380,13,4);
+    ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillStyle='#e3cfaa';ctx.fillText('ALLEY',gate,337);
+    ctx.restore();
+  }
   function backdrop(ctx,n,W,H,t){
     const a=state().active,e=A.episode(a.id),r=e.rooms.find(r=>r.id===a.room),quiet=['home','studio','shelter'].includes(r.theme),quarter=r.theme.startsWith('quarter'),accent=quiet?'#dfb577':quarter?'#a4c39b':r.theme==='prison'?'#b88695':'#64c7cd';
     ctx.fillStyle=quiet?'#142124':'#071019';ctx.fillRect(0,0,W,H);ctx.imageSmoothingEnabled=false;
@@ -179,6 +296,10 @@
     for(let x=-n.cam%100;x<W;x+=100){ctx.fillStyle='#0b131c';ctx.fillRect(x,FLOOR+30,60,3);}
     if(['factory','service','darkfactory','annex','hangar','dock','prison'].includes(r.theme)){for(let i=0;i<8;i++){const x=i*235-n.cam;ctx.fillStyle='#263d46';ctx.fillRect(x,115,10,315);ctx.fillStyle='#62727a';ctx.fillRect(x+2,115,2,315);ctx.fillStyle='#c89e5e';ctx.fillRect(x,132,150,5);}ctx.strokeStyle='#688d92';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-n.cam,220);ctx.lineTo(1800-n.cam,220);ctx.stroke();}
     if(r.theme==='pier'){ctx.fillStyle='#0c303d';ctx.fillRect(0,300,W,115);for(let i=0;i<12;i++){ctx.fillStyle='#285b67';ctx.fillRect((i*110+t*.005)%W,330+(i%3)*20,50,2);}const x=900-n.cam;ctx.fillStyle='#bd8d4d';ctx.fillRect(x,150,20,280);ctx.fillRect(x-120,150,250,13);ctx.strokeStyle='#aeaa8a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+120,160);ctx.lineTo(x+120,350);ctx.stroke();}
+    if(e.id===A.G_EPISODE&&r.id==='street'){
+      const facade=image('assets/chorus-g/g-storefront.webp');
+      if(facade)ctx.drawImage(facade,Math.round(650-272-n.cam),FLOOR-306,544,306);
+    }
     if(r.theme==='roof'){
       ctx.fillStyle='#0a172a';ctx.fillRect(0,145,W,285);
       for(let i=0;i<30;i++){ctx.fillStyle=i%3?'#63778c':'#adcbd1';ctx.fillRect((i*97+31)%W,155+(i*29)%100,2,2);}
@@ -201,7 +322,8 @@
       for(const x of [640-n.cam,1140-n.cam]){ctx.fillStyle='#8c7959';ctx.fillRect(x,352,180,12);ctx.fillStyle='#344c51';ctx.fillRect(x+12,364,8,66);ctx.fillRect(x+158,364,8,66);ctx.fillStyle='#151f29';ctx.fillRect(x+60,312,65,40);ctx.fillStyle='#80b9a5';ctx.fillRect(x+67,319,51,24);ctx.fillStyle='#b2bec1';ctx.fillRect(x+16,344,30,6);}
     }
     if(quarter){for(let i=0;i<5;i++){const x=i*390-n.cam;ctx.fillStyle=r.theme==='quarter_ruin'?'#363a33':'#70513d';ctx.fillRect(x,250,280,180);ctx.fillStyle='#122525';ctx.fillRect(x+115,320,55,110);ctx.fillStyle=accent;ctx.fillRect(x+105,300,75,8);if(r.theme==='quarter_ruin'){ctx.fillStyle='#77716a';ctx.fillRect(x+30,405,65,25);ctx.fillRect(x+170,393,80,37);}}}
-    if(quiet){const x=550-n.cam;ctx.fillStyle='#746d54';ctx.fillRect(x,355,230,60);ctx.fillStyle='#a8a285';ctx.fillRect(x+12,350,205,20);ctx.fillStyle='#ad8863';ctx.fillRect(x+320,385,95,9);ctx.fillRect(x+330,394,5,36);ctx.fillRect(x+400,394,5,36);if(e.id==='home'&&state().flags.two_cups){ctx.fillStyle='#bbddd2';ctx.fillRect(x+341,369,11,16);ctx.fillRect(x+368,369,11,16);}}
+    if(e.id===A.G_EPISODE&&r.id==='yard')serviceYard(ctx,n.cam);
+    else if(quiet){const x=550-n.cam;ctx.fillStyle='#746d54';ctx.fillRect(x,355,230,60);ctx.fillStyle='#a8a285';ctx.fillRect(x+12,350,205,20);ctx.fillStyle='#ad8863';ctx.fillRect(x+320,385,95,9);ctx.fillRect(x+330,394,5,36);ctx.fillRect(x+400,394,5,36);if(e.id==='home'&&state().flags.two_cups){ctx.fillStyle='#bbddd2';ctx.fillRect(x+341,369,11,16);ctx.fillRect(x+368,369,11,16);}}
     if(e.id==='home'&&r.id==='porch'&&state().flags.separate_record){ctx.fillStyle='#dab87e';ctx.fillRect(490-n.cam,245,80,40);ctx.fillStyle='#1c2a27';ctx.font='bold 20px monospace';ctx.fillText('K',520-n.cam,273);}
     if(e.id==='home'&&r.id==='garage'&&state().flags.soundcheck){for(let i=0;i<4;i++){ctx.fillStyle=Math.floor(t/500)%4===i?'#e4c886':'#466466';ctx.fillRect(920+i*22-n.cam,280,14,14);}}
     if(e.id==='service_ring'&&r.id==='bay'&&state().flags.ordinary_delivery){ctx.fillStyle='#b9d9b2';ctx.font='13px monospace';ctx.fillText('RECEIVER: IN USE',650-n.cam,290);}
@@ -212,10 +334,49 @@
     return accent;
   }
   function marker(ctx,x,y,label,color,kind){ctx.save();ctx.fillStyle='#07151bef';ctx.fillRect(x-22,y-38,44,38);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.strokeRect(x-22,y-38,44,38);ctx.fillStyle=color;ctx.font='bold 17px monospace';ctx.textAlign='center';ctx.fillText(kind==='side'?'◇':'!',x,y-13);ctx.font='11px monospace';ctx.fillText(label,x,y-52);ctx.restore();}
+  function drawGCounter(ctx,n,goal){
+    const visit=n._livingWorld, clock=visit.shopAnimationTime||0;
+    const reduced=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const elapsed=visit.approachStarted===undefined?0:Math.max(0,clock-visit.approachStarted);
+    const working=!!counterSession||clock<(visit.counterPoseUntil||0);
+    const progress=reduced||working?1:Math.min(1,elapsed/1.2);
+    const counterX=A.G_COUNTER_X+50-n.cam;
+    const clerkX=counterX-70*(1-progress);
+    ctx.save();
+    ctx.textAlign='center';
+    ctx.fillStyle='#342d24';ctx.fillRect(counterX-76,269,176,34);
+    ctx.fillStyle='#c3a777';ctx.fillRect(counterX-76,269,176,2);ctx.fillRect(counterX-76,301,176,2);
+    ctx.font='bold 14px monospace';ctx.fillStyle='#ffdf9d';ctx.fillText('G’S WEAPON SUPPLY',counterX+12,291);
+    const sheet=image(gAtlas);
+    if(sheet){
+      // Each unmirrored source cell has the same boot anchor at (42,110).
+      const scale=.75;
+      function cell(index,x){
+        ctx.drawImage(sheet,index*160,0,160,112,Math.round(x-42*scale),Math.round(FLOOR-110*scale),160*scale,112*scale);
+      }
+      if(working)cell(5,counterX);
+      else{
+        cell(6,counterX);
+        const frame=progress>0&&progress<1?[1,2,3,2][Math.floor(elapsed/.14)%4]:0;
+        cell(frame,clerkX);
+      }
+    }
+    if(goal){
+      ctx.fillStyle='#ffdf9d';ctx.beginPath();ctx.moveTo(clerkX-4,332);ctx.lineTo(clerkX+4,332);
+      ctx.lineTo(clerkX,338);ctx.fill();
+    }
+    ctx.restore();
+  }
   function drawScene(ctx,n,W,H,t){
     if(!active(n))return false;const s=state(),a=s.active,e=A.episode(a.id),g=A.current(s),accent=backdrop(ctx,n,W,H,t);
-    if(['horror','rescue','stealth'].includes(e.mode)&&!a.finished){const light=ctx.createRadialGradient(n.x-n.cam+n.w/2,n.y+10,80,n.x-n.cam+n.w/2,n.y+10,360);light.addColorStop(0,'#02071100');light.addColorStop(1,'#02071199');ctx.fillStyle=light;ctx.fillRect(0,145,W,H-145);}
-    if(g&&g.room===a.room)marker(ctx,g.x-n.cam,g.y+17,g.label,accent,'goal');
+    const atGCounter=a.id===A.G_EPISODE&&a.room==='shop';
+    if(['horror','rescue','stealth'].includes(e.mode)&&!a.finished){
+      const lamp=a.actor==='mike'&&!e.vehicle&&s.gShop?.fieldLamp;
+      const light=ctx.createRadialGradient(n.x-n.cam+n.w/2,n.y+10,lamp?135:80,n.x-n.cam+n.w/2,n.y+10,lamp?445:360);
+      light.addColorStop(0,'#02071100');light.addColorStop(1,'#02071199');ctx.fillStyle=light;ctx.fillRect(0,145,W,H-145);
+    }
+    if(atGCounter)drawGCounter(ctx,n,g&&g.room===a.room);
+    else if(g&&g.room===a.room)marker(ctx,g.x-n.cam,g.y+17,g.label,accent,'goal');
     for(const q of D.sidequests)if(A.sideLocation(s,q).episode===a.id&&A.sideLocation(s,q).room===a.room&&(s.side[q.id]||0)<q.steps.length)marker(ctx,sideX(q,s)-n.cam,FLOOR,q.title,'#dfbd83','side');
     if(a.escort&&a.escort.room===a.room){const x=a.escort.x-n.cam;ctx.fillStyle='#98b7ac';ctx.fillRect(x,386,20,44);ctx.fillStyle='#f0d49e';ctx.fillRect(x+3,374,14,15);ctx.fillStyle='#dbf2e7';ctx.font='11px monospace';ctx.textAlign='center';ctx.fillText(a.escort.name,x+10,365);}
     if(!a.finished&&e.danger&&['horror','rescue','stealth'].includes(e.mode)){const h=A.cycle(s),x=h.x-n.cam;ctx.fillStyle=h.on?'#dba16a':'#435657';ctx.fillRect(x-30,355,60,68);ctx.fillStyle='#172731';ctx.fillRect(x-14,369,28,30);ctx.strokeStyle=h.on||h.warning?'#ffbb72':'#8caaa7';ctx.strokeRect(x-30,355,60,68);ctx.font='11px monospace';ctx.textAlign='center';ctx.fillStyle='#ebd7bd';ctx.fillText(h.on?'WORK CYCLE / KEEP CLEAR':h.warning?'WORK CYCLE / STARTING':'WORK CYCLE / PAUSED',x,340);}

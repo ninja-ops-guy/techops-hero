@@ -4,12 +4,24 @@
   const clone=x=>JSON.parse(JSON.stringify(x));
   const assert=(ok,message)=>{if(!ok)throw new Error(message);};
   const episode=id=>Data.episodes.find(e=>e.id===id);
+  const G_EPISODE = 'g_fair_haven';
+  const G_COUNTER_X = 850;
+  const G_OPENING_STOCK = Object.freeze({supply_dressing: 2, supply_firstaid: 1});
+  function gShop(s) {
+    return s.gShop || {stock: {...G_OPENING_STOCK}, fieldLamp: false};
+  }
   const initial=scope=>({version:1,scope:scope==='campaign'?'campaign':'standalone',done:[],flags:{},choices:{},side:{},knowledge:{},runs:{},active:null});
   const active=s=>s&&s.active;
   function validate(s){
     assert(s&&s.version===1&&['campaign','standalone'].includes(s.scope),'Unsupported expedition save');
     assert(Array.isArray(s.done)&&s.done.every(id=>episode(id))&&new Set(s.done).size===s.done.length,'Invalid completed chapters');
     for(const key of ['flags','choices','side','knowledge','runs'])assert(s[key]&&typeof s[key]==='object'&&!Array.isArray(s[key]),'Invalid '+key);
+    if (s.gShop !== undefined) {
+      const shop = s.gShop;
+      assert(shop && typeof shop.fieldLamp === 'boolean' && shop.stock && typeof shop.stock === 'object' && !Array.isArray(shop.stock), 'Invalid Fair Haven shop');
+      assert(Object.keys(shop.stock).length === Object.keys(G_OPENING_STOCK).length &&
+        Object.keys(G_OPENING_STOCK).every(id => Number.isSafeInteger(shop.stock[id]) && shop.stock[id] >= 0), 'Invalid Fair Haven stock');
+    }
     assert(Object.keys(s.flags).length<200&&Object.values(s.flags).every(x=>x===true),'Invalid world consequences');
     for(const [id,n] of Object.entries(s.side)){const q=Data.sidequests.find(q=>q.id===id);assert(q&&Number.isInteger(n)&&n>=0&&n<=q.steps.length,'Invalid side quest');}
     for(const value of Object.values(s.knowledge))assert(Array.isArray(value)&&value.length<200&&value.every(t=>typeof t==='string'&&t.length<4000),'Invalid viewpoint record');
@@ -53,6 +65,24 @@
     const e=episode(id),old=s.runs[id];
     s.active=!restart&&old&&!old.finished?clone(old):{id,room:e.rooms[0].id,actor:e.actor,step:0,x:150,y:396,elapsed:0,hold:0,holding:false,escort:null,encounters:{},variant:old?(old.variant+1)%2:(Data.episodes.indexOf(e)%2),finished:false};
     return s.active;
+  }
+  function canVisitGSafehouse(s) {
+    return s.done.includes(G_EPISODE) && s.flags.g_fair_haven_met === true;
+  }
+  function visitGSafehouse(s, native) {
+    assert(canVisitGSafehouse(s), 'Finish the Fair Haven encounter first.');
+    const previousRun = s.active?.id === G_EPISODE ? s.active : s.runs[G_EPISODE];
+    const visit = start(s, G_EPISODE, native, false);
+    // A regular revisit can replay the story. Returning to the counter during
+    // that replay preserves its current objective and dialogue cursor.
+    if (!previousRun || previousRun.finished) {
+      visit.finished = true;
+      visit.step = episode(G_EPISODE).goals.length;
+    }
+    visit.room = 'shop';
+    visit.x = G_COUNTER_X - 65;
+    visit.y = 396;
+    return visit;
   }
   function parentGoal(s){const a=active(s);return a&&episode(a.id).goals[a.step]||null;}
   function current(s){const g=parentGoal(s),a=s.active;return g&&g.tasks&&a.task?g.tasks.find(t=>t.id===a.task)||g:g;}
@@ -146,5 +176,6 @@
     return true;
   }
   validateData();
-  return {VERSION:1,Data,clone,initial,validate,episode,gate,start,current,holdSeconds,sceneLine,sideLocation,consequences,interact,routes,travel,tick,switchActor,sidequest,leave,retry,cycle,facts};
+  return {VERSION:1,Data,clone,initial,validate,episode,gate,start,current,holdSeconds,sceneLine,sideLocation,consequences,interact,routes,travel,tick,switchActor,sidequest,leave,retry,cycle,facts,
+    G_EPISODE,G_COUNTER_X,G_OPENING_STOCK,gShop,canVisitGSafehouse,visitGSafehouse};
 });

@@ -1,6 +1,6 @@
 # Living World expansion
 
-This candidate turns the comic review into a playable sequence of 27 authored chapters, with home and Archive interludes and 11 optional quest chains. It uses the existing Night movement, fighting, store, save system, and in-repository character artwork.
+This candidate includes 28 authored chapters, with home and Archive interludes, an optional Fair Haven visit, and 11 optional quest chains. It uses the existing Night movement, fighting, store, save system, and in-repository character artwork.
 
 Start **Night Walker → Run Menu [C] → Living World — story expeditions**. The standalone companion introduces exploration, then arcade combat, signal work, paired operators, transport, and objective-led horror. Its later chapters contain comic spoilers. The native campaign uses the same chapters with additional story and day gates.
 
@@ -39,6 +39,20 @@ The visit unlocks Iona viewpoints for the player. Mike does not thereby learn Io
 Iona’s foot missions use the imported band-reference sprite candidate and directional combat, including aerial down-light and the three-contact bicycle kick. Source commits: `367978e` and `789e51b` from the existing Iona worktree. Artwork and provenance are retained under `art-review/iona-nightwalker`; integration does not imply final creator art approval. Vehicle missions continue to render their actual transport.
 
 Five new optional chains span separate chapters: **The Spare Key**, **The Repair That Held**, **An Unfinished Song**, **Who Takes Over?**, and **A Place Kept Ready**. Each step must be visited at its own location. Their final acknowledgments appear in the aftermath; the song grants no combat power. Missed steps remain available through revisits.
+
+## G’s Weapon Supply in Fair Haven
+
+After **The Work Continues**, select **Open for Business** on the expedition board. As Mike, follow the painted sign to the body shop and speak to G, Waldo’s brother. The conversation opens the shop counter. Check the blue gate in the service yard and report back to G to unlock **Return to G’s safehouse** on the board. That shortcut brings Mike straight to the counter on later visits.
+
+G begins with two Field Dressings and one First Aid Kit. He buys carried supplies for half their catalog price, rounded down. Each trade updates his stock, Mike’s budget, and the carried inventory together. His one-time $60 Field Lamp upgrade widens Mike’s light while exploring dark expeditions on foot.
+
+The sprites in `assets/chorus-g/` come from the original **TechOps Hero: G Character Asset Sheet**. G wears paint-stained overalls and a skull and Gothic cross tattoo on his left arm. The shop strip, `g-fair-haven.png`, uses seven 160 × 112 cells with a shared foot anchor at (42, 110). The final two show the staffed and empty counter. The dialogue strip, `g-dialogue.png`, contains two 96 × 114 expressions, neutral and speaking.
+
+The separate `g-karambit-poses.png` strip preserves four poses and their silver blade arcs from the sheet. From left to right they are **Light Attack (Karambit L)**, **Light Attack (Karambit R)**, **Heavy Attack (Combo)**, and **Evade/Dodge**. Each cell is 192 × 112 with a shared foot anchor at (96, 108), measured from the cell’s top-left corner. G uses the shop poses during his Fair Haven encounter.
+
+The street entrance uses the original exterior panel from **Fair Haven: G’s Weapon Supply**. The 512 × 288 crop frames the painted sign and open bay at dusk.
+
+[View the three campaign panels](qa/fair-haven/g-panels.png) · [View the shop on a portrait screen](qa/fair-haven/portrait-counter.webp)
 
 ## Chapters and maps
 
@@ -120,4 +134,4 @@ Run `node scripts/production_release_gate.js` for the complete registered produc
 
 Validation receipts distinguish uninterrupted checks from resumed playthroughs and fixture-assisted checks. Browser emulation is not a claim of physical iOS device qualification. Main-campaign gate behavior is covered by the domain tests; the complete original campaign has not been replayed end to end for this expansion.
 
-This branch is stacked on PR #128 (`codex/night-walker-store-items`, base commit `0fea6e76010697a7003e60894bd84b22054476d9`) so field supplies are usable within every applicable expedition. Retarget or rebase after that dependency merges, then rerun the production gate before release.
+The Fair Haven addition in PR #175 builds on the Living World candidate in PR #129, which in turn builds on the supply system in PR #128. Rerun the production gate when integrating those branches.
