@@ -15,7 +15,7 @@ function complete(s,e){
     A.validate(s);
   }assert.equal(s.active.finished,true);A.leave(s);
 }
-test('all twenty-seven chapters have a reachable objective sequence, including supported transports',()=>{const s=A.initial('standalone');for(const e of A.Data.episodes)complete(s,e);assert.equal(s.done.length,27);assert.equal(s.choices.source_handling,'isolate');assert.equal(s.flags.k_free,true);assert.equal(s.flags.oz_free,true);});
+test('all twenty-eight chapters have a reachable objective sequence, including supported transports',()=>{const s=A.initial('standalone');for(const e of A.Data.episodes)complete(s,e);assert.equal(s.done.length,28);assert.equal(s.choices.source_handling,'isolate');assert.equal(s.flags.k_free,true);assert.equal(s.flags.oz_free,true);});
 test('future chapters and native character reveals fail closed',()=>{const s=A.initial('campaign');assert.equal(A.gate(s,'service_ring',{}).open,false);assert.throws(()=>A.start(s,'fracture',{}));s.done=['service_ring','annex','pier'];assert.equal(A.gate(s,'rooftops',{day:4,facts:{violinist_revealed:true}}).open,false);assert.equal(A.gate(s,'rooftops',{day:5,facts:{violinist_revealed:true}}).open,true);assert.equal(A.gate(s,'rooftops',{day:5,facts:{}}).open,false);});
 test('fights and stored flags cannot substitute for human verification',()=>{const s=A.initial('standalone');s.done=['service_ring','three_calls'];A.start(s,'annex',{});s.active.encounters.any={cleared:true,hp:0};s.flags.annex_bypass=true;assert.equal(s.active.step,0);assert.equal(s.done.includes('annex'),false);s.active.step=4;s.active.room='exit';s.active.x=1289;s.active.y=396;assert.equal(A.interact(s).ok,false);});
 test('hold work pauses in menus, on movement, and on incoming damage',()=>{const s=A.initial();A.start(s,'service_ring',{});s.active.step=1;s.active.room='service';s.active.x=839;s.active.y=396;A.interact(s);A.tick(s,10,{x:839,y:396,vx:0,paused:true});assert.equal(s.active.hold,0);A.tick(s,10,{x:839,y:396,vx:0,paused:false});assert.equal(s.active.hold,.05,'slow frames are bounded');A.tick(s,.05,{x:839,y:396,vx:2});assert.equal(s.active.holding,false);A.interact(s);A.tick(s,.05,{x:839,y:396,vx:0,hurt:true});assert.equal(s.active.holding,false);});
@@ -31,4 +31,14 @@ test('suspended chapters resume their route, escort and partial work without nat
 test('choosing another unlocked chapter suspends the current revisit without losing it',()=>{const s=A.initial();s.done=['service_ring','annex'];A.start(s,'service_ring',{});s.active.step=1;s.active.hold=2;A.start(s,'annex',{});assert.equal(s.runs.service_ring.hold,2);A.start(s,'service_ring',{});assert.equal(s.active.step,1);assert.equal(s.active.hold,2);});
 test('invalid versions, actors, and positions are rejected without erasing the source',()=>{const s=A.initial();A.start(s,'service_ring',{});for(const edit of [x=>x.version=55,x=>x.active.x=NaN,x=>x.active.actor='iona',x=>x.active.room='invented']){const bad=A.clone(s);edit(bad);assert.throws(()=>A.validate(bad));}assert.equal(s.active.id,'service_ring');});
 test('production integration is lazy and remains under the startup script ceiling',()=>{const index=fs.readFileSync('index.html','utf8'),runtime=fs.readFileSync('runtime_night.js','utf8'),input=fs.readFileSync('night_combat_input.js','utf8'),guard=fs.readFileSync('production_wrapper_guard.js','utf8');assert(!index.includes('campaign_living_world'));assert(runtime.includes('openExpeditions'));assert(runtime.includes('expedition.checkpointNight()'));assert(input.includes('TechOpsLivingWorldRuntime.input(action)'));assert(guard.includes('expedition.afterStep(world(),arguments[0])'));assert(guard.includes('expedition.drawScene'));assert(!fs.readFileSync('campaign_living_world_runtime.js','utf8').match(/requestAnimationFrame|setInterval/));});
+test('G encounter is optional, scoped to Earth fracture, and cannot grant other milestones',()=>{
+ const s=A.initial('standalone'), e=A.episode('g_fair_haven');
+ assert.equal(A.gate(s,e.id,{}).open,false);
+ assert.deepEqual(e.after,['fracture']);
+ assert.equal(A.Data.episodes.some(other=>other.after.includes(e.id)),false);
+ assert.equal(e.privateCompletion,true);
+ assert.deepEqual(e.goals.flatMap(g=>g.sets||[]),['g_fair_haven_met']);
+ assert.equal(e.danger,0);
+ s.done=['fracture'];assert.equal(A.gate(s,e.id,{}).open,true);
+});
 console.log(JSON.stringify({suite:'living-world',checks,chapters:A.Data.episodes.length,sidequests:A.Data.sidequests.length}));

@@ -7,10 +7,11 @@
   if(root.TechOpsNightInput)return;
   let frameInput=null,jumpKey=false,jumpQueued=false,lastRuntime=null;
   let keyboardHorizontal=0,stickHorizontal=0,lastTap=null,shiftHeld=false,assistControls=false;
-  const jumpPointers=new Set(),bound=new WeakSet();
+  const jumpPointers=new Set(),weaponPointers=new Set(),bound=new WeakSet();
+  let weaponHeld=false;
   const directionTaps=[],directionHeld=new Set();
   const directionCodes={KeyA:-1,ArrowLeft:-1,KeyD:1,ArrowRight:1};
-  const keyMap={KeyE:'punch',Enter:'punch',KeyJ:'kick',KeyG:'grab',Space:'jump',ShiftLeft:'dash',ShiftRight:'dash'};
+  const keyMap={KeyE:'punch',Enter:'punch',KeyJ:'kick',KeyG:'grab',KeyF:'weapon',Space:'jump',ShiftLeft:'dash',ShiftRight:'dash'};
   function runtime(){const s=game();return s&&s.nightMode&&typeof s.nightMode==='object'?s.nightMode:typeof NM!=='undefined'?NM:root.NM;}
   function game(){return typeof S!=='undefined'?S:root.S;}
   function keyboard(){return typeof keys!=='undefined'?keys:(root.keys||{});}
@@ -34,11 +35,12 @@
   }
   function snapshot(k){return frameInput||root.TechOpsNightCombat.normalizeInput(k||keyboard(),joystick());}
   function inputTime(){return root.performance&&root.performance.now?root.performance.now():Date.now();}
-  function reset(){jumpKey=false;jumpQueued=false;jumpPointers.clear();directionTaps.length=0;directionHeld.clear();keyboardHorizontal=0;stickHorizontal=0;lastTap=null;shiftHeld=false;const c=runtime()?._nightCombat;if(c)c.dash=null;}
+  function reset(){jumpKey=false;jumpQueued=false;jumpPointers.clear();weaponHeld=false;weaponPointers.clear();directionTaps.length=0;directionHeld.clear();keyboardHorizontal=0;stickHorizontal=0;lastTap=null;shiftHeld=false;const c=runtime()?._nightCombat;if(c)c.dash=null;}
   function dispatch(action,k){
     if(!ready())return false;
     if(runtime()!==lastRuntime){reset();lastRuntime=runtime();}
     if(root.TechOpsLivingWorldRuntime&&root.TechOpsLivingWorldRuntime.input(action))return true;
+    if(action==='weapon')return root.TechOpsNightCombat.useWeapon(runtime(),snapshot(k));
     if(action==='punch'&&contextAction()&&typeof root.interact==='function'){root.interact();return true;}
     if(action==='jump'){jumpQueued=true;return true;}
     if(action==='dash')return root.TechOpsNightCombat.dash(runtime(),runtime().face||1);
@@ -83,6 +85,7 @@
       if(edge)jumpQueued=false;
       if(edge){n.jHeld=false;root.TechOpsNightCombat.jumpCancel(n);}
       k.arrowup=!!(edge||jumpKey||jumpPointers.size);
+      if(weaponHeld||weaponPointers.size)root.TechOpsNightCombat.useWeapon(n,frameInput,true);
       return step(dt);
     }finally{
       for(const rec of saved)if(rec.owned)k[rec.key]=rec.value;else delete k[rec.key];
@@ -104,11 +107,13 @@
       if(directionTaps.length>8)directionTaps.shift();
     }
     const action=keyMap[e.code];if(!action||!ready()||editable(e.target))return;
+    if(action==='weapon'&&!root.TechOpsNightCombat.equippedWeapon(runtime()))return;
     stop(e);if(e.repeat)return;
     dispatch(action);
+    if(action==='weapon')weaponHeld=true;
     if(action==='jump')jumpKey=true;
   }
-  function keyUp(e){directionHeld.delete(e.code);if(e.code==='Space')jumpKey=false;if(keyMap[e.code]&&ready()&&!editable(e.target))stop(e);}
+  function keyUp(e){directionHeld.delete(e.code);if(e.code==='Space')jumpKey=false;if(e.code==='KeyF'){if(!weaponHeld)return;weaponHeld=false;}if(keyMap[e.code]&&ready()&&!editable(e.target))stop(e);}
   function bindButton(button,action,legacy=false){
     if(!button||bound.has(button))return;bound.add(button);
     const press=e=>{
@@ -119,13 +124,15 @@
       if((e.type==='touchstart'||e.type==='mousedown')&&root.PointerEvent)return;
       if(e.type==='click'&&e.detail!==0)return;
       dispatch(action);
-      if(action==='jump'&&e.type!=='click'){
-        jumpPointers.add(e.pointerId===undefined?'fallback':e.pointerId);
+      if((action==='jump'||action==='weapon')&&e.type!=='click'){
+        (action==='jump'?jumpPointers:weaponPointers).add(e.pointerId===undefined?'fallback':e.pointerId);
         if(e.pointerId!==undefined&&button.setPointerCapture)try{button.setPointerCapture(e.pointerId);}catch(_){}
       }
     };
     const release=e=>{
-      jumpPointers.delete(e.pointerId===undefined?'fallback':e.pointerId);
+      const pointer=e.pointerId===undefined?'fallback':e.pointerId;
+      if(action==='weapon')weaponPointers.delete(pointer);
+      if(action==='jump')jumpPointers.delete(pointer);
       if((e.type==='pointercancel'||e.type==='touchcancel')&&!jumpPointers.size)jumpQueued=false;
       if(ready())e.preventDefault();
     };
@@ -154,6 +161,17 @@
       const id='night-input-'+action;let b=doc.getElementById(id);
       if(!b){b=doc.createElement('button');b.id=id;b.type='button';b.className='v55-nbtn night-input-action';b.textContent=action.toUpperCase();b.setAttribute('aria-label',action==='grab'?'Grab or throw enemy':action==='kick'?'Directional kick':'Jump');box.appendChild(b);bindButton(b,action);}
       b.hidden=!active||(action==='grab'&&!assistControls);b.disabled=!enabled;
+    }
+    const item=active&&root.TechOpsNightCombat.equippedWeapon?.(runtime());
+    let use=doc.getElementById('night-input-weapon');
+    if(item&&!use){
+      use=doc.createElement('button');use.id='night-input-weapon';use.type='button';use.className='v55-nbtn night-input-action';use.textContent='USE';box.appendChild(use);bindButton(use,'weapon');
+    }
+    if(use){
+      use.hidden=!item;use.disabled=!enabled||!item;
+      if(item&&use.dataset.weaponId!==item.id){
+        use.dataset.weaponId=item.id;use.title='Use '+item.name+' (F)';use.setAttribute('aria-label',use.title);
+      }
     }
     const dash=Array.from(box.children).find(b=>/DASH/.test(b.textContent||'')&&!b.id);
     if(dash){bindButton(dash,'dash');dash.hidden=active&&!assistControls;}

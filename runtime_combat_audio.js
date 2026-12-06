@@ -9,6 +9,7 @@
   const CUES = Object.freeze({
     windup:   { label:'SWING', body:220, end:100, noise:.025, filter:1800, length:.075, gain:.35, priority:0 },
     whiff:    { label:'MISS', body:160, end:90, noise:.035, filter:1100, length:.09, gain:.25, priority:0 },
+    'weapon-use': { label:'WEAPON', body:260, end:72, noise:.055, filter:1950, length:.085, gain:.70, priority:1 },
     grab:     { label:'GRAB', body:145, end:85, noise:.05, filter:900, length:.09, gain:.7, priority:1 },
     jab:      { label:'HIT', body:150, end:58, noise:.085, filter:1800, length:.1, gain:.9, priority:1 },
     cross:    { label:'CROSS', body:125, end:45, noise:.1, filter:2100, length:.13, gain:1, priority:1 },

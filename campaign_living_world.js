@@ -4,12 +4,72 @@
   const clone=x=>JSON.parse(JSON.stringify(x));
   const assert=(ok,message)=>{if(!ok)throw new Error(message);};
   const episode=id=>Data.episodes.find(e=>e.id===id);
+  const G_EPISODE = 'g_fair_haven';
+  const G_COUNTER_X = 850;
+  const G_OPENING_STOCK = Object.freeze({supply_dressing: 2, supply_firstaid: 1});
+  const G_PART_SLOTS = Data.gPartSlots;
+  const G_RECIPES = Data.gRecipes;
+  function gShop(s) {
+    return s.gShop || {stock: {...G_OPENING_STOCK}, fieldLamp: false};
+  }
+  function gRecipe(id) {
+    const recipe=G_RECIPES.find(item=>item.id===id);
+    assert(recipe,'Unknown Fair Haven blueprint');
+    return recipe;
+  }
+  function gBuildStatus(s,id) {
+    gRecipe(id);
+    const entry=s.gBuilds?.[id];
+    const collected=G_PART_SLOTS.map(slot=>slot.id).filter(slot=>entry?.collected.includes(slot));
+    return {owned:entry?.owned===true,collected};
+  }
+  function nearGPoint(s,room,x) {
+    const visit=s.active;
+    return !!(s.flags.g_fair_haven_met && visit?.id===G_EPISODE && visit.room===room &&
+      Math.hypot(visit.x+11-x,visit.y+17-413)<=96);
+  }
+  function collectGPart(s,id,slot) {
+    validate(s);
+    const recipe=gRecipe(id);
+    assert(typeof slot==='string'&&Object.hasOwn(recipe.parts,slot),'Unknown Fair Haven part');
+    const part=recipe.parts[slot];
+    if(!nearGPoint(s,part.room,part.x))return false;
+    const progress=gBuildStatus(s,id);
+    if(progress.owned||progress.collected.includes(slot))return false;
+    progress.collected.push(slot);
+    s.gBuilds=s.gBuilds||{};
+    s.gBuilds[id]=progress;
+    return true;
+  }
+  function buildGWeapon(s,id) {
+    validate(s);
+    const progress=gBuildStatus(s,id);
+    if(!nearGPoint(s,'shop',G_COUNTER_X)||progress.owned||progress.collected.length!==G_PART_SLOTS.length)return false;
+    s.gBuilds[id]={owned:true,collected:[]};
+    return true;
+  }
   const initial=scope=>({version:1,scope:scope==='campaign'?'campaign':'standalone',done:[],flags:{},choices:{},side:{},knowledge:{},runs:{},active:null});
   const active=s=>s&&s.active;
   function validate(s){
     assert(s&&s.version===1&&['campaign','standalone'].includes(s.scope),'Unsupported expedition save');
     assert(Array.isArray(s.done)&&s.done.every(id=>episode(id))&&new Set(s.done).size===s.done.length,'Invalid completed chapters');
     for(const key of ['flags','choices','side','knowledge','runs'])assert(s[key]&&typeof s[key]==='object'&&!Array.isArray(s[key]),'Invalid '+key);
+    if (s.gShop !== undefined) {
+      const shop = s.gShop;
+      assert(shop && typeof shop.fieldLamp === 'boolean' && shop.stock && typeof shop.stock === 'object' && !Array.isArray(shop.stock), 'Invalid Fair Haven shop');
+      assert(Object.keys(shop.stock).length === Object.keys(G_OPENING_STOCK).length &&
+        Object.keys(G_OPENING_STOCK).every(id => Number.isSafeInteger(shop.stock[id]) && shop.stock[id] >= 0), 'Invalid Fair Haven stock');
+    }
+    if(s.gBuilds!==undefined){
+      assert(s.gBuilds && typeof s.gBuilds==='object' && !Array.isArray(s.gBuilds),'Invalid Fair Haven weapon inventory');
+      for(const [id,entry] of Object.entries(s.gBuilds)){
+        const recipe=gRecipe(id);
+        assert(entry && typeof entry.owned==='boolean' && Array.isArray(entry.collected) &&
+          new Set(entry.collected).size===entry.collected.length &&
+          entry.collected.every(slot=>typeof slot==='string'&&Object.hasOwn(recipe.parts,slot)) &&
+          (!entry.owned||entry.collected.length===0),'Invalid Fair Haven weapon progress');
+      }
+    }
     assert(Object.keys(s.flags).length<200&&Object.values(s.flags).every(x=>x===true),'Invalid world consequences');
     for(const [id,n] of Object.entries(s.side)){const q=Data.sidequests.find(q=>q.id===id);assert(q&&Number.isInteger(n)&&n>=0&&n<=q.steps.length,'Invalid side quest');}
     for(const value of Object.values(s.knowledge))assert(Array.isArray(value)&&value.length<200&&value.every(t=>typeof t==='string'&&t.length<4000),'Invalid viewpoint record');
@@ -53,6 +113,24 @@
     const e=episode(id),old=s.runs[id];
     s.active=!restart&&old&&!old.finished?clone(old):{id,room:e.rooms[0].id,actor:e.actor,step:0,x:150,y:396,elapsed:0,hold:0,holding:false,escort:null,encounters:{},variant:old?(old.variant+1)%2:(Data.episodes.indexOf(e)%2),finished:false};
     return s.active;
+  }
+  function canVisitGSafehouse(s) {
+    return s.done.includes(G_EPISODE) && s.flags.g_fair_haven_met === true;
+  }
+  function visitGSafehouse(s, native) {
+    assert(canVisitGSafehouse(s), 'Finish the Fair Haven encounter first.');
+    const previousRun = s.active?.id === G_EPISODE ? s.active : s.runs[G_EPISODE];
+    const visit = start(s, G_EPISODE, native, false);
+    // A regular revisit can replay the story. Returning to the counter during
+    // that replay preserves its current objective and dialogue cursor.
+    if (!previousRun || previousRun.finished) {
+      visit.finished = true;
+      visit.step = episode(G_EPISODE).goals.length;
+    }
+    visit.room = 'shop';
+    visit.x = G_COUNTER_X - 65;
+    visit.y = 396;
+    return visit;
   }
   function parentGoal(s){const a=active(s);return a&&episode(a.id).goals[a.step]||null;}
   function current(s){const g=parentGoal(s),a=s.active;return g&&g.tasks&&a.task?g.tasks.find(t=>t.id===a.task)||g:g;}
@@ -142,9 +220,22 @@
   function cycle(s){const a=s.active,e=episode(a.id),room=e.rooms.findIndex(r=>r.id===a.room),phase=(a.elapsed+room*2+a.variant*3)%10;return {on:phase>5&&phase<8.5,warning:phase>4&&phase<=5,x:1070+Math.sin(phase)*90,phase};}
   function facts(c){const f=Object.assign({},c&&c.flags||{},c&&c.story&&c.story.facts||{});if(f.tuesday_morning_reached)f.tuesday_morning=true;return {facts:f,day:c&&c.campaign&&c.campaign.day||0};}
   function validateData(){
+    const recipeIds=new Set(),shopRooms=episode(G_EPISODE).rooms;
+    for(const recipe of G_RECIPES){
+      assert(recipe.id && recipe.name && !recipeIds.has(recipe.id),'Invalid or duplicate Fair Haven blueprint');
+      recipeIds.add(recipe.id);
+      assert(Object.keys(recipe.parts).length===G_PART_SLOTS.length,'A buildable requires exactly three parts');
+      for(const {id} of G_PART_SLOTS){
+        const part=recipe.parts[id];
+        assert(part && shopRooms.some(room=>room.id===part.room) && Number.isFinite(part.x) &&
+          part.x>200 && part.x<1500 && part.hint,'Missing or unreachable Fair Haven part');
+      }
+    }
     const seen=new Set();for(const e of Data.episodes){assert(!seen.has(e.id),'Duplicate episode');for(const p of e.after)assert(seen.has(p),'Out-of-order chapter');seen.add(e.id);const rooms=new Set(e.rooms.map(r=>r.id));assert(rooms.size===e.rooms.length,'Duplicate room');for(const g of e.goals.flatMap(g=>[g,...g.tasks||[]])){assert(rooms.has(g.room)&&g.x>200&&g.x<1500,'Unreachable goal');assert(!g.options||!g.answer||g.options.some(o=>o[0]===g.answer),'Missing supported choice');}for(const r of e.routes)assert(rooms.has(r.from)&&rooms.has(r.to),'Unknown route');assert(e.goals.at(-1).kind==='finish','Missing authored ending');}
     return true;
   }
   validateData();
-  return {VERSION:1,Data,clone,initial,validate,episode,gate,start,current,holdSeconds,sceneLine,sideLocation,consequences,interact,routes,travel,tick,switchActor,sidequest,leave,retry,cycle,facts};
+  return {VERSION:1,Data,clone,initial,validate,episode,gate,start,current,holdSeconds,sceneLine,sideLocation,consequences,interact,routes,travel,tick,switchActor,sidequest,leave,retry,cycle,facts,
+    G_EPISODE,G_COUNTER_X,G_OPENING_STOCK,gShop,canVisitGSafehouse,visitGSafehouse,
+    G_RECIPES,G_PART_SLOTS,gBuildStatus,collectGPart,buildGWeapon};
 });

@@ -37,6 +37,38 @@ for(const dir of ['left','right','up']){
  for(const flag of ['_v736','_sector04']){const other={...f.n,[flag]:{}};assert.equal(f.api.active(other),false);assert.equal(f.api.attack(other,{}),false);assert.equal(f.api.stepEnemy(other,f.e,.016),false);}
 }
 // Verify the actual integration surfaces retain one loop and apply damage at contact.
+{
+ const {root,n,e,api}=fixture(),pressed={};
+ root.S.nightMode=n;
+ let item={id:'test-smg',name:'Test SMG',family:'smg',reach:300,damage:20,cooldown:200};
+ root.TechOpsSafehouseArms={equipped:()=>item};
+ root.addEventListener=(type,listener)=>{pressed[type]=listener;};
+ vm.runInNewContext(fs.readFileSync('night_combat_input.js','utf8'),root);
+ const key={code:'KeyF',preventDefault(){},stopImmediatePropagation(){}};
+ const step=()=>{n.hitStop=0;root.TechOpsNightInput.runStep(dt=>api.tick(n,dt,{}),.05,{},{});};
+ e.x=200;root.TechOpsNightInput.runStep(()=>{},.01,{},{});
+ pressed.keydown(key);assert.equal(e.hp,180,'equipped damage beyond melee reach');
+ for(let i=0;i<4;i++)step();
+ assert.equal(e.hp,180,'cooldown is enforced when held');
+ step();assert.equal(e.hp,160,'automatic class repeats at its listed cooldown');
+ pressed.keyup(key);for(let i=0;i<5;i++)step();
+ assert.equal(e.hp,160,'release stops automatic use');
+ item={...item,id:'test-bow',family:'bow',damage:35,reach:150};
+ e.x=280;pressed.keydown(key);
+ for(let i=0;i<5;i++)step();
+ assert.equal(e.hp,160,'catalogue reach gates hits');
+ e.x=200;for(let i=0;i<5;i++)step();
+ assert.equal(e.hp,160,'holding a bow cannot repeat');
+ pressed.keyup(key);pressed.keydown(key);assert.equal(e.hp,125,'new press uses newly equipped stats');
+ pressed.keyup(key);for(let i=0;i<5;i++)step();
+ for(const field of ['_sector04','_v736','drive']){n[field]={};assert.equal(api.useWeapon(n),false);delete n[field];}
+ n._livingWorld={};for(const viewpoint of ['k','waldo','iona','felicia','katrin','manchez',null]){
+   root.TechOpsLivingWorldRuntime={viewpoint:()=>viewpoint};assert.equal(api.useWeapon(n),false);
+ }
+ root.TechOpsLivingWorldRuntime={viewpoint:()=>'mike'};assert.equal(api.equippedWeapon(n),item);
+ root.S.inDialog=true;assert.equal(api.useWeapon(n),false);root.S.inDialog=false;
+ delete n._livingWorld;item=null;assert.equal(api.useWeapon(n),false);
+}
 const hooks=fs.readFileSync('night_hooks.js','utf8'),boot=fs.readFileSync('production_bootstrap.js','utf8');
 // Run the real player/enemy step at normal and slow render cadences. A launched
 // enemy must remain reachable when the follow-up attack reaches its contact frame.

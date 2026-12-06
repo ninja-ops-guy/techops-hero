@@ -94,6 +94,24 @@
     ctx.save();
     try {
       ctx.scale(view.scaleX, view.scaleY); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
+      if(Number.isFinite(options.safehouseBudget)&&!combat&&!caption){
+        const insets=safeArea(), x=Math.max(l.pad,insets.left), y=Math.max(l.top,insets.top);
+        const width=Math.min(182,Math.max(46,l.menu.x-x-l.gap));
+        const heading=d.name||n.district;
+        const balance='HP '+Math.round(clamp(n.hp,0,100))+'   $'+Math.round(options.safehouseBudget);
+        ctx.font='bold '+HEADING+'px monospace';const titleLines=wrap(ctx,heading,width-20);
+        ctx.font=BODY+'px monospace';const stats=wrap(ctx,balance,width-20);
+        const height=(titleLines.length+stats.length)*LINE+10;
+        panel(ctx,x,y,width,height);ctx.fillStyle=d.accent||'#e4b57a';ctx.fillRect(x,y,2,height);
+        let baseline=y+18;
+        for(const line of titleLines){text(ctx,line,x+9,baseline,d.accent,true);baseline+=LINE;}
+        for(const line of stats){text(ctx,line,x+9,baseline,'#e4ecdf');baseline+=LINE;}
+        receipt.panels.push({role:'safehouse',x,y,width,height});
+        receipt.text.push({role:'district',lines:titleLines},{role:'vitals',lines:stats});
+        receipt.bottom=Math.max(y+height,l.menu.y+l.menu.height);
+        root.__techOpsNightHudEvidence=receipt;
+        return true;
+      }
       const leftX = l.pad, rightX = leftX + l.left + l.gap;
       ctx.font = 'bold ' + HEADING + 'px monospace';
       const districtLines = wrap(ctx, d.name || n.district, l.copyWidth);

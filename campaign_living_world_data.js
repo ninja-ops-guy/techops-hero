@@ -205,8 +205,18 @@
     goal('repair','Repair it with the person who uses it','floor',1300,'hold','Run the actual task together, then leave a clear handoff.',{seconds:4}),
     goal('remember','Read the consequences people kept','desk',1000,'consequence','The service desk keeps a record of routes, shared work and places made ready.'),
     goal('end','Go home when the handoff is accepted','home',1200,'finish','Someone else owns tomorrow’s queue. Mike can leave. Ordinary life has changed, and it remains worth returning to.')]);
+  // Optional Chorus encounter. Mike's visit does not establish Waldo's private reunion.
+  add('g_fair_haven','Open for Business','The Chorus / Fair Haven','rest','mike',['fracture'],[
+    room('street','Fair Haven industrial street','fracture','G’S WEAPON SUPPLY / OPEN'),
+    room('shop','G’s Weapon Supply','garage','PARTS & SUPPLIES'),
+    room('yard','Sheltered service yard','shelter','CUSTOMER PARKING')],[
+    goal('approach','Find the lit shop entrance','street',650,'inspect','A hand-painted sign reads G’s Weapon Supply. Through the glass, the shopkeeper reaches up to turn the deadbolt. A skull and a Gothic cross cover his left arm. Two sheathed karambits hang at the waist of his paint-stained overalls.'),
+    scene('meet_g','Speak with G','shop',850,[['G','Door sticks. Give it a shoulder.'],['Mike','You just painted that sign?'],['G','Yesterday. Still got half the blue on my pants. If you see my brother Waldo, tell him I kept the yard open.'],['Mike','Let me take a look. I want to be able to tell him how to get in.']],['g_fair_haven_met']),
+    goal('check_yard','Check the sheltered service yard','yard',950,'inspect','Beyond the service bay, two folding chairs sit under an awning. The yard gate opens onto the alley. Mike tries the latch from both sides.'),
+    goal('return','Confirm the meeting point with G','shop',850,'finish','“Blue gate off the alley,” Mike says. G nods and puts a second mug beside the till. The shop is open for return visits.')],
+    {bridge:'Fair Haven, during the Earth fracture.',premise:'One shop on the industrial street still has its lights on. Follow the smell of fresh paint to the old service bay.',privateCompletion:true});
   // Insert the expansions at their dramatic transitions, preserving old completion records.
-  const order=['service_ring','three_calls','annex','pier','rooftops','hangar','prison','home','waldo_visit','low_quarter','dock','iona_local','iona_pressure','archive','factory_heist','last_shift','moving_safehouse','fracture','iona_blackout','borrowed_skill','morrow_array','factory_return','no_common_channel','hold_receiving','iona_receiving','low_return','queue_afterward'];
+  const order=['service_ring','three_calls','annex','pier','rooftops','hangar','prison','home','waldo_visit','low_quarter','dock','iona_local','iona_pressure','archive','factory_heist','last_shift','moving_safehouse','fracture','g_fair_haven','iona_blackout','borrowed_skill','morrow_array','factory_return','no_common_channel','hold_receiving','iona_receiving','low_return','queue_afterward'];
   const prerequisites={annex:['three_calls'],low_quarter:['waldo_visit'],archive:['iona_pressure'],fracture:['moving_safehouse'],factory_return:['morrow_array'],low_return:['iona_receiving']};
   episodes.forEach(e=>{if(prerequisites[e.id])e.after=prerequisites[e.id];if(e.actor==='iona')e.requiresVisit=true;});
   episodes.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
@@ -222,5 +232,18 @@
   chain('place_ready','A Place Kept Ready',[
     ['pier','receiver',650,'Agree a staffed receiving place','The contact records capacity and a callback.'],['hold_receiving','desk',800,'Recheck the place with its attendant','The place remains useful because someone is actually here.'],['queue_afterward','home',1000,'Remember who kept the place ready','A receiving place is work people keep doing.']], 'place_kept');
 
-  return {version:2,episodes,sidequests};
+  const gPartSlots=Object.freeze([
+    Object.freeze({id:'barrel',label:'Barrel'}),
+    Object.freeze({id:'chassis',label:'Chassis'}),
+    Object.freeze({id:'stock',label:'Stock'})
+  ]);
+  const gRecipes=[{
+    id:'rw01',name:'RW-01',
+    parts:{
+      barrel:{room:'street',x:430,hint:'In a case on the street, left of the lit service bay.'},
+      chassis:{room:'shop',x:490,hint:'In a case by the workshop shelves, left of G’s counter.'},
+      stock:{room:'yard',x:1210,hint:'In a case on the ground to the right of the blue gate.'}
+    }
+  }];
+  return {version:2,episodes,sidequests,gPartSlots,gRecipes};
 });

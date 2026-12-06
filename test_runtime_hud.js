@@ -18,6 +18,20 @@ function fixture(width = 568, height = 320) {
   return { root,n,api:root.TechOpsRuntimeHud,ctx,ops,stack,options,width,height };
 }
 function draw(f) { return f.api.drawNight(f.ctx, f.n, f.options); }
+for(const [w,h] of [[320,568],[390,844],[844,390],[1280,800]]){
+  const f=fixture(w,h);
+  f.options.safehouseBudget=300;f.options.district.name='Open for Business';
+  f.root.TechOpsCombatAudio.caption=()=>'';
+  assert.ok(draw(f));
+  const receipt=f.root.__techOpsNightHudEvidence,card=receipt.panels[0];
+  assert.equal(card.role,'safehouse');
+  assert.ok(card.x+card.width<=receipt.menu.x&&card.width<=182,'the shop sign and menu stay clear');
+  assert.ok(receipt.text.find(t=>t.role==='vitals').lines.join(' ').includes('$300'),'use spendable shop budget');
+  assert.equal(f.stack.length,0);
+  f.root.TechOpsCombatAudio.caption=()=>'[FOOTSTEPS]';
+  assert.ok(draw(f));
+  assert.ok(f.root.__techOpsNightHudEvidence.text.some(t=>t.role==='caption'),'audio captions keep their normal panel');
+}
 function cssText(f) { return f.ops.filter(o => o.type === 'text').map(o => ({ ...o, x:o.x / f.ctx.canvas.width * f.width, y:o.y / f.ctx.canvas.height * f.height, width:o.width / f.ctx.canvas.width * f.width, font:o.font / f.ctx.canvas.height * f.height })); }
 for (const [width,height] of [[568,320],[844,390],[320,568],[390,844],[1280,800]]) {
   const f=fixture(width,height), before=JSON.stringify(f.n);
