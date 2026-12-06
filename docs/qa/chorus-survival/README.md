@@ -22,8 +22,8 @@ The desktop WebKitGTK check entered a new game, installed a completed-siege fixt
 
 The independent first-person browser route used keyboard controls to mantle the service ledge, walk off its far side, turn, vault the rail, and restore the first relay. Desktop and 390 × 844 layouts also covered firing, pausing, and reloading. Portrait pointer actions were emulated. The standalone practice export also entered its first round with storage disabled. The five-round clear, hidden exit, next round, and recovery of a pinned partner were exercised in the world simulation.
 
-The side-view capture stages the player beside the first Downtown loading rail in the production street renderer.
+The side-view captures stage the player beside the first Downtown loading rail and a platform lip. The native directional input, simulation and renderer produce each airborne frame.
 
-[Downtown rail](downtown-rail.webp) · [Browser results](browser-results.json) · [Siege confirmation](siege-closeout.webp) · [Return to the board](resume-board.webp) · [Safehouse](safehouse.webp) · [Rail](first-person-rail.webp) · [Phone layout](phone-layout.webp)
+[Downtown rail](downtown-rail.webp) · [Vault](downtown-vault.webp) · [Mantle](downtown-mantle.webp) · [Browser results](browser-results.json) · [Siege confirmation](siege-closeout.webp) · [Return to the board](resume-board.webp) · [Safehouse](safehouse.webp) · [Rail](first-person-rail.webp) · [Phone layout](phone-layout.webp)
 
 The first-person scenery uses original pixel textures and existing Sector 04 and Plating atlas artwork. These captures are candidate gameplay visuals. Final illustration and motion still need creator visual review under the [3D visual standard](https://github.com/ninja-ops-guy/techops-hero/pull/171).

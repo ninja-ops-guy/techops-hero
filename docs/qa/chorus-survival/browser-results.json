@@ -91,5 +91,21 @@
     "invalidWorld": true,
     "pagehide": true,
     "staleWrite": true
+  },
+  "nightWalker": {
+    "pass": true,
+    "fixture": "Production Downtown initialization on Intern, staged avatar at x350 y296 on loading platform and at x273 y314 on lip descent; native controller and simulation input and six/four frames before captured canvas.",
+    "vault": {
+      "x": 360.2,
+      "y": 272.50546331683586,
+      "msg": "Vault",
+      "onGround": false
+    },
+    "mantle": {
+      "x": 297.40000000000003,
+      "y": 296.5357845786109,
+      "msg": "Mantle",
+      "onGround": false
+    }
   }
 }
