@@ -42,6 +42,168 @@
     return '<button type="button" data-day-action="' + action + '"' +
       (value ? ' data-value="' + esc(value) + '"' : '') + (attrs || '') + '>' + label + '</button>';
   }
+  const shippingId = 'shipping_cannot_print';
+  function isPilot(station) {
+    return station.ticketId === shippingId || station.caseId === 'printer_queue_blocked';
+  }
+
+  // Every entry is reached through the existing record's evidence IDs in collection order.
+  // The body of each note comes from the original observation on its actual surface.
+  const findings = {
+    shipping: {
+      printer_self_test: ['Printer self-test', 'The local self-test printed cleanly.'],
+      queue_trace: ['Print Center · clerk job', 'The clerk’s label reached the queue and was denied at authorization.'],
+      compare_user: ['Print Center · lead job', 'The same label printed for the lead on this workstation.']
+    },
+    finance: {
+      printer_self_test: ['Printer self-test', 'The paper path is clear. The local test page printed.'],
+      queue_head: ['Finance queue · job order', 'One malformed batch is at the head of the queue. Later jobs are waiting.'],
+      requester_access: ['Finance queue · authorization', 'The clerk’s job passed authorization and is waiting in the queue.']
+    }
+  };
+
+  function reason(station, record, guess, result) {
+    const has = id => record.evidence.includes(id);
+    if (result.needsEvidence) {
+      if (station.ticketId === shippingId) return 'Follow the clerk’s label through Print Center to locate the failed step.';
+      if (!has('printer_self_test')) return 'Inspect the printer itself to test whether it can produce a local page.';
+      if (!has('requester_access')) return 'Read the clerk’s authorization result before deciding what held the job.';
+      return 'Inspect the head of the queue to identify what is holding the packet.';
+    }
+    if (result.correct) return station.ticketId === shippingId ? 'The clerk’s label fails at authorization.' : 'The malformed batch holds up later jobs.';
+    if (station.ticketId === shippingId) {
+      if (has('queue_trace')) return 'The clerk’s job reached the queue and stopped at authorization. Compare that step with your explanation.';
+      if (has('compare_user')) return 'The lead printed the same label on this workstation. Trace the clerk’s job to find where it stops.';
+    } else if (guess === 'permissions') {
+      return has('requester_access') ? 'The clerk’s job passed authorization and is waiting. Look at the jobs ahead of it.' :
+        'The job order alone cannot establish who can print. Check job authorization.';
+    } else if (guess === 'paper_jam') {
+      return has('printer_self_test') ? 'The local test page came out clean. Inspect where the submitted jobs are waiting.' :
+        'Check the paper path and run the local test page before ruling on a jam.';
+    }
+    return 'Run another check that separates these explanations.';
+  }
+
+  const shippingCauses = {
+    driver_issue: 'Faulty printer driver',
+    spooler_queue: 'Jobs stuck in the spooler',
+    permissions: 'Clerk lacks Print access',
+    network_path: 'Printer network path is down'
+  };
+
+  function evidenceView(station, data, session) {
+    const {record, def} = data, shipping = station.ticketId === shippingId;
+    const labels = shipping ? findings.shipping : findings.finance;
+    const observations = record.evidence.flatMap(id => {
+      const item = def.evidence.find(e => e.id === id);
+      return item && labels[id] ? [{id, source: labels[id][0], summary: labels[id][1], raw: item.text, observation: true}] : [];
+    });
+    const log = observations.slice();
+    function add(id, source, summary, raw) {
+      log.push({id, source, summary, raw: raw || summary});
+    }
+    if (record.hypothesis) {
+      const hypothesis = def.hypotheses.find(h => h.id === record.hypothesis);
+      add('diagnosis', 'Work Order · supported cause', shipping && shippingCauses[record.hypothesis] || (hypothesis ? hypothesis.label : record.hypothesis));
+    }
+    if (record.authorized) add('authorized', 'Accounts payable clerk', 'The clerk confirmed ownership and can resend the batch.', def.authorization);
+    if (record.workaroundTestPassed) add('workaround', 'Shipping lead', 'The urgent batch printed under the lead’s own account.');
+    if (record.fixApplied) add('repair', shipping ? 'Queue Security' : 'Finance queue',
+      shipping ? 'Approved group Print access restored. Session token refreshed.' : 'The identified job was removed. Its owner sent one clean copy.', def.remediation);
+    if (record.technicalCheckPassed || record.technicalVerified) add('technical', shipping ? 'Print Center · clerk retest' : 'Finance queue · retest',
+      shipping ? 'A new clerk job reached the printer.' : 'Later jobs advanced and one replacement packet printed.', shipping ? def.technicalCheck : undefined);
+    if (data.complete) {
+      const ticket = shipping && data.state.tickets[station.ticketId];
+      add('handoff', 'Work Order · handoff', fullyRestored(ticket) ? def.requesterCheck :
+        'Recorded outcome: ' + (ticket.humanOutcome || 'unrecorded') + ' · verification: ' + (ticket.verification || 'unrecorded'));
+    }
+    const history = log.map(n => '<li tabindex="-1" data-note-id="' + esc(n.id) + '"' +
+      (n.observation ? ' class="day-evidence-item" data-evidence-id="' + esc(n.id) + '"' : '') +
+      '><strong>' + esc(n.source) + '</strong><span>' + esc(n.raw) + '</span></li>');
+    const last = observations.find(n => n.raw === session.notice) || log[log.length - 1];
+    const latest = last ? '<div class="day-latest day-observation"><strong>' +
+      button(esc(last.source), 'case-source', last.id, ' title="Open the source in Case notes"') + '</strong><p>' + esc(last.summary) + '</p></div>' : '';
+    const message = session.notice && !log.some(n => n.raw === session.notice || n.summary === session.notice) ?
+      '<p class="doors-message" role="status" data-error="' + !!session.error + '">' + esc(session.notice) + '</p>' : '';
+    return {latest, message, notes: '<details class="day-case-notes"><summary>Case notes</summary>' +
+      (history.length ? '<ol>' + history.join('') + '</ol>' : '<p>No checks recorded yet.</p>') + '</details>'};
+  }
+
+  function fullyRestored(ticket) {
+    return !ticket || (ticket.verification === 'strong' && ticket.humanOutcome === 'restored');
+  }
+
+  function openSource(box, id) {
+    const notes = box.querySelector('.day-case-notes');
+    const row = Array.from(notes.querySelectorAll('[data-note-id]')).find(node => node.dataset.noteId === id);
+    if (row) {
+      notes.open = true;
+      row.focus();
+      row.scrollIntoView({block:'nearest'});
+    }
+  }
+
+  function pilotStep(station, data, session) {
+    const shipping = station.ticketId === shippingId, rec = data.record;
+    const screen = session.surface === 'screen', shippingPrinter = station.id === 'shipping_printer';
+    const work = (label, action, app) => screen ? button(label, action, app) :
+      shippingPrinter ? button('Walk to Shipping workstation', 'route', 'shipping_workstation') : button('02 · Open Doors', 'screen');
+    const has = id => rec.evidence.includes(id);
+    if (data.complete) {
+      const ticket = shipping && data.state.tickets[station.ticketId];
+      const partial = !fullyRestored(ticket);
+      return [partial ? 'Handoff recorded' : 'Service restored. Task verified.', partial ?
+        esc('Recorded outcome: ' + ticket.humanOutcome + ' · verification: ' + ticket.verification) : esc(data.def.requesterCheck)];
+    }
+    if (rec.phase === 'workaround_verify') return ['Can the urgent batch ship using the lead’s labels?',
+      button('Return to requester to verify limited service', 'requester-route', station.ticketId)];
+    if (rec.technicalCheckPassed || rec.technicalVerified) return [shipping ? 'Can the clerk use the actual customs label?' : 'Is the reconciliation packet complete?',
+      shipping ? button('Return to requester for verification', 'requester-route', station.ticketId) :
+        button('Ask the clerk to check the pages and reconciliation details', 'requester')];
+    if (rec.fixApplied) return [shipping ? 'Will a test label print under the clerk’s account?' : 'Did the waiting jobs advance and one replacement packet print?',
+      work('Open verification tool', 'doors-test-tool')];
+    if (rec.hypothesis) {
+      if (!shipping && !rec.authorized) return ['Does the clerk own the blocked batch and have a copy to resend?',
+        button('Confirm ownership and permission with the clerk', 'authorize')];
+      return [shipping ? 'How will you restore label printing?' : 'Which job has the clerk approved for replacement?',
+        work('Open repair tool', 'doors-repair-tool') + (screen && shipping ?
+          button('Have the lead print this batch · temporary workaround', 'workaround') : '')];
+    }
+    if (rec.evidence.length >= 2 && (screen || !shippingPrinter)) {
+      const choices = data.def.hypotheses.filter(h => !rec.ruledOut.includes(h.id)).map(h => button(esc(shipping ? shippingCauses[h.id] || h.label : h.label), 'hypothesis', h.id)).join('');
+      let another = '';
+      if (!has('printer_self_test')) another = shipping ? button('Walk to label printer', 'route', 'shipping_printer') : screen ? button('Inspect equipment', 'physical') : '';
+      if (data.def.evidence.some(e => e.surface === 'screen' && !has(e.id))) another += work('Check another clue', 'doors-open', shipping ? 'print' : 'device');
+      return ['Which cause fits your observations?', choices + another];
+    }
+    if (shippingPrinter) return [has('printer_self_test') ? 'Where does the clerk’s label stop?' : 'Can the printer produce a local test page?',
+      button('Walk to Shipping workstation', 'route', 'shipping_workstation')];
+    const prompt = shipping ? has('queue_trace') ? 'What happens when the lead sends the same label?' : 'Where does the clerk’s label stop?' :
+      !screen && !has('printer_self_test') ? 'Can the Finance printer produce a local page?' : 'What happened to the clerk’s print job?';
+    return [prompt, work(shipping ? 'Trace a test label' : 'Inspect the Finance queue', 'doors-open', shipping ? 'print' : 'device')];
+  }
+
+  function pilotPanel(station, data, session, visual, canScreen) {
+    const physical = session.surface === 'physical', shipping = station.ticketId === shippingId;
+    const [question, actions] = pilotStep(station, data, session);
+    const info = evidenceView(station, data, session), rec = data.record;
+    const phase = data.complete ? 'Handoff' : rec.technicalVerified || rec.technicalCheckPassed || rec.fixApplied || rec.phase === 'workaround_verify' ? 'Verify' :
+      rec.hypothesis ? 'Repair' : rec.evidence.length >= 2 ? 'Diagnose' : 'Observe';
+    const questionHtml = '<small class="day-eyebrow">' + (shipping ? 'Shipping' : 'Finance') + ' · ' + phase + '</small><h3 class="day-question">' + esc(question) + '</h3>';
+    const facts = info.latest || '<p class="day-pilot-report"><strong>' + (shipping ? 'Shipping clerk' : 'Accounts payable clerk') + '</strong> ' +
+      (shipping ? '“My customs labels vanish. The cartons are waiting.”' : '“The printer says Ready, but my reconciliation packet hasn’t come out.”') + '</p>';
+    const controls = '<div class="day-actions day-pilot-actions">' + actions + '</div>';
+    if (!physical) return '<section class="day-pilot">' + questionHtml + facts + info.message + controls + info.notes + '</section>';
+    const marks = [rec.evidence.length > 0, !!rec.hypothesis, !!rec.fixApplied, data.complete];
+    const progress = '<ol class="day-progress">' + ['Observe','Diagnose','Repair','Verify'].map((name,i) => '<li data-done="' + marks[i] + '">' + name + '</li>').join('') + '</ol>';
+    return '<section class="day-console day-pilot" aria-labelledby="day-device-title"><header class="day-console-header"><h2 id="day-device-title">' + esc(station.label) +
+      '</h2>' + button('Return to floor','exit','',' class="day-close"') + '</header><nav class="day-stage-nav" aria-label="Device views">' +
+      button('01 · Inspect equipment','physical','',' aria-pressed="true"') + (canScreen ? button('02 · Open Doors','screen') : '') +
+      '</nav><div class="day-workspace"><main class="day-main">' + questionHtml + visual + '</main><aside class="day-evidence">' + facts + info.message +
+      '<div class="day-actions day-pilot-actions">' + (canScreen && actions === button('02 · Open Doors','screen') ? '' : actions) + '</div>' +
+      info.notes.replace('</details>', progress + '</details>') + '</aside></div></section>';
+  }
+
   function apps(station) {
     if (station.id === 'security_workstation') return ['log'];
     if (station.id === 'shipping_workstation') return ['print', 'access', 'order'];
@@ -76,6 +238,10 @@
       (record.fixApplied && !record.technicalCheckPassed ? '<p>Test the repaired path using the clerk’s identity.</p>' : '');
   }
   function accessApp(ui, record, complete) {
+    if (!record.hypothesis && !complete) {
+      return rows([['Queue', 'SHIP-LBL02'], ['Approved scope', 'Print']]) +
+        '<p>Trace the affected job in Print Center before planning a change.</p>' + button('Trace a test label', 'doors-open', 'print');
+    }
     const base = rows([['Queue', 'SHIP-LBL02'], ['Shipping lead', 'Print'], ['Shipping clerk', record.fixApplied ? 'Print' : 'No effective Print permission']]);
     if (record.fixApplied || complete) return base;
     return base + choices('Permission change', 'doors-grant', ui.grant, [
@@ -111,18 +277,31 @@
   }
   function appBody(id, station, data, session, notes) {
     const ui = state(session);
-    switch (id) {
-      case 'order': return notice(session) + notes;
-      case 'print': return printApp(ui, data.record) + notice(session);
-      case 'access': return accessApp(ui, data.record, data.complete) + notice(session);
-      case 'services': return servicesApp(ui, data.record, data.complete) + notice(session);
-      case 'link': return connectionApp(data.record, data.complete) + notice(session);
-      case 'device': return deviceApp(station, data) + notice(session);
-      case 'log': return badgeApp();
+    if (id === 'order') return isPilot(station) ? notes : notice(session) + notes;
+    if (id === 'log') return badgeApp();
+    const renderTool = {
+      print: () => printApp(ui, data.record),
+      access: () => accessApp(ui, data.record, data.complete),
+      services: () => servicesApp(ui, data.record, data.complete),
+      link: () => connectionApp(data.record, data.complete),
+      device: () => deviceApp(station, data)
+    };
+    const tool = renderTool[id]();
+    if (!isPilot(station)) return tool + notice(session);
+    const info = evidenceView(station, data, session);
+    let question = pilotStep(station, data, session)[0];
+    if (id === 'print' && !data.record.hypothesis) {
+      const tested = data.record.evidence;
+      if (tested.includes('queue_trace') && tested.includes('compare_user')) question = 'What changes between the two print jobs?';
+      else if (tested.includes('queue_trace')) question = 'Does this label print for the lead on the same workstation?';
+      else question = 'Where does the clerk’s label stop?';
     }
+    if (id === 'device' && !data.record.hypothesis) question = 'Where are the waiting Finance jobs held?';
+    return '<section class="day-pilot"><h3 class="day-question">' + esc(question) + '</h3>' +
+      tool + info.message + info.latest + info.notes + '</section>';
   }
   function nextSteps(id, station, data) {
-    if (!data || id === 'order' || !data.record.evidence.length) return '';
+    if (!data || id === 'order' || (!isPilot(station) && !data.record.evidence.length)) return '';
     let links = button('Open work order', 'doors-open', 'order');
     if (data.canonical && data.record.technicalCheckPassed && !data.complete) {
       links += button('Return to requester for verification', 'requester-route', station.ticketId);
@@ -143,7 +322,13 @@
       appBody(ui.app, station, data, session, notes) + nextSteps(ui.app, station, data) + '</div></section>' : '';
     const device = station.supportComputer ? station.supportComputer.label : station.label;
     const alert = !visible && data && !data.complete && !data.record.fixApplied && data.def.notifications[0];
-    const notification = alert ? '<aside class="doors-notification"><b>Doors notification</b><p>' + esc(alert) + '</p></aside>' : '';
+    let notification = '';
+    if (!visible && isPilot(station)) {
+      const [question] = pilotStep(station, data, session);
+      notification = '<aside class="doors-notification"><b>Work Order</b><p class="day-question">' + esc(question) + '</p></aside>';
+    } else if (alert) {
+      notification = '<aside class="doors-notification"><b>Doors notification</b><p>' + esc(alert) + '</p></aside>';
+    }
     return '<section class="day-console doors-field" aria-label="Doors desktop" data-window="' + visible + '" data-max="' + (visible && ui.maximized) + '">' +
       '<header class="doors-host"><strong id="day-device-title">' + esc(device) + '</strong><nav aria-label="Workstation">' +
       (station.id === 'security_workstation' ? '' : button('Inspect equipment', 'physical')) + button('Return to floor', 'exit') + '</nav></header>' +
@@ -181,7 +366,7 @@
       }
       ui.jobs.unshift({ user: clerk ? 'Shipping clerk' : 'Authorized lead', status: passed ? 'Delivered to SHIP-LBL02' : 'Removed · access denied' });
       ui.jobs.length = Math.min(ui.jobs.length, 6);
-      feedback(passed ? 'Spooler accepted the test label and delivered it to the printer.' : 'Spooler received the label. Authorization denied Print for this identity.');
+      feedback('');
     }
     switch (action) {
       case 'doors-open': open(value); break;
@@ -210,5 +395,5 @@
         break;
     }
   }
-  root.TechOpsDayDoors = { view, handle };
+  root.TechOpsDayDoors = { view, handle, pilotPanel, reason, openSource };
 })(globalThis);

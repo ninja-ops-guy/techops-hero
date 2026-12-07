@@ -54,7 +54,8 @@
     var data=snapshot(station),rec=data.record,def=data.def,feedback='',sound='inspect';
     if(data.complete)return false;
     try{
-      if(['observe','hypothesis','authorize','repair','technical','requester'].indexOf(action)<0)throw new Error('This field-service action is unavailable.');
+      if(['observe','hypothesis','authorize','repair','technical','requester','workaround'].indexOf(action)<0)throw new Error('This field-service action is unavailable.');
+      if(action==='workaround'&&(station.id!=='shipping_workstation'||active.surface!=='screen'))throw new Error('Use the Shipping workstation to arrange the lead’s print.');
       if(action==='technical'&&active.surface!=='screen')throw new Error('Use the local diagnostic screen to verify the technical path.');
       if(action==='repair'&&active.surface!==(data.canonical?'screen':def.repairSurface||'screen'))throw new Error('Use the '+(data.canonical?'screen':def.repairSurface||'screen')+' view for this repair.');
       if(action==='observe'){
@@ -73,6 +74,7 @@
       if(data.canonical){
         var I=root.TechOpsCampaignInvestigations;
         if(action==='observe')I.recordEvidence(data.state,station.ticketId,value);
+        else if(action==='workaround'){I.applyWorkaround(data.state,station.ticketId);feedback='The lead printed the urgent batch. Take it to the clerk.';}
         else if(action==='hypothesis'){var result=I.chooseHypothesis(data.state,station.ticketId,value);feedback=result.reason;sound=result.correct?'clue':'reject';}
         else if(action==='authorize'){
           if(station.ticketId!=='plating_workstation_down'||rec.phase!=='remediate'||rec.hypothesis!==I.definition(station.ticketId).correctHypothesis)throw new Error('Support the service-dependency cause before coordinating the operator hold.');
@@ -98,6 +100,7 @@
         var old=gs().meta.dayCases[station.caseId];gs().meta.dayCases[station.caseId]=copy;
         try{saveGame();}catch(err){if(old)gs().meta.dayCases[station.caseId]=old;else delete gs().meta.dayCases[station.caseId];throw err;}
       }
+      if(action==='hypothesis'&&pilot(station)&&root.TechOpsDayDoors)feedback=root.TechOpsDayDoors.reason(station,rec,value,data.canonical?result:result2);
       active.notice=feedback||'Observation recorded.';active.error=false;cue(sound);if(refresh)render();return true;
     }catch(e){active.notice=e.message||String(e);active.error=true;cue('reject');if(refresh)render();return false;}
   }
@@ -130,11 +133,11 @@
     if(root.TechOpsDayDoors)return root.TechOpsDayDoors.view(station,data,active,notes);
     if(!doorsScript&&!doorsLoadFailed){
       doorsScript=root.document.createElement('script');
-      doorsScript.src='runtime_day_doors.js?v=20261105-doors-r1';
+      doorsScript.src='runtime_day_doors.js?v=20261207-ticket-flow';
       doorsScript.onload=doorsScript.onerror=function(){
         doorsLoadFailed=!root.TechOpsDayDoors;
         if(doorsLoadFailed){doorsScript.remove();doorsScript=null;}
-        if(active&&active.surface==='screen'&&gs().inDialog)render();
+        if(active&&gs().inDialog&&(active.surface==='screen'||pilot(stationById(active.stationId))))render();
       };
       root.document.head.appendChild(doorsScript);
     }
@@ -143,6 +146,7 @@
       (doorsLoadFailed?'The desktop could not start.':'Starting the local desktop…')+'</p>'+
       (doorsLoadFailed?button('Restart Doors','doors-retry'):'')+'</main></section>';
   }
+  function pilot(st){return !!st&&(st.ticketId==='shipping_cannot_print'||st.caseId==='printer_queue_blocked');}
   function render(){
     if(!active)return;var st=stationById(active.stationId);if(!near(st)){exit();return;}
     if(st.id==='security_workstation')return display(st,doorsScreen(st,null,''),null,false);
@@ -153,6 +157,12 @@
     var visual=physical?'<div class="day-device-stage">'+diagram(kind,rec.fixApplied||done)+items.map(function(e,i){return button(rec.evidence.includes(e.id)?'✓':String(i+1),'observe',e.id,' class="day-hotspot" aria-label="'+escape(e.label)+'" data-seen="'+rec.evidence.includes(e.id)+'" style="left:calc('+Math.max(8,Math.min(85,e.hotspot?e.hotspot.x:25+i*24))+'% - 22px);top:calc('+Math.max(15,Math.min(76,e.hotspot?e.hotspot.y:45))+'% - 22px)"');}).join('')+'<div class="day-stage-caption">'+escape(title)+' · PHYSICAL INSPECTION</div></div><div class="day-hotspot-labels">'+items.map(function(e,i){return button('<b>'+(rec.evidence.includes(e.id)?'✓':i+1)+'</b>'+escape(e.label),'observe',e.id);}).join('')+'</div>':
       '';
     if(physical&&!items.length)visual+='<p class="day-empty">The enclosure is intact. Read the front-panel status, then use the local screen to investigate the software path.</p>';
+    if(pilot(st)){
+      if(!root.TechOpsDayDoors)return display(st,doorsScreen(st,data,''),data,canScreen);
+      root.TechOpsDayDesktop.loadTheme();
+      var panel=root.TechOpsDayDoors.pilotPanel(st,data,active,visual,canScreen);
+      return display(st,physical?panel:doorsScreen(st,data,panel),data,canScreen);
+    }
     var actions='';
     if(done){
       var ticket=data.canonical&&data.state.tickets[st.ticketId];
@@ -170,7 +180,6 @@
       var repairView=data.canonical?'screen':def.repairSurface||'screen';
       actions='<p>'+escape(def.remediation)+'</p>'+(needsHold?button(escape(data.canonical?'Coordinate operator hold with Amit':'Confirm the agreed change window'),'authorize',null,' class="day-primary"'):surface!==repairView?button(repairView==='physical'?'Inspect the external connector to apply the repair':canScreen?'Use the local screen to apply the repair':'Walk to the workstation to apply the repair',repairView==='screen'&&!canScreen?'route':repairView,repairView==='screen'&&!canScreen?canonicalStation(st.ticketId,true):null):button(physical?'Apply the supported repair':'Open repair tool',physical?'repair':'doors-repair-tool',null,' class="day-primary"'));
     }else actions='<p>Which explanation accounts for the observations?</p>'+def.hypotheses.map(function(h){return button(escape(h.label),'hypothesis',h.id);}).join('');
-    if(st.ticketId==='shipping_cannot_print')actions+=button(st.id==='shipping_printer'?'Walk to Shipping workstation':'Walk to label printer','route',st.id==='shipping_printer'?'shipping_workstation':'shipping_printer');
     var count=rec.evidence.length,phases=[count>0,!!rec.hypothesis,!!rec.fixApplied,done];
     var request='<div class="day-request"><span class="day-eyebrow">'+escape(def.requester)+'</span><h3>'+escape(def.symptom)+'</h3><p>'+escape(def.humanNeed)+'</p></div>';
     var notes='<ol class="day-progress">'+['Observe','Diagnose','Repair','Verify'].map(function(p,i){return '<li data-done="'+phases[i]+'">'+p+'</li>';}).join('')+'</ol><h3>Evidence · '+count+' / '+all.length+'</h3>'+
@@ -189,10 +198,16 @@
     var workspaceTop=workspace&&workspace.scrollTop,evidenceTop=evidence&&evidence.scrollTop;
     var previousWindow=pane&&pane.parentElement.getAttribute('aria-label');
     box.onclick=null;box.innerHTML=html;
+    var notes=box.querySelector('details.day-case-notes');
+    if(notes&&notes.tagName==='DETAILS'){
+      notes.open=!!owner.notesOpen;
+      notes.ontoggle=function(){if(owner.view===version)owner.notesOpen=notes.open;};
+    }
     var buttons=Array.from(box.querySelectorAll('[data-day-action]'));
     buttons.forEach(function(b){b.onclick=function(){
       if(active!==owner||owner.view!==version||!gs().inDialog||!guard(st))return false;
       unlock();var a=b.dataset.dayAction,v=b.dataset.value;
+      if(a==='case-source')return root.TechOpsDayDoors.openSource(box,v);
       if(a==='exit')return exit();
       if(a==='route')return routeTo(v);
       if(a==='requester-route')return goRequester(v);
@@ -252,10 +267,12 @@
     if(!C.flags.day_work_unlocked){root.dlg(data.requester,'The shift is paused. Finish the morning at Mike’s desk before taking field work.',[{t:'Mark the route to Mike’s desk',f:function(){routeTo('mike_desk');}},{t:'Back',f:root.closeDlg}]);return true;}
     if(C.tickets[ticketId])return N.openTicketFollowUp(ticketId);
     var I=root.TechOpsCampaignInvestigations,rec=I&&I.getRecord(C,ticketId);
-    if(rec&&rec.phase==='workaround_verify'){
-      root.dlg(data.requester,escape(I.definition(ticketId).workaroundCheck)+'<br><br>This confirms limited service. The durable repair remains a next-shift follow-up.',[{t:'Requester confirms limited service',f:function(){try{if(!requesterNearby(ticketId)||!gs().inDialog)throw new Error('Return to the requester before verifying limited service.');var current=campaign();I.verifyWorkaroundOutcome(current,ticketId);if(root.TechOpsCampaign.save(current,root.localStorage)===false)throw new Error('The limited-service outcome could not be saved.');gs().meta.dayRouteTarget=null;if(world())world().route(null);cue('verify');root.dlg('LIMITED SERVICE VERIFIED','The requester confirmed the workaround. Partial verification and degraded service are recorded; the remaining repair stays in the handoff.',[{t:'Return to work',f:root.closeDlg}]);}catch(error){notify(error.message);}}},{t:'Keep the handoff open',f:root.closeDlg}]);return true;
+    if(rec&&(rec.phase==='workaround_verify'||rec.technicalCheckPassed)){
+      var shown=I.fieldVerification(ticketId,data.requester,rec,function(){return owner===targetMenuOwner&&requesterNearby(ticketId)&&gs().inDialog;},function(){
+        clearRouteMark(contactKey);cue('verify');
+      });
+      var owner=targetMenuOwner;return shown;
     }
-    if(rec&&rec.technicalCheckPassed){root.dlg(data.requester,escape(I.definition(ticketId).humanVerification)+'<br><br>The technical check alone did not close this incident.',[{t:'Witness the requester’s successful task',f:function(){try{if(!requesterNearby(ticketId)||!gs().inDialog)throw new Error('Return to the requester before verifying the real task.');var current=campaign();I.verifyHumanOutcome(current,ticketId);if(root.TechOpsCampaign.save(current,root.localStorage)===false)throw new Error('The verified outcome could not be saved. Retry before closing.');cue('verify');root.dlg('SERVICE RESTORED',escape(I.definition(ticketId).humanVerification),[{t:'Return to work',f:root.closeDlg}]);}catch(e){notify(e.message);} }},{t:'Keep the verification open',f:root.closeDlg}]);return true;}
     world().markBriefed(contactKey);
     var shipping=ticketId==='shipping_cannot_print';
     var request=shipping?'“The printer says Ready. My customs labels vanish when I send them. If I can’t label those cartons, they stay on the dock.”':'“I can sign in, but the production app won’t reconnect. I need my station back before I can run the next job.”';
@@ -390,7 +407,7 @@
     if(!active&&!desk)return;
     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();exit();return;}
     if(e.key==='Tab'){
-      var list=Array.from(root.document.querySelectorAll('#dlg-text button:not(:disabled), #dlg-text input:not(:disabled)')).filter(b=>b.getClientRects().length);
+      var list=Array.from(root.document.querySelectorAll('#dlg-text button:not(:disabled), #dlg-text input:not(:disabled), #dlg-text summary')).filter(b=>b.getClientRects().length);
       var first=list[0],last=list[list.length-1],focus=root.document.activeElement;
       if(!first)return;
       if(!list.includes(focus)||e.shiftKey&&focus===first){e.preventDefault();(e.shiftKey?last:first).focus();}

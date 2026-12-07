@@ -124,12 +124,171 @@ test('Doors print jobs respect save failures, stale controls and the identity be
   b.click('doors-print'); assert.equal(b.C.load(b.storage).history.length,history);
   assert.equal(b.C.load(b.storage).tickets[SHIPPING],undefined);
 });
-test('Doors work order reads the recorded outcome of a partially closed ticket',()=>{
-  const b=boot(),state=b.C.load(b.storage);
-  b.C.resolveTicket(state,SHIPPING,{technicalResolution:true,verification:'partial',humanOutcome:'degraded'});
-  b.C.save(state,b.storage); b.open('shipping_workstation'); b.surface('screen'); b.click('doors-open','order');
-  const html=b.ctx.document.getElementById('dlg-text').innerHTML;
-  assert.match(html,/Handoff recorded/); assert.match(html,/degraded/); assert.doesNotMatch(html,/Service restored\. Task verified/);
+function fieldNotes(b) {
+  const html = b.ctx.document.getElementById('dlg-text').innerHTML;
+  const disclosure = html.match(/<details\b([^>]*\bday-case-notes\b[^>]*)>([\s\S]*?)<\/details>/);
+  assert.ok(disclosure, 'The incident has a case notes disclosure');
+  assert.doesNotMatch(disclosure[1], /\sopen\b/, 'Notes are collapsed on entry');
+  assert.match(disclosure[2], /<summary\b[^>]*>[\s\S]*?Case notes/i);
+  return Array.from(disclosure[2].matchAll(/data-evidence-id="([^"]+)"/g), item => item[1]);
+}
+function hasAction(b, action, value) {
+  return b.ctx.document.getElementById('dlg-text').children.some(button =>
+    button.dataset.dayAction === action && (value === undefined || button.dataset.value === value));
+}
+test('Shipping work order shows gathered facts in visit order and requires the actual queue trace', () => {
+  const b = boot();
+  const record = () => b.I.getRecord(b.C.load(b.storage), SHIPPING);
+  b.open('shipping_workstation');
+  b.surface('screen');
+  b.click('doors-open', 'print');
+  b.click('doors-user', 'lead');
+  b.click('doors-print');
+  b.click('doors-open', 'order');
+  assert.deepEqual(fieldNotes(b), ['compare_user']);
+  assert.equal(hasAction(b, 'hypothesis'), false, 'One print cannot establish the cause');
+
+  b.open('shipping_printer');
+  b.click('observe', 'printer_self_test');
+  b.click('observe', 'printer_self_test');
+  assert.deepEqual(fieldNotes(b), ['compare_user', 'printer_self_test']);
+  b.open('shipping_workstation');
+  b.surface('screen');
+  b.click('doors-open', 'order');
+  b.click('hypothesis', 'permissions');
+  assert.equal(record().hypothesis, null, 'The lead print and self-test cannot establish what happened to the clerk’s job');
+  assert.equal(hasAction(b, 'doors-repair-tool'), false);
+
+  b.click('doors-open', 'print');
+  b.click('doors-print'); // A new workstation session uses the clerk's identity.
+  b.click('doors-open', 'order');
+  assert.deepEqual(fieldNotes(b), ['compare_user', 'printer_self_test', 'queue_trace']);
+  b.open('shipping_printer');
+  const writes = b.storage.writes;
+  b.click('observe', 'printer_self_test');
+  const panel = b.ctx.document.getElementById('dlg-text').innerHTML;
+  const current = panel.match(/<div class="day-latest[^"]*">([\s\S]*?)<\/div>/);
+  assert.ok(current && /self.test|local (?:page|test|label)/i.test(current[1]), 'Rereading a past result shows the requested observation');
+  assert.deepEqual(fieldNotes(b), ['compare_user', 'printer_self_test', 'queue_trace']);
+  assert.equal(b.storage.writes, writes);
+  b.open('shipping_workstation');
+  b.surface('screen');
+  b.click('doors-open', 'order');
+  b.click('hypothesis', 'permissions');
+  assert.equal(record().hypothesis, 'permissions');
+  assert.equal(record().fixApplied, false);
+  assert.equal(hasAction(b, 'doors-repair-tool'), true);
+  b.click('workaround');
+  assert.equal(record().phase, 'workaround_verify');
+  assert.equal(record().fixApplied, false, 'A lead printing the batch does not restore the clerk’s own access');
+  assert.equal(b.C.load(b.storage).tickets[SHIPPING], undefined);
+  b.click('requester-route');
+  assert.equal(b.ctx.S.meta.dayRouteTarget, 'shipping');
+});
+test('Finance keeps an unobserved authorization result out of feedback and requires owner and requester checks', () => {
+  const b = boot(), id = 'printer_queue_blocked';
+  const record = () => b.ctx.S.meta.dayCases[id];
+  b.open(id);
+  assert.match(b.ctx.document.getElementById('dlg-text').innerHTML, /day-question/);
+  assert.deepEqual(fieldNotes(b), []);
+  b.click('observe', 'printer_self_test');
+  assert.equal(hasAction(b, 'hypothesis'), false);
+  b.surface('screen');
+  b.click('doors-open', 'device');
+  b.click('observe', 'queue_head');
+  b.click('doors-open', 'order');
+  b.click('hypothesis', 'permissions');
+  assert.equal(record().hypothesis, null);
+  assert.deepEqual(json(record().ruledOut), [], 'A queue-head observation cannot disprove missing access');
+  assert.equal(hasAction(b, 'hypothesis', 'permissions'), true, 'An untested theory stays available');
+  assert.ok(b.X.active().notice, 'The player gets feedback on a conflicting theory');
+  assert.doesNotMatch(b.X.active().notice, /(?:passed authorization|has (?:approved )?print access)/i,
+    'Feedback cannot report a job authorization result before the player checks it');
+  b.click('hypothesis', 'blocked_job');
+  assert.equal(record().phase, 'inspect', 'A plausible cause still needs an access check');
+  assert.equal(hasAction(b, 'authorize'), false);
+  b.click('doors-open', 'device');
+  b.click('observe', 'requester_access');
+  b.click('doors-open', 'order');
+  assert.deepEqual(fieldNotes(b), ['printer_self_test', 'queue_head', 'requester_access']);
+  b.click('hypothesis', 'permissions');
+  assert.deepEqual(json(record().ruledOut), ['permissions'], 'The checked authorization contradicts the permission theory');
+  assert.equal(hasAction(b, 'hypothesis', 'permissions'), false);
+  b.click('hypothesis', 'blocked_job');
+  assert.equal(record().phase, 'authorize');
+  assert.equal(b.X.transact('repair'), false, 'Identifying the bad job gives no authority to cancel it');
+  b.click('authorize');
+  b.click('doors-repair-tool');
+  b.click('repair');
+  b.click('technical');
+  assert.equal(record().requesterVerified, false, 'A moving queue does not prove that the packet is complete');
+  b.click('doors-open', 'order');
+  b.click('requester');
+  assert.equal(record().requesterVerified, true);
+  assert.equal(b.C.load(b.storage).tickets[SHIPPING], undefined, 'Finance cannot close a different printer ticket');
+});
+test('Finance keeps the paper-jam theory available until the local paper path is checked', () => {
+  const b = boot(), id = 'printer_queue_blocked';
+  b.open(id);
+  b.surface('screen');
+  b.click('doors-open', 'device');
+  b.click('observe', 'queue_head');
+  b.click('observe', 'requester_access');
+  b.click('doors-open', 'order');
+  b.click('hypothesis', 'paper_jam');
+  assert.equal(hasAction(b, 'hypothesis', 'paper_jam'), true);
+  assert.deepEqual(json(b.ctx.S.meta.dayCases[id].ruledOut), []);
+  b.surface('physical');
+  b.click('observe', 'printer_self_test');
+  b.click('hypothesis', 'paper_jam');
+  assert.deepEqual(json(b.ctx.S.meta.dayCases[id].ruledOut), ['paper_jam']);
+  assert.equal(hasAction(b, 'hypothesis', 'paper_jam'), false);
+});
+test('Shipping describes service and verification independently on reopened tickets', () => {
+  for (const verification of ['partial', 'strong']) {
+    for (const humanOutcome of ['restored', 'degraded', 'unmet']) {
+      const b = boot(), state = b.C.load(b.storage);
+      b.C.resolveTicket(state, SHIPPING, {technicalResolution: true, verification, humanOutcome});
+      b.C.save(state, b.storage);
+      b.open('shipping_workstation');
+      b.surface('screen');
+      b.click('doors-open', 'order');
+      const html = b.ctx.document.getElementById('dlg-text').innerHTML;
+      if (verification === 'strong' && humanOutcome === 'restored') {
+        assert.match(html, /Service restored\. Task verified/);
+      } else {
+        assert.match(html, /Handoff recorded/);
+        assert.ok(html.includes(humanOutcome) && html.includes(verification));
+        assert.doesNotMatch(html, /Service restored\. Task verified/);
+        assert.ok(!html.includes(b.I.definition(SHIPPING).humanVerification), 'Case notes must agree with the recorded outcome');
+      }
+    }
+  }
+});
+test('Shipping handoff records a clerk’s report separately from witnessing a restored label', () => {
+  const b = boot(), state = b.C.load(b.storage);
+  b.I.recordEvidence(state, SHIPPING, 'printer_self_test');
+  b.I.recordEvidence(state, SHIPPING, 'queue_trace');
+  b.I.chooseHypothesis(state, SHIPPING, 'permissions');
+  b.I.applyFix(state, SHIPPING);
+  b.I.runTechnicalCheck(state, SHIPPING);
+  b.C.save(state, b.storage);
+  const clerk = b.ctx.S.meta.campaignAct1Native.shipping;
+  b.ctx.S.px = clerk.x; b.ctx.S.py = clerk.y + 1;
+  assert.ok(b.X.talk(SHIPPING));
+  const report = b.ctx.dialog.options.find(option => /clerk.s report/i.test(option.t));
+  assert.ok(report, 'The requester conversation offers a reported outcome');
+  b.storage.fail = true;
+  report.f();
+  assert.equal(b.C.load(b.storage).tickets[SHIPPING], undefined);
+  b.storage.fail = false;
+  report.f();
+  const result = b.C.load(b.storage);
+  assert.equal(result.tickets[SHIPPING].humanOutcome, 'restored');
+  assert.equal(result.tickets[SHIPPING].verification, 'partial');
+  assert.equal(result.verificationHistory.length, 1);
+  report.f();
+  assert.equal(b.C.load(b.storage).verificationHistory.length, 1);
 });
 test('optional failed-save mutation rolls back and successful replay is idempotent',()=>{
   const b=boot();b.open('laptop_dock_link');const def=b.cases.definition('laptop_dock_link'),e=def.evidence[0];b.ctx.failGameSave=true;
@@ -197,8 +356,6 @@ test('talking to Security does not read the nearby computer or grant badge evide
   b.click('doors-open','log');assert.equal(reads,0);
   b.click('doors-badge');assert.equal(reads,1);
 });
-console.log('Day experience integration: '+count+' tests passed');
-
 for(const name of ['NICK','AMIT','BRANDON','DANIEL'])test(name+' remains a talk target beside a tracked workstation',()=>{
   const b=boot();b.move('mike_desk');
   b.ctx.COWORKERS=[{id:name.toLowerCase(),name,x:b.ctx.S.px+1,y:b.ctx.S.py}];
@@ -238,3 +395,4 @@ test('inspection freezes only the backdrop, repaints on resize, and resumes floo
   assert.equal(r.paint,4);
   assert.equal(r.ticks,5);assert.equal(r.hud,5);
 });
+console.log('Day experience integration: '+count+' tests passed');

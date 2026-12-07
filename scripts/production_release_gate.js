@@ -5,6 +5,7 @@ const fs = require("fs");
 
 const tests = [
   "test_day_dialogue_variance.js",
+  "test_day_ticket_interview.js",
   "test_campaign_day_spatial_music.js",
   "test_runtime_day_cases.js",
   "test_runtime_day_world.js",

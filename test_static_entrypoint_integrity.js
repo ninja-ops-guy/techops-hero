@@ -19,11 +19,12 @@ for(const src of ["v64_hooks.js","v70_hooks.js","v73_hooks.js","v74_hooks.js","v
 for(const src of ["good_boys_progression_authority.js","katrin_manchez.atlas.js"]){assert.strictEqual(refFor(src),src+"?v=20260912-local-coop-r3");}
 for(const src of ["campaign_world_visuals.js","v66_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20260928-day-field-r3");
 assert.strictEqual(refFor("runtime_day_audio.js"),"runtime_day_audio.js?v=20261118-inspect-r1");
-assert.strictEqual(refFor("runtime_day_cases.js"),"runtime_day_cases.js?v=20261105-doors-r1");
+assert.strictEqual(refFor("runtime_day_cases.js"),"runtime_day_cases.js?v=20261207-ticket-flow");
 assert.strictEqual(refFor("v67_hooks.js"),"v67_hooks.js?v=20261107-fixed-contacts-r1");
-for(const src of ["game.js","runtime_day.js","runtime_day_world.js","campaign_native_act1.js","v55_hooks.js","v63_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
+for(const src of ["game.js","runtime_day.js","v62_hooks.js","v714_hooks.js","v718_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261207-ticket-flow");
+for(const src of ["runtime_day_world.js","campaign_native_act1.js","v55_hooks.js","v63_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
 assert.ok(html.includes('href="runtime_day.css?v=20261120-day-field"'));
-for(const [asset,version] of [["runtime_day_doors.js","20261105-doors-r1"],["runtime_day_doors.css","20261120-day-field"]]){
+for(const [asset,version] of [["runtime_day_doors.js","20261207-ticket-flow"],["runtime_day_doors.css","20261120-day-field"]]){
   const url=asset+"?v="+version;
   assertLocalFile(url,"Doors");
   assert.ok(!html.includes(asset),"Doors assets load only when a computer is used");
@@ -33,11 +34,11 @@ const bootstrapBuild=fs.readFileSync("production_bootstrap.js","utf8").match(/BU
 for(const src of ["v725_hooks.js"]){assert.strictEqual(refFor(src),src+"?v=20260921-presentation-r1");}
 for(const src of ["v736_hooks.js","night_hooks.js","good_boys_hud_lite.js"])assert.strictEqual(refFor(src),src+"?v="+bootstrapBuild[1]);
 assert.strictEqual(refFor("v737_hooks.js"),"v737_hooks.js?v="+bootstrapBuild[1]);
-assert.ok(fs.readFileSync("campaign_story.js","utf8").includes("campaign_native_act1_visuals.js?v=20261105-doors-r1"));
+assert.ok(fs.readFileSync("campaign_story.js","utf8").includes("campaign_native_act1_visuals.js?v=20261207-ticket-flow"));
 assert.ok(fs.readFileSync("campaign_native_act1_visuals.js","utf8").includes("campaign_native_act1_visuals_impl.js?v=20261102-stage-mount-r2"));
 for(const src of ["campaign_act2.js","campaign_native_act2.js","good_boys_earthfall_ending.js","good_dogs_cutscenes_v2_2.js","cinematic_systems.js","campaign_visual_direction.js"]){assert.strictEqual(refFor(src),src+"?v=20260920-quality-r1");}
 assert.strictEqual(refFor("production_title_experience.js"),"production_title_experience.js?v=20261119-state-machines-r2","title gesture ownership must bypass stale caches");
-assert.strictEqual(refFor("campaign_story.js"),"campaign_story.js?v=20261105-doors-r1","campaign presentation loader must bypass stale caches");
+assert.strictEqual(refFor("campaign_story.js"),"campaign_story.js?v=20261207-ticket-flow","campaign presentation loader must bypass stale caches");
 assert.ok(fs.readFileSync("campaign_native_act1_visuals.js","utf8").includes("good_boys_button_hard_fix.js?v=20260920-quality-r2"),"lazy title fallback must load the gesture ownership fix");
 assert.ok(bootstrapBuild,"production bootstrap must declare its cache build");
 const bgNocRef=refFor("bg_noc.js");assert.strictEqual(bgNocRef,"bg_noc.js?v="+bootstrapBuild[1],"production bootstrap entrypoint must bypass stale mobile caches");
