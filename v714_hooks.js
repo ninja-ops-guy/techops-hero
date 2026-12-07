@@ -1,27 +1,7 @@
-/* ============================================================
-   TechOps Hero v7.14 — DECISION TREE
-   The troubleshooting dialog was static: the same three questions
-   every ticket, each eliminating a random wrong answer with a
-   one-line shrug. v7.14 replaces it with a real diagnostic
-   flowchart per ticket type:
-
-   - DYNAMIC OPTIONS — every question offers 2–3 observable
-     answers ("Just me" / "The whole team"), and the answer you
-     pick determines what gets eliminated AND what question is
-     suggested next. Two players troubleshooting the same ticket
-     walk different branches.
-   - VISIBLE HYPOTHESIS SPACE — the candidate root causes are
-     listed live and struck through as evidence rules them out,
-     each with the REASON (the educational part): "Instant denial
-     = the server answered with an ACL decision — a path that
-     reaches the server doesn't need remapping."
-   - REAL METHODOLOGY — every tree is built from genuine
-     helpdesk practice: scope questions first (one user or
-     everyone?), then layer-splitting (works by IP? one band?
-     send or receive?), then evidence (what does the log say?).
-     Same costs/rewards as before (+5 min, +5 conf per question,
-     methodical bonus at conclusion).
-   ============================================================ */
+/* Day ticket interviews. Each question records an authored observation.
+ * The regular ticket owns the evidence, confidence, and resolution outcome.
+ * Players can reopen the full reasoning in their interview or portal notes.
+ */
 (function () {
   "use strict";
 
@@ -186,6 +166,10 @@
 
   /* ---------- flow engine ---------- */
   function ensurePool(n) {
+    // Earlier interviews stored findings without a breadcrumb trail.
+    if (!Array.isArray(n._path) || (!n._path.length && n._clues?.length)) {
+      n._path = (n._clues || []).map(plainClue);
+    }
     if (n._pool) return;
     const t = n.type;
     // the FULL hypothesis space: best + okay + all four wrongs.
@@ -198,63 +182,86 @@
     n._clues = [];
     n._stepsDone = 0;
     n._stepsUsed = {};
-    n._path = []; // breadcrumb: "Scope: Just me"
   }
 
-  function hypList(n) {
-    return n._pool.map(o => {
-      if (o.ruledOut) return `❌ <s>${o.text}</s><br><small>&nbsp;&nbsp;&nbsp;&nbsp;↳ ${o.reason}</small>`;
-      return `❔ ${o.text}`;
-    }).join("<br>");
+  function escapeText(text) {
+    return String(text).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  }
+
+  function plainClue(clue) {
+    return String(clue).replace(/<[^>]*>/g, "");
+  }
+
+  function findings(n) {
+    const nodes = DT[n.type.id] || [];
+    const path = n._path || [];
+    if (!path.length) {
+      return (n._clues || []).map(clue => ({ observation: plainClue(clue) }));
+    }
+    return path.map(entry => {
+      for (const node of nodes) {
+        const answer = node.answers.find(a => entry === node.short + ": " + a.t);
+        if (answer) return { observation: entry, reason: answer.why };
+      }
+      return { observation: entry };
+    });
+  }
+
+  function notes(n, inBattle = false) {
+    const entries = findings(n);
+    if (inBattle && !entries.length) return "";
+    const list = entries.length ? "<ol>" + entries.map(item =>
+      "<li><strong>" + escapeText(item.observation) + "</strong>" +
+      (item.reason ? "<p>" + escapeText(item.reason) + "</p>" : "") + "</li>").join("") + "</ol>" : "";
+    const pool = n._pool || [];
+    const candidates = inBattle ? "" : "<ul>" + pool.map(item => "<li>" +
+      (item.ruledOut ? "<s>" + escapeText(item.text) + "</s> · ruled out" : escapeText(item.text)) +
+      "</li>").join("") + "</ul>";
+    return '<details class="ticket-interview-notes"><summary>' +
+      (inBattle ? "Caller interview" : "Case notes") + (entries.length ? " (" + entries.length + ")" : "") +
+      "</summary>" + list + (candidates ? "<b>Possible responses</b>" + candidates : "") + "</details>";
   }
 
   function board(n) {
-    const t = n.type, nodes = DT[t.id] || [];
-    const open = n._pool.filter(o => !o.ruledOut).length;
-    const pathLine = n._path.length ? `<br>🧭 <small>${n._path.join(" → ")}</small>` : "";
-    const clueLog = n._clues.length ? `<br><br>📋 <b>Findings:</b><br>${n._clues.join("<br>")}` : "";
-    // dynamic options: suggested next node first, then any other unasked node
-    const unasked = nodes.filter(nd => !n._stepsUsed[nd.id]);
-    const sug = n._suggest && unasked.find(nd => nd.id === n._suggest);
-    const ordered = sug ? [sug, ...unasked.filter(nd => nd !== sug)] : unasked;
-    const opts = ordered.map((nd, i) => ({
-      t: `${i === 0 && sug ? "▶" : "💬"} ${nd.q} <small>(+5 min, +5 conf)</small>`,
-      f: () => ask(n, nd),
+    const nodes = DT[n.type.id] || [];
+    const unasked = nodes.filter(node => !n._stepsUsed[node.id]);
+    const suggested = unasked.find(node => node.id === n._suggest);
+    const ordered = suggested ? [suggested, ...unasked.filter(node => node !== suggested)] : unasked;
+    const opts = ordered.map(node => ({
+      t: escapeText(node.q),
+      f: () => ask(n, node),
     }));
-    opts.push({
-      t: `🧠 Form a conclusion <small>(${open} hypotheses left)</small>`,
-      f: () => conclude(n),
-    });
-    dlg(`🌳 Diagnostic Tree — ${t.label}`,
-      `<small>Narrow the tree before you cut it: <b>scope → layer → evidence</b>. Each answer rules out whole branches — with the reason why.</small>` +
-      `<br><b>Hypotheses in play: ${open} / ${n._pool.length}</b>${pathLine}<br><br>${hypList(n)}${clueLog}`,
-      opts);
+    opts.push({ t: "Form a working diagnosis", f: () => conclude(n) });
+    const latest = findings(n).at(-1);
+    const question = ordered.length ? "What would you like to check?" : "What explains what you heard?";
+    const body = (latest ? '<p class="ticket-observation"><b>Last finding</b><br>' + escapeText(latest.observation) + "</p>" : "") +
+      "<b>" + question + "</b>" + (ordered.length ? " <small>Each check takes 5 min and earns 5 confidence.</small>" : "") +
+      notes(n);
+    dlg("Interview · " + (n.name || "Requester"), body, opts);
   }
 
-  function ask(n, nd) {
-    const opts = nd.answers.map(a => ({
-      t: `🗨️ ${a.t}`,
-      f: () => {
-        n._stepsUsed[nd.id] = true;
-        n._stepsDone++;
-        n._path.push(`${nd.short}: ${a.t}`);
-        advanceClock(5);
-        n.preConf = (n.preConf || 0) + 5;
-        // apply eliminations against the LIVE pool only
-        let hits = 0;
-        for (const o of n._pool) {
-          if (o.kind === "wrong" && !o.ruledOut && a.elim.includes(o.text)) { o.ruledOut = true; o.reason = a.why; hits++; }
-        }
-        n._clues.push(`<small>“${a.t}” — ${a.why}${hits ? "" : " <i>(confirms what you already ruled out)</i>"}</small>`);
-        n._suggest = a.next;
-        if (typeof sfx === "function") try { sfx("click"); } catch (e) { }
-        board(n);
-      },
-    }));
-    opts.push({ t: "🔙 Back to the board", f: () => board(n) });
-    dlg(`🔧 ${n.type.label} — ${nd.short}`,
-      `<b>${nd.q}</b><br><small>Pick what you actually observe — the answer decides which branches of the tree get pruned.</small>`,
-      opts);
+  function ask(n, node) {
+    if (n.diagnosed || n._stepsUsed[node.id]) return;
+    const truth = window.v718 && window.v718.TRUTH;
+    const answer = truth && node.answers[truth[n.type.id + ":" + node.id]];
+    if (!answer) {
+      dlg("Interview", "This observation is unavailable.", [{ t: "Return to questions", f: () => board(n) }]);
+      return;
+    }
+    n._stepsUsed[node.id] = true;
+    n._stepsDone++;
+    n._path.push(node.short + ": " + answer.t);
+    advanceClock(5);
+    n.preConf = (n.preConf || 0) + 5;
+    for (const option of n._pool) {
+      if (option.kind === "wrong" && !option.ruledOut && answer.elim.includes(option.text)) {
+        option.ruledOut = true;
+        option.reason = answer.why;
+      }
+    }
+    n._suggest = answer.next;
+    if (typeof sfx === "function") sfx("click");
+    board(n);
   }
 
   /* diagnose() currently points at v4.4's static troubleshoot();
@@ -275,11 +282,11 @@
     const s = S, t = n.type;
     const pool = n._pool;
     const remaining = pool.filter(o => !o.ruledOut);
-    const ruledOut = pool.filter(o => o.ruledOut);
     const LET = ["🅰", "🅱", "🅲", "🅳", "🅴", "🅵"];
     const opts = remaining.map((o, i) => ({
       t: `${LET[i] || "▫️"} ${o.text}`,
       f: () => {
+        if (n.diagnosed) return;
         n.diagnosed = true; n.correctDiag = o.kind === "best";
         advanceClock(15);
         const dp = freeSpot(s.map, n.x, n.y);
@@ -307,13 +314,13 @@
         closeDlg(); updateHUD();
       },
     }));
-    dlg("🧠 Conclusion", `<b>${t.label}</b><br>Based on your findings, what's the root cause?` +
-      (ruledOut.length ? `<br><small>Ruled out by investigation: ${ruledOut.map(o => `<s>${o.text}</s>`).join(", ")}</small>` : ""),
-      opts);
+    opts.push({ t: "Return to questions", f: () => board(n) });
+    dlg("Working diagnosis", "<b>Which response fits your evidence?</b>" + notes(n), opts);
   };
 
   window.v714 = {
     DT,
+    interviewNotes: n => notes(n, true),
     // validator: every wrong answer in every table must be eliminable somewhere in its tree
     coverage() {
       const bad = [];

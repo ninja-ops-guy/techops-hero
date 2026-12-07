@@ -215,6 +215,13 @@
     if(record.hypothesis===id)return {correct:true,reason:choice.reason,record:record};
     assert(record.phase==='inspect','A supported repair cannot be replaced by a new hypothesis');
     assert(record.evidence.length>=2,'Inspect at least two independent clues before choosing a cause');
+    if (def.id === 'printer_queue_blocked') {
+      const clue = {permissions:'requester_access', paper_jam:'printer_self_test'}[id];
+      if (clue && !record.evidence.includes(clue)) {
+        return {correct:false, needsEvidence:true, missingEvidence:[clue],
+          reason:'Check ' + def.evidence.find(e => e.id === clue).label + ' before ruling on this cause.', record};
+      }
+    }
     if(id!==def.correctHypothesis){
       if(record.ruledOut.indexOf(id)<0)record.ruledOut.push(id);
       return {correct:false,reason:choice.reason,record:record};

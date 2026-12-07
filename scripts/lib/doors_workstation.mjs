@@ -37,7 +37,7 @@ export async function traceLabels(page) {
 
 export async function repairQueue(page) {
   await openApp(page, 'Work Order');
-  await control(page, 'permissions').click();
+  await page.locator('[data-day-action="hypothesis"][data-value="permissions"]').click();
   await control(page, 'Open repair tool').click();
   await control(page, 'Everyone · Full control').click();
   await control(page, 'Apply and refresh token').click();

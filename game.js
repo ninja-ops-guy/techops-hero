@@ -1895,6 +1895,11 @@ let B = null;
 const BOSS_NAMES = { malware: "RANSOMWARE QUEEN", bsod: "BLUE SCREEN TITAN", dns: "DNS HYDRA PRIME", ad: "ARCHLICH OF IDENTITIES", vpn: "TUNNEL DEVOURER", printer: "PRINTER KING", email: "PHANTOM POSTMASTER", plc: "THE LINE STOPPER", wifi: "THE DEAD ZONE", cert: "EXPIRED ROOT", disk: "THE HOARDER", update: "ETERNAL 27%", share: "LORD ACCESS DENIED", vlan: "THE MISPATCH", backup: "THE FAILED JOB", slowpc: "BLOATLORD", shadow: "THE SHADOW ADMINISTRATOR" };
 function startBattle(portal) {
   const s = S, npc = s.npcs.find(n => n.id === portal.npc), t = npc.type;
+  const caseNotes = $("battle-interview");
+  if (caseNotes) {
+    caseNotes.innerHTML = window.v714?.interviewNotes?.(npc) || "";
+    caseNotes.hidden = !caseNotes.innerHTML;
+  }
   const lv = 1 + Math.floor(s.day / 2) + (npc.critical ? 2 : 0);
   let hp = 22 + lv * 10;
   if (portal.weak) hp = Math.round(hp * .7);
@@ -1929,7 +1934,7 @@ function startBattle(portal) {
     ? `<span class="sys">⚠️ ${npc.codename ? `<b>«${npc.codename}»</b> — ` : ""}The corruption is MASSIVE here. <b>${BOSS_NAMES[t.id] || t.enemy}</b> rises from the ${t.world}. This is a BOSS fight — watch for phase changes!</span>`
     : `<span class="sys">You step through the portal into the <b>${t.world}</b>. A ${t.enemy} manifests!</span>`);
   if (B.personality && B.personality !== "routine") blog(`<span class="sys">🎭 <b>${B.personality.toUpperCase()} ticket</b> — ${{ security: "evidence decays over time! Uncertainty regrows each turn.", problem: "hidden systemic cause. Deeper uncertainty, richer rewards.", executive: "an exec is watching. Every turn costs composure (+stress).", manufacturing: "every turn burns production money." }[B.personality] || ""}</span>`);
-  blog(`<span class="sys">🔍 <b>Troubleshoot it:</b> 💬 Ask and Inspect (Ping, Event Viewer, Wireshark...) to burn down <b>UNCERTAINTY</b> — fixes executed blind are weak and can backfire. Form a hypothesis at ≤50%, Execute, then ✔️ Verify before closing.</span>`);
+  blog(`<span class="sys">🔍 <b>Troubleshoot it:</b> 💬 Ask and Inspect (Ping, Event Viewer, Wireshark...) to burn down <b>UNCERTAINTY</b> — fixes executed blind are weak and can backfire. Form a hypothesis at 60% confidence. After repair, verify and document the outcome.</span>`);
   renderBattle();
 }
 function blog(h) { B.log.push(h); $("battle-log").innerHTML = B.log.slice(-30).join("<br>"); $("battle-log").scrollTop = 1e6; }
@@ -1979,7 +1984,7 @@ function renderBattle() {
       const b = document.createElement("button");
       b.className = "hyp-btn";
       const aiTag = c.correct && s.lab.includes("ai") ? " 🤖 <b>AI SUGGESTS</b>" : "";
-      b.innerHTML = `${c.correct ? "🧠" : "❓"} ${c.text}${aiTag}`;
+      b.innerHTML = `${c.text}${aiTag}`;
       b.onclick = () => resolveHypothesis(c.correct);
       box.appendChild(b);
     });
