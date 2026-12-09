@@ -3,6 +3,7 @@ const assert = require("assert");
 const fs = require("fs");
 const Story = require("./campaign_story.js");
 const Campaign = require("./campaign_act1.js");
+const { completeServiceGate } = require("./test_helpers/service_gate_fixture.js");
 global.TechOpsStory = Story;
 const CampaignAct2 = require("./campaign_act2.js");
 
@@ -71,6 +72,7 @@ Campaign.recordGhostEvidence(act1, { id: "badge_impossible_access", perspective:
 Campaign.enterSector04(act1);
 Campaign.insightAccessGuard(act1);
 Campaign.severAccessController(act1);
+completeServiceGate(act1);
 Campaign.transitionToTuesday(act1);
 Story.syncAct1State(act1);
 assert.deepEqual(act1.story.completedActs, ["prologue", "act_1"]);

@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
+const { completeServiceGate } = require("./test_helpers/service_gate_fixture.js");
 const campaignSource = fs.readFileSync(path.join(__dirname, "campaign_act1.js"), "utf8");
 const nativeSource = fs.readFileSync(path.join(__dirname, "campaign_native_act1.js"), "utf8");
 const worldSource = fs.readFileSync(path.join(__dirname, "runtime_day_world.js"), "utf8");
@@ -23,6 +24,7 @@ function boot(store = storage()) {
     interact() { context.baseInteractions = (context.baseInteractions || 0) + 1; }
   });
   vm.runInContext(campaignSource, context, { filename: "campaign_act1.js" });
+  for (const file of ["campaign_service_gate.js", "campaign_sector04.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, file), "utf8"), context, { filename: file });
   vm.runInContext(nativeSource, context, { filename: "campaign_native_act1.js" });
   vm.runInContext(worldSource, context, { filename: "runtime_day_world.js" });
   vm.runInContext(investigationsSource, context, { filename: "campaign_act1_investigations.js" });
@@ -254,7 +256,9 @@ test("Tuesday transition preserves the recorded casebook without resetting outco
   const b = boot(), s = shift(b); close(b, s, SHIPPING); close(b, s, PLATING, "partial", "degraded");
   b.C.recordGhostEvidence(s, { id: "badge_impossible_access", perspective: "firsthand" });
   const before = plain(b.N.ticketHistory(s));
-  b.C.enterSector04(s); b.C.insightAccessGuard(s); b.C.suppressAccessGuard(s); b.C.severAccessController(s); b.C.transitionToTuesday(s); b.C.save(s, b.store);
+  b.C.enterSector04(s); b.C.insightAccessGuard(s); b.C.suppressAccessGuard(s); b.C.severAccessController(s);
+  completeServiceGate(s, { model: b.context.TechOpsServiceGate, sector: b.context.TechOpsSector04 });
+  b.C.transitionToTuesday(s); b.C.save(s, b.store);
   const reloaded = boot(b.store); assert.equal(reloaded.C.load(b.store).campaign.day, 2);
   const campaign = reloaded.C.load(reloaded.store);
   assert.deepEqual(plain(reloaded.N.ticketHistory(campaign)), before);

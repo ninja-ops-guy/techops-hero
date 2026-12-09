@@ -290,7 +290,7 @@
   }
   function nextObjective() {
     if (!active()) return null;
-    var c; try { c = root.TechOpsCampaign && root.TechOpsCampaign.load(root.localStorage); } catch (_) { return objective("mike_desk", "Review the workday", "Walk to Mike's workstation.", "desk"); }
+    var c; try { c = root.TechOpsCampaign && root.TechOpsCampaign.load(root.localStorage); } catch (_) {}
     if (!c) return objective("mike_desk", "Review the workday", "Walk to Mike's workstation.", "desk");
     var f = c.flags || {};
     if (f.tuesday_morning_reached) {
@@ -299,6 +299,8 @@
     }
     if (!f.standup_completed) return objective("standup", "Attend morning standup", "Agree who owns each problem before beginning work.", "standup");
     if (!f.day_work_unlocked) return deskObjective(f);
+    if (f.sector04_completed === true && c.campaign && c.campaign.day === 1)
+      return root.TechOpsServiceGate ? root.TechOpsServiceGate.dayReturnGuidance(c) : objective("sector04Door", "Service gate", "Return to Night Walker.", "service_gate");
     var shipping = ticketObjective(SHIPPING, c), plating = ticketObjective(PLATING, c);
     // Continue the active investigation first.
     if (shipping && shipping.phase === "briefing" && plating && plating.phase !== "briefing") return plating;

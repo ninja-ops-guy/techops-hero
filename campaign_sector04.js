@@ -1,6 +1,6 @@
 /* TechOps Hero - Sector 04 native encounter sandbox.
  * Contract layer for Access Guard, inspectables, suppression/respawn,
- * identity-controller resolution, terminal beat, and Tuesday transition.
+ * identity-controller resolution, terminal beat, and verified rescue handoff.
  */
 (function (root, factory) {
   var api = factory(root);
@@ -54,6 +54,7 @@
     state.night = state.night || {};
     state.night.accessGuard = state.night.accessGuard || {};
     if (!state.night.sector04) {
+      var isolated = !!(state.flags && state.flags.sector04_completed && state.night.accessGuard.dependencyIsolated);
       state.night.sector04 = {
         active: false,
         arena: "sector_04_access_guard",
@@ -61,11 +62,11 @@
         purpleDamageInspected: false,
         violinNoteHeard: false,
         terminalViewed: false,
-        controllerRevealed: false,
-        controllerSevered: false,
+        controllerRevealed: !!state.night.accessGuard.dependencyLocated,
+        controllerSevered: isolated,
         respawnAt: null,
         respawnCount: 0,
-        resolved: false
+        resolved: isolated
       };
     }
     return state.night.sector04;
@@ -88,6 +89,12 @@
   function inspect(state, inspectableId) {
     var sector = ensure(state);
     if (!INSPECTABLES[inspectableId]) throw new Error("Unknown Sector 04 inspectable: " + inspectableId);
+    // The audible clue now belongs to the playable service-gate passage. An
+    // old menu/inspection call cannot hear it early or create a second cue.
+    if (inspectableId === "locked_violin_door") {
+      var gate = state.encounters && state.encounters.serviceGate;
+      if (!gate || !gate.violinHeard) return { id: inspectableId, label: "Passage", text: "The passage beyond the service gate is closed.", blocked: true };
+    }
     if (inspectableId === "purple_damage") sector.purpleDamageInspected = true;
     if (inspectableId === "locked_violin_door") sector.violinNoteHeard = true;
     if (inspectableId === "symptoms_terminal") sector.terminalViewed = true;
@@ -163,9 +170,10 @@
   }
 
   function complete(state) {
+    if (state.flags && state.flags.tuesday_morning_reached) return state;
+    if (!act1().serviceGateComplete(state)) throw new Error("Complete the service-gate rescue and report before Tuesday");
     var sector = ensure(state);
-    if (!sector.controllerSevered) severController(state);
-    if (!sector.terminalViewed) terminal(state);
+    if (!state.flags.sector04_completed || !sector.terminalViewed) throw new Error("The annex must be isolated and its terminal read first");
     act1().transitionToTuesday(state);
     sector.active = false;
     sector.accessGuardSpawned = false;
@@ -179,7 +187,7 @@
       active: sector.active,
       spawned: sector.accessGuardSpawned,
       purpleDamageInspected: sector.purpleDamageInspected,
-      violinNoteHeard: sector.violinNoteHeard,
+      violinNoteHeard: sector.violinNoteHeard || !!(state.encounters && state.encounters.serviceGate && state.encounters.serviceGate.violinHeard),
       terminalViewed: sector.terminalViewed,
       controllerRevealed: sector.controllerRevealed,
       controllerSevered: sector.controllerSevered,

@@ -195,6 +195,12 @@
   function resumeDay(){
     const s=state(),n=world();if(!s||!active(n)||standalone(s))return false;
     const c=campaignState(),visit=s.meta&&s.meta.nightVisit;if(!c)return false;
+    const gate=c.encounters&&c.encounters.serviceGate;
+    if(gate&&gate.started&&!c.flags.tuesday_morning_reached){
+      if(!root.TechOpsCampaign.serviceGateComplete(c))return dialog('SERVICE GATE — RESCUE IN PROGRESS','The worker still needs a safe handoff and a recorded report. Your completed rescue steps are saved.',[{t:'Continue the rescue',f:()=>{if(root.closeDlg)root.closeDlg();if(root.TechOpsSector04Runtime)root.TechOpsSector04Runtime.enterBrowser();}}]);
+      if(!root.TechOpsSector04)return false;
+      root.TechOpsSector04.complete(c);root.TechOpsCampaign.save(c,root.localStorage);
+    }
     if(n._sector04&&root.TechOpsSector04Runtime){root.TechOpsSector04Runtime.retreatToDayInvestigation(c,n);root.TechOpsCampaign.save(c,root.localStorage);}
     const tuesday=!!c.flags.tuesday_morning_reached;
     return playTransition(tuesday?'night_sector_dawn':'night_return_investigation',()=>{
@@ -221,8 +227,14 @@
       return dialog('AFTER HOURS — STANDALONE RUN','Your Night route saves separately. Each field report has its own save; neither route can change Day-campaign story objectives.',options);
     }
     const c=campaignState();if(!c)return dialog('NIGHT WALKER // CAMPAIGN','Campaign data is unavailable. Your progress has not been changed.',[{t:'Back',f:root.closeDlg}]);
-    const f=c.flags,options=[],evidence=c.evidence&&c.evidence.ghostIdentityEvidence;let text;
+    const f=c.flags,options=[],evidence=c.evidence&&c.evidence.ghostIdentityEvidence,gate=c.encounters&&c.encounters.serviceGate;let text;
     if(f.tuesday_morning_reached){text='<b>AFTER HOURS — COMPLETE</b><br>The next campaign beat continues in the day shift. Your evidence and choices are preserved.';options.push({t:'Return to the day campaign',f:resumeDay});}
+    else if(gate&&gate.started){
+      const completed=root.TechOpsCampaign.serviceGateComplete(c);
+      text='<b>CHAPTER I — AFTER HOURS // SERVICE GATE</b><br><br>'+(completed?'Worker handed to patrol. The report is saved.':root.TechOpsServiceGate?root.TechOpsServiceGate.objective(c):'Continue the service-gate rescue.');
+      if(completed)text+='<br><br>SEEN: ANNEX / SERVICE GATE<br>WITNESS: REPEATS AFTER MIDNIGHT<br>REMOTE RELEASE: SOURCE UNKNOWN';
+      options.push({t:completed?'Continue to Tuesday morning':'Continue the rescue',f:completed?resumeDay:()=>{if(root.closeDlg)root.closeDlg();if(root.TechOpsSector04Runtime)root.TechOpsSector04Runtime.enterBrowser();}});
+    }
     else if(!f.day_work_unlocked){text='<b>CHAPTER I — AFTER HOURS</b><br>Complete the Day 1 standup and workstation opening to unlock Sector 04. Free roam is not the story campaign.';options.push({t:'Resume the daytime opening',f:resumeDay});}
     else{
       text='<b>CHAPTER I — AFTER HOURS // SECTOR 04</b><br>Observe → investigate → reveal the dependency → sever → verify.<br><br>'+(evidence&&evidence.status==='established'?'Identity evidence recorded. Trace the controller.':'Identity evidence missing. Investigate Impossible Access in Security Ops; damage alone cannot resolve this encounter.');
@@ -354,12 +366,18 @@
     }
     view.checkpoint.hidden=!checkpointError||!standalone(state())||!!(world()&&world()._nightwalker);view.checkpoint.textContent=world()&&world()._nightwalker?'':checkpointError||'';
     if(!active(n))return;
-    view.chapter.style.display=n._nightwalker?'none':'';
+    const serviceGate=!!(n._sector04&&n._sector04.stage==='service_gate');
+    view.chapter.style.display=n._nightwalker||serviceGate?'none':'';
     const key=n.district+':'+n.street;if(key!==chapterKey){chapterKey=key;chapterAge=0;const d=root.TechOpsNightDistricts&&root.TechOpsNightDistricts[n.district];view.chapter.textContent=n._nightwalker?'NIGHTWALKER / WEST ANNEX':n._sector04?'CHAPTER I — AFTER HOURS / SECTOR 04':n.district==='home'?"HOME STREET / MIKE'S HOUSE":(d&&d.name||n.district.toUpperCase())+' / STREET '+n.street;}
     if(shown)chapterAge+=Math.min(.1,Math.max(0,Number(dt)||0));view.chapter.style.opacity=chapterAge<2.6?'1':'0';
     if(el('v55-nmbtns'))el('v55-nmbtns').classList.toggle('on',shown);
     if(root.TechOpsNightInput)root.TechOpsNightInput.sync();
     else if(el('tb-interact'))el('tb-interact').textContent=atHome()?'A':'👊';
+    if(serviceGate&&el('tb-interact')){
+      const interact=el('tb-interact');if(interact.textContent!=='A')interact.textContent='A';
+      interact.setAttribute('aria-label','Interact with service-gate scene');
+      interact.setAttribute('title','Talk, inspect, or use the nearby service-gate object');
+    }
   }
   function frame(dt){
     const s=state(),n=world();

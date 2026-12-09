@@ -119,6 +119,20 @@
         "test_quality_release_receipt.mjs",
         "scripts/production_release_gate.js"
       ]
+    },
+    {
+      "name": "First-night service-gate rescue",
+      "files": [
+        "campaign_service_gate.js",
+        "campaign_service_gate_runtime.js",
+        "campaign_sector04_runtime.js",
+        "campaign_act1.js"
+      ],
+      "tests": [
+        "test_campaign_service_gate.js",
+        "test_campaign_service_gate_runtime.js",
+        "test_campaign_service_gate_integration.js"
+      ]
     }
   ],
   "contracts": [
@@ -289,6 +303,27 @@
       "invariant": "Shared v725 scenes use explicit skip/pause keys and semantic captions/choice controls; hidden time freezes until visible Resume, unresolved choices cannot be skipped, focus returns on exit, and repeated settlement commits once.",
       "test_ref": "test_cinematic_presentation.js",
       "spot_check": "Tab through Pause/Resume/Skip and actual choice labels. Background a scene, return, Resume, and double Skip; verify correct saved state once and restored focus."
+    },
+    {
+      "id": "SERVICE_GATE_PHYSICAL_RESCUE",
+      "failure_mode": "Reader or latch success falsely completes the worker rescue.",
+      "invariant": "Security authorization precedes release; egress and patrol handoff require observed worker positions. Manual release leaves the supply live.",
+      "test_ref": "test_campaign_service_gate_runtime.js",
+      "spot_check": "Release the worker and watch her cross before escorting her to the safe street."
+    },
+    {
+      "id": "SERVICE_GATE_ATOMIC_UNKNOWN_HELP",
+      "failure_mode": "The remote event duplicates, identifies its operator, or leaves contradictory power/door/construct states.",
+      "invariant": "One captioned violin clue precedes one recoverable remote transition; its source remains unknown.",
+      "test_ref": "test_campaign_service_gate.js",
+      "spot_check": "Mute audio, try the locked passage, release the controls, and observe the same gate supply go dark as the passage opens."
+    },
+    {
+      "id": "SERVICE_GATE_CALENDAR_RECEIPT",
+      "failure_mode": "A legacy menu or partial/corrupt rescue advances Tuesday.",
+      "invariant": "New Tuesday transitions require the validated physical checkpoints, ordered events and three provenance-separated report records. Historical Tuesday saves gain no invented observations.",
+      "test_ref": "test_campaign_service_gate_integration.js",
+      "spot_check": "Reload after release and after handoff; Tuesday remains unavailable until the report is recorded, and the next-day casebook preserves it."
     }
   ],
   "deletion_ledger": [

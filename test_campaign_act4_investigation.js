@@ -2,6 +2,7 @@
 
 const assert = require("assert");
 const Campaign = require("./campaign_act1.js");
+const { completeServiceGate } = require("./test_helpers/service_gate_fixture.js");
 const Story = require("./campaign_story.js");
 global.TechOpsStory = Story;
 const Act2 = require("./campaign_act2.js");
@@ -17,6 +18,7 @@ function ready() {
   Campaign.enterSector04(state);
   Campaign.insightAccessGuard(state);
   Campaign.severAccessController(state);
+  completeServiceGate(state);
   Campaign.transitionToTuesday(state);
   Story.syncAct1State(state);
   Act2.beginGhostFrequency(state);

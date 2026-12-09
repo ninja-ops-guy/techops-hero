@@ -7,7 +7,7 @@
 (function(root){
   "use strict";
   if(!root||root.TechOpsProductionBootstrap)return;
-  var VERSION=54,BUILD="20261130-world-depth",started=false,done=false;
+  var VERSION=55,BUILD="20261209-service-gate-review",started=false,done=false;
   var FILES=[
     "runtime_mode_shell.js",
     "production_asset_registry.js",
