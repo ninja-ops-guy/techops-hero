@@ -23,6 +23,8 @@ The source is the user-directed four-page Chapter One revision, frozen manuscrip
 
 Manual release and power interruption are separate facts. Egress and handoff depend on the worker's actual position. The remote opening, gate-power change and manifestation removal form one recoverable state transition. Repeated input, scene entry and reload cannot duplicate the worker, intervention, report or reward. No rescue reward or new character unlock is added.
 
+The passage prompt reads the same model-owned worker-position predicate used by the canonical action. While the worker is catching up, it shows a waiting hint instead of advertising the door action. Waiting-only interactions stay nonmodal, so they cannot stop the worker from reaching Mike; actual conversations still own and pause input normally.
+
 The three evidence records explicitly distinguish direct observation, the worker's account of earlier midnight failures and closed reports, and the unknown source of the remote release. Shared color or a violin note does not establish the operator's identity or a citywide mechanism.
 
 ## Presentation qualification
@@ -37,6 +39,8 @@ The three evidence records explicitly distinguish direct observation, the worker
 
 The existing locked-violin-door image is not used for this continuation because it visibly displays an instrument; the new passage remains empty. The comic page images are not being promoted into gameplay sprites.
 
+The [worker animation handoff](SERVICE-GATE-ANIMATION-HANDOFF.md) pins the existing source image and specifies the missing walk, turn and push frames, their physical bindings and acceptance evidence. It does not claim those frames are already produced or approved.
+
 ## Verification and review route
 
 Run the normal repository gate with `npm test`. Targeted suites are `test_campaign_service_gate.js`, `test_campaign_service_gate_runtime.js` and `test_campaign_service_gate_integration.js`; existing opening, Sector 04, casebook, save/reload and later-act fixtures now perform the real ordered rescue before advancing new runs to Tuesday.
@@ -50,9 +54,13 @@ The structural startup budget names exactly the two new model/runtime modules an
 ## Local review results — 2026-12-09
 
 - `npm test`: all 125 production-gate suites passed; JavaScript syntax passed for 628 files.
-- New runtime coverage: nine behavioral tests, including real egress, blocked passage bounds, compact framing, reload checkpoints, cue settings and semantic save writes.
+- New runtime coverage: ten behavioral tests, including real egress, blocked passage bounds, compact framing, reload checkpoints, cue settings, semantic save writes, and a nonmodal waiting interaction that lets the worker continue moving.
 - New integration coverage: ten cases, including 24 corrupted receipts, missing browser authority, old Tuesday saves, legacy menu routes, report persistence and next-day casebook access.
 - Passive production-canvas review: five scene stages at 960×540 and 600×540, with scaled previews. Original Mike/clerk art, worker/fence depth, compact framing, the clock, and independent LIVE/OFF supply states were inspected. These are Canvas renders, not browser or physical-phone screenshots.
 - Local browser execution was unavailable because this environment had no usable Chromium binary and the browser download was blocked. The new exact-head workflow must supply browser evidence; no browser, audible playback or physical-device pass is claimed here.
 
 The Day modules remain within their existing 128 KiB combined budget. The service-gate pair remains within its 48 KiB candidate allowance. Music, licensing, advisory and original asset files are unchanged.
+
+## Follow-through check — 2026-12-09
+
+Before the waiting-prompt correction, PR #182 at `c12fafddf4d0dc1392616e703557524f50f859e0` completed all 11 workflows successfully, including [Merge Gate](https://github.com/ninja-ops-guy/techops-hero/actions/runs/48352090229), [Runtime bot](https://github.com/ninja-ops-guy/techops-hero/actions/runs/48352090310), and the [desktop/touch service-gate review](https://github.com/ninja-ops-guy/techops-hero/actions/runs/48352090217). That evidence applies to that exact head. The subsequent waiting-prompt correction must receive its own exact-head qualification; the earlier green result does not qualify changed source automatically.

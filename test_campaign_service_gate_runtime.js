@@ -125,7 +125,8 @@ test("escort, note, released controls, remote event, and actual handoff remain d
   const {state,n}=mount();reachEgress(state,n);
   while(phase(state)==="egress") Runtime.tick(state,n,.05);
   const tooEarly=interactAt(state,n,1100);
-  assert.equal(tooEarly.blocked,true);
+  assert.equal(tooEarly.hint,true);
+  assert.equal(tooEarly.point.action,null,"waiting prompt never advertises an unavailable action");
   assert.equal(phase(state),"escort");
   n.x=480;
   walkRight(state,n,()=>local(n).workerX===1060);
@@ -155,6 +156,43 @@ test("escort, note, released controls, remote event, and actual handoff remain d
   assert.equal(Gate.isComplete(state),true);
   assert.equal(n.enemies.length,0,"procedural obstruction never enters combat/reward authority");
   assert.equal(n.hp,100);
+});
+
+test("waiting interaction stays nonmodal and lets the worker reach the passage",()=>{
+  const {state,n}=mount();reachEgress(state,n);
+  while(phase(state)==="egress")Runtime.tick(state,n,.05);
+  walkRight(state,n,()=>n.x+n.w/2>=1090);
+  assert.equal(Gate.workerAtPassage(local(n).workerX),false);
+  const storage=store();Campaign.save(state,storage);
+  const before=JSON.stringify(Campaign.load(storage)),hints=[];
+  let dialogs=0,saves=0;
+  const old={S:global.S,localStorage:global.localStorage,dlg:global.dlg,toast:global.toast,campaign:global.TechOpsCampaign};
+  try {
+    global.S={nightMode:n,inDialog:false};global.localStorage=storage;
+    global.dlg=()=>{dialogs++;global.S.inDialog=true;};global.toast=text=>hints.push(text);
+    global.TechOpsCampaign={...Campaign,save(s,t){saves++;return Campaign.save(s,t);}};
+    const workerBefore=local(n).workerX;
+    assert.equal(Runtime.browserInteract(),true);
+    assert.equal(dialogs,0,"a waiting hint must not pause the escorted actor");
+    assert.equal(global.S.inDialog,false);
+    assert.deepEqual(hints,["Wait for the worker at the passage"]);
+    assert.equal(saves,0);assert.equal(JSON.stringify(Campaign.load(storage)),before);
+    Runtime.tick(state,n,.05);
+    assert.ok(local(n).workerX>workerBefore,"the worker continues her real movement after the hint");
+    walkRight(state,n,()=>local(n).workerX===Gate.LAYOUT.passageWaitX);
+    assert.equal(Runtime.targets(n)[0].action,"try_passage");
+    assert.equal(Runtime.browserInteract(),true);
+    assert.equal(dialogs,1,"arrival exposes the real authored interaction");
+    assert.equal(saves,1);
+    const saved=Gate.snapshot(Campaign.load(storage));
+    assert.equal(saved.phase,"await_remote");assert.equal(saved.violinHeard,true);
+    assert.equal(saved.passageOpened,false);assert.equal(saved.gatePowered,true);
+  } finally {
+    global.TechOpsCampaign=old.campaign;
+    for(const key of ["S","localStorage","dlg","toast"]) {
+      if(old[key]===undefined)delete global[key];else global[key]=old[key];
+    }
+  }
 });
 
 test("every saved phase resumes at its verified checkpoint without duplicate observations or a new Night session",()=>{

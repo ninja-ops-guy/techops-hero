@@ -53,6 +53,7 @@
   function own(value, key) { return Object.prototype.hasOwnProperty.call(value, key); }
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
   function finitePosition(value) { return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= LAYOUT.width; }
+  function workerAtPassage(value) { return finitePosition(value) && value >= LAYOUT.passageWaitX - 45 && value <= LAYOUT.passageX; }
   function eventId(action) { return "service_gate:" + action; }
   function fresh() {
     return { id: ENCOUNTER_ID, schemaVersion: VERSION, phase: "dormant", started: false,
@@ -91,7 +92,7 @@
     }
     if (gate.passageTested) {
       var passage = gate.checkpoints.passage;
-      assert(object(passage) && finitePosition(passage.workerX) && passage.workerX >= LAYOUT.passageWaitX - 45 && passage.workerX <= LAYOUT.passageX &&
+      assert(object(passage) && workerAtPassage(passage.workerX) &&
         finitePosition(passage.playerX) && Math.abs(passage.playerX - LAYOUT.passageX) <= 90, "passage attempt needs both actors at the route");
     }
     if (gate.handoffVerified) {
@@ -241,7 +242,7 @@
     if (action === "confirm_egress" && (!finitePosition(input.workerX) || input.workerX < LAYOUT.publicMinX || input.workerX > LAYOUT.egressX)) {
       return result(state, false, false, false, "worker_not_outside", action);
     }
-    if (action === "try_passage" && (!finitePosition(input.workerX) || input.workerX < LAYOUT.passageWaitX - 45 || input.workerX > LAYOUT.passageX ||
+    if (action === "try_passage" && (!workerAtPassage(input.workerX) ||
         !finitePosition(input.playerX) || Math.abs(input.playerX - LAYOUT.passageX) > 90)) {
       return result(state, false, false, false, "escort_not_at_passage", action);
     }
@@ -301,5 +302,5 @@
   return { VERSION: VERSION, ENCOUNTER_ID: ENCOUNTER_ID, IDS: IDS, LAYOUT: LAYOUT,
     PHASES: PHASES, EVIDENCE_IDS: EVIDENCE_IDS, DIALOGUE: DIALOGUE,
     ensure: ensure, snapshot: snapshot, begin: begin, act: act,
-    isComplete: isComplete, objective: objective, dayReturnGuidance: dayReturnGuidance };
+    isComplete: isComplete, objective: objective, dayReturnGuidance: dayReturnGuidance, workerAtPassage: workerAtPassage };
 });

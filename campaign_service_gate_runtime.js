@@ -147,7 +147,10 @@
       case "authorize": return [{ id: "security_call", action: "authorize", x: L.gateX - 10, y: y, label: "Call Security" }];
       case "release": return [{ id: "manual_release", action: "release", x: L.gateX - 10, y: y, label: "Manual release" }];
       case "egress": return [{ id: "worker_egress", x: L.egressX, y: y, label: "Keep the gate clear" }];
-      case "escort": return [{ id: "passage", action: "try_passage", x: L.passageX, y: y, label: "Try passage door" }];
+      case "escort":
+        var ready = model().workerAtPassage(rt.workerX);
+        return [{ id: "passage", action: ready ? "try_passage" : null, x: L.passageX, y: y,
+          label: ready ? "Try passage door" : "Wait for the worker at the passage" }];
       case "await_remote": return [{ id: "passage_wait", x: L.passageWaitX, y: y, label: "Stand clear / release controls" }];
       case "escort_safe": return [{ id: "safe_street", x: L.safeX, y: y, label: "Reach patrol-lit street" }];
       case "debrief": return [{ id: "field_report", action: "record_report", x: L.safeX, y: y, label: "Record what happened" }];
@@ -232,7 +235,14 @@
     }
   }
   function presentResult(result) {
-    if (!result || !root.dlg) return false;
+    if (!result) return false;
+    // Waiting is physical simulation, not an authored conversation. A hint
+    // must not open a modal that prevents the worker from reaching Mike.
+    if (result.hint) {
+      if (root.toast) root.toast(result.point && result.point.label || "Stay with the worker.");
+      return true;
+    }
+    if (!root.dlg) return false;
     var snap = result.snapshot || {}, body = dialogueBody(result.dialogue);
     if (!body) {
       if (result.reason === "escort_not_at_passage") body = "Stay with the worker. Let her reach the passage before trying the door.";
