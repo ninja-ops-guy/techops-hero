@@ -45,10 +45,42 @@ async function snapshot(page) {
   }));
 }
 async function enterCampaignNight(page) {
-  await page.evaluate(() => { if (S.inDialog) closeDlg(); TechOpsSector04Runtime.enterBrowser(); });
-  await page.waitForFunction(() => window.v722?.active() || S?.nightMode?._sector04);
-  if (await page.evaluate(() => !!window.v722?.active())) await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !!S?.nightMode?._sector04?.active);
+  await page.evaluate(() => {
+    // Observe the real mount before the next animation frame. A resumed
+    // escort is allowed to walk while Playwright performs later assertions.
+    // This listener reads state only; it never pauses or advances the scene.
+    const observation = { sample: null };
+    const capture = event => {
+      const night = event?.detail?.night || S?.nightMode;
+      if (observation.sample || !night?._sector04?.active) return;
+      observation.sample = {
+        stage: night._sector04.stage,
+        workerX: night._sector04.serviceGate?.workerX,
+        gate: JSON.parse(JSON.stringify(TechOpsCampaign.load(localStorage).encounters?.serviceGate || null))
+      };
+      window.removeEventListener('techops:night-entered', capture);
+    };
+    observation.dispose = () => window.removeEventListener('techops:night-entered', capture);
+    window.__serviceGateReviewMount = observation;
+    // The runtime's existing listener mounts the encounter first. This
+    // observer is registered afterward and samples within the same dispatch.
+    window.addEventListener('techops:night-entered', capture);
+    try {
+      if (S.inDialog) closeDlg();
+      TechOpsSector04Runtime.enterBrowser();
+      capture(); // Existing Night sessions mount synchronously without an event.
+    } catch (error) { observation.dispose(); throw error; }
+  });
+  try {
+    await page.waitForFunction(() => window.v722?.active() || S?.nightMode?._sector04);
+    if (await page.evaluate(() => !!window.v722?.active())) await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !!S?.nightMode?._sector04?.active);
+    const mounted = await page.evaluate(() => window.__serviceGateReviewMount.sample);
+    assert.ok(mounted, 'The actual Night mount must be observed before simulation resumes');
+    return mounted;
+  } finally {
+    await page.evaluate(() => { window.__serviceGateReviewMount?.dispose(); delete window.__serviceGateReviewMount; });
+  }
 }
 async function run(profile) {
   const result = { ...profile, status: 'running', checks: [], errors: [], failedRequests: [] };
@@ -125,9 +157,12 @@ async function run(profile) {
     const savedGate = JSON.stringify((await snapshot(page)).gate);
     await page.evaluate(() => save()); await page.reload({ waitUntil: 'domcontentloaded' }); await ready(page);
     await click(page.locator('#btn-continue')); await page.waitForFunction(() => !!S);
-    await enterCampaignNight(page); await phase('escort');
+    const restoredMount = await enterCampaignNight(page); await phase('escort');
+    assert.equal(restoredMount.stage, 'service_gate');
+    assert.equal(restoredMount.workerX, 440, 'The actual restored worker starts at the exact verified egress checkpoint');
+    assert.equal(JSON.stringify(restoredMount.gate), savedGate, 'The real mount preserves the exact canonical rescue receipt');
     assert.equal(JSON.stringify((await snapshot(page)).gate), savedGate, 'Reload cannot replay facts or duplicate actors/events');
-    assert.equal((await snapshot(page)).workerX, 440);
+    result.reloadMount = restoredMount;
     result.checks.push('Reload restores the existing rescue checkpoint without a second worker or annex fight');
 
     await moveRightTo(1090);
