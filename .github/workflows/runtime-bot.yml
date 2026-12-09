@@ -57,7 +57,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test test_runtime_triage.mjs
+      - run: node --test test_runtime_triage.mjs test_presentation_deadlines.mjs
 
   media-isolation:
     runs-on: macos-15
@@ -87,7 +87,7 @@ jobs:
 
   browser-runtime:
     runs-on: macos-15
-    timeout-minutes: 18
+    timeout-minutes: 30
     env:
       BOT_CHROMIUM_CHANNEL: chrome
     steps:
@@ -132,7 +132,10 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          timeout 150s node scripts/presentation_slice_bot.mjs
+          # Six isolated fixtures, each with a 75s work budget and bounded cleanup.
+          # A timeout or incomplete fixture still fails the final result gate.
+          DEBUG=pw:browser timeout --signal=TERM --kill-after=15s 660s \
+            node scripts/presentation_slice_bot.mjs
           code=$?
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           exit 0
