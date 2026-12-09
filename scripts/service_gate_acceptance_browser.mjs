@@ -165,7 +165,13 @@ async function run(profile) {
     result.reloadMount = restoredMount;
     result.checks.push('Reload restores the existing rescue checkpoint without a second worker or annex fight');
 
-    await moveRightTo(1090);
+    await moveRightTo(1100);
+    // Mike can lead the slower worker. Wait for her real arrival at the
+    // locked passage before asking the existing interaction owner to open it.
+    await page.waitForFunction(() => S.nightMode?._sector04?.serviceGate?.workerX === TechOpsServiceGate.LAYOUT.passageWaitX, null, { timeout: 15000 });
+    observation = await snapshot(page);
+    assert.equal(observation.gate.phase, 'escort', 'Worker arrival alone cannot advance the passage interaction');
+    assert.equal(observation.gate.passageOpened, false, 'The passage remains locked until the authored intervention');
     await page.evaluate(() => { window.V67SET = Object.assign({}, window.V67SET, { volSfx: 0 }); });
     await interact(); await phase('await_remote');
     assert.match((await snapshot(page)).dialog, /one violin note/i);
