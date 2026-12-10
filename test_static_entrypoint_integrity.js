@@ -22,8 +22,8 @@ assert.strictEqual(refFor("runtime_day_audio.js"),"runtime_day_audio.js?v=202611
 assert.strictEqual(refFor("runtime_day_cases.js"),"runtime_day_cases.js?v=20261105-doors-r1");
 assert.strictEqual(refFor("v67_hooks.js"),"v67_hooks.js?v=20261107-fixed-contacts-r1");
 for(const src of ["game.js","runtime_day.js","v55_hooks.js","v63_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
-for(const src of ["campaign_act1.js","campaign_runtime.js","campaign_sector04.js","campaign_sector04_runtime.js","campaign_native_act1.js","campaign_scene_schema.js"])assert.strictEqual(refFor(src),src+"?v=20261209-service-gate-review");
-for(const src of ["campaign_service_gate.js","campaign_service_gate_runtime.js"])assert.strictEqual(refFor(src),src+"?v=20261209-service-gate-review-r2","service-gate waiting fix must bypass the earlier review cache");
+for(const src of ["campaign_act1.js","campaign_runtime.js","campaign_sector04.js","campaign_sector04_runtime.js","campaign_native_act1.js"])assert.strictEqual(refFor(src),src+"?v=20261209-service-gate-review");
+for(const src of ["campaign_service_gate.js","campaign_service_gate_runtime.js","campaign_scene_schema.js"])assert.strictEqual(refFor(src),src+"?v=20261209-service-gate-patrol-r3","approved patrol clarification must bypass the earlier review cache");
 assert.ok(html.includes('href="runtime_day.css?v=20261120-day-field"'));
 for(const [asset,version] of [["runtime_day_doors.js","20261105-doors-r1"],["runtime_day_doors.css","20261120-day-field"]]){
   const url=asset+"?v="+version;

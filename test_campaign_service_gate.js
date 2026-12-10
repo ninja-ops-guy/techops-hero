@@ -176,7 +176,7 @@ snap = success(handedOff);
 assert.strictEqual(snap.handoffVerified, true);
 assert.strictEqual(snap.restoreWorkerX, 1520);
 assert.strictEqual(snap.reportRecorded, false);
-assert.deepStrictEqual(handedOff.dialogue.slice(0, 2).map(l => l.text), ["Patrol has her.", "Hello?"], "investigation follows the safe handoff");
+assert.deepStrictEqual(handedOff.dialogue.slice(0, 2).map(l => l.text), ["Stay with me.", "Hello?"], "investigation follows the safe handoff");
 snap = success(Gate.act(state, "record_report"));
 assert.strictEqual(Gate.isComplete(state), true);
 assert.strictEqual(snap.evidence.length, 3);

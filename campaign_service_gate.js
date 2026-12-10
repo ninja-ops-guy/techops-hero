@@ -27,18 +27,18 @@
 
   function line(speaker, text) { return { speaker: speaker, text: text }; }
   var DIALOGUE = {
-    begin: [line("MIKE", "Annex isolated. Please block access."), line("SECURITY (PHONE)", "Logged. Patrol is on its way.")],
-    inspect_reader: [line("MIKE", "That reader’s still live."), line("SECURITY (PHONE)", "Separate supply. Service gate."),
+    begin: [line("MIKE", "Annex isolated. Please block access."), line("AEROTECH SECURITY — DESK", "Logged. I’ll keep access blocked.")],
+    inspect_reader: [line("MIKE", "That reader’s still live."), line("AEROTECH SECURITY — DESK", "Separate supply. Service gate."),
       line("SHIPPING WORKER", "Mike? It says I already left."), line("SCREEN", "EXIT RECORDED"), line("MIKE", "Step aside. Let me see the latch.")],
-    authorize: [line("MIKE", "Someone’s trapped. I need the manual release."), line("SECURITY (PHONE)", "Panel’s unlocked. You’re authorized.")],
+    authorize: [line("MIKE", "Someone’s trapped. I need the manual release."), line("AEROTECH SECURITY — DESK", "Use the manual release. Our night patrol will meet you at the street exit.")],
     release: [line("MIKE", "Now. Push.")],
     confirm_egress: [line("MIKE", "Clear?"), line("SHIPPING WORKER", "I’m out."),
-      line("MIKE", "She’s out. The gate is still live."), line("SECURITY (PHONE)", "Stay clear. Patrol is close."), line("MIKE", "With me. Stay clear of it.")],
+      line("MIKE", "She’s out. The gate is still live."), line("AEROTECH SECURITY — DESK", "Stay clear. Our patrol is at the street exit."), line("MIKE", "With me. Stay clear of it.")],
     try_passage: [line("MIKE", "Locked."), line("CAPTION", "From the other side: one violin note.")],
     remote_release: [line("SCREEN", "REMOTE RELEASE"), line("SOUND", "CLICK"), line("MIKE", "Go.")],
-    confirm_handoff: [line("SECURITY (PHONE)", "Patrol has her."), line("MIKE", "Hello?"),
-      line("SHIPPING WORKER", "Only after midnight. They closed both reports."), line("MIKE", "I’ll add what I saw."),
-      line("MIKE", "Who opened the passage?"), line("SECURITY (PHONE)", "Not from this desk.")],
+    confirm_handoff: [line("AEROTECH SECURITY — PATROL", "Stay with me."), line("MIKE", "Hello?"),
+      line("SHIPPING WORKER", "It only happens after midnight. I reported it twice. Both reports were closed."), line("MIKE", "I’ll add what I saw."),
+      line("MIKE", "Who opened the passage?"), line("AEROTECH SECURITY — DESK", "Not from this desk.")],
     record_report: [line("NOTE", "SEEN: ANNEX / SERVICE GATE"), line("NOTE", "WITNESS: REPEATS AFTER MIDNIGHT"),
       line("NOTE", "REMOTE RELEASE: SOURCE UNKNOWN")]
   };
@@ -145,12 +145,12 @@
   function objectiveFor(gate) {
     switch (gate.phase) {
       case "arrival": return "Inspect the live service-gate reader and speak to the worker still inside.";
-      case "authorize": return "Ask Security to authorize the service gate’s manual release.";
+      case "authorize": return "Ask AeroTech Security to authorize the service gate’s manual release.";
       case "release": return "Operate the authorized manual release. Keep the gate swing clear.";
       case "egress": return "Wait for the worker to reach the public pavement. Confirm that she is out.";
       case "escort": return "Escort the worker to the passage on the right. Stay clear of the powered construct.";
       case "await_remote": return "The passage is locked. Step away from the controls and listen.";
-      case "escort_safe": return "Escort the worker through the opened passage to the patrol-lit street.";
+      case "escort_safe": return "Escort the worker to Security at the street exit.";
       case "debrief": return "Record the observed sites, the worker’s account, and the unexplained release.";
       case "complete": return "Service-gate report recorded. Continue the route home.";
       default: return "Finish the annex isolation and read its terminal before following the perimeter path.";

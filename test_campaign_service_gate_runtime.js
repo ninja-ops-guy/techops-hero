@@ -263,6 +263,43 @@ test("one-note cue respects the shared context, legacy mute, SFX volume, unavail
   assert.equal(play(),false,"caption-only operation supports a browser without audio");
 });
 
+test("named site patrol is dispatched before intervention and acknowledges only a physical handoff",()=>{
+  const {state,n}=mount();
+  assert.equal(Runtime.patrolView(n).visible,false,"no responder is advertised before dispatch");
+  interactAt(state,n);
+  const dispatch=interactAt(state,n);
+  assert.ok(dispatch.dialogue.some(l=>l.speaker==="AEROTECH SECURITY — DESK" && l.text.includes("Our night patrol")));
+  const patrol=Runtime.patrolView(n);
+  assert.equal(patrol.visible,true);
+  assert.equal(patrol.label,"AEROTECH SECURITY");
+  assert.ok(patrol.x>Gate.LAYOUT.passageX && Math.abs(patrol.x-Gate.LAYOUT.safeX)<Runtime.INTERACT_RANGE,"responding person is at the actual street handoff");
+  assert.equal(Gate.snapshot(state).remoteReleaseCommitted,false,"dispatch does not imply the remote event");
+  const bad=Gate.act(state,"confirm_handoff",{workerX:548});
+  assert.equal(bad.changed,false);assert.deepEqual(bad.dialogue,[],"a waiting guard cannot declare an early rescue");
+  interactAt(state,n);
+  while(phase(state)==="egress")Runtime.tick(state,n,.05);
+  walkRight(state,n,()=>local(n).workerX===Gate.LAYOUT.passageWaitX);
+  interactAt(state,n,1100);
+  for(let i=0;i<20 && phase(state)==="await_remote";i++)Runtime.tick(state,n,.05,{controlsReleased:true});
+  assert.match(Gate.snapshot(state).objective,/Security at the street exit/);
+  let handoff;
+  for(let i=0;i<500 && phase(state)!=="debrief";i++){
+    n.x+=18;n.vx=0;
+    const result=Runtime.tick(state,n,.05,{controlsReleased:true});
+    if(result.changed)handoff=result;
+  }
+  assert.equal(phase(state),"debrief");
+  assert.equal(handoff.dialogue[0].speaker,"AEROTECH SECURITY — PATROL");
+  assert.equal(handoff.dialogue[0].text,"Stay with me.");
+  assert.ok(handoff.dialogue.some(l=>l.speaker==="AEROTECH SECURITY — DESK" && l.text==="Not from this desk."));
+  assert.ok(handoff.dialogue.some(l=>l.speaker==="SHIPPING WORKER" && l.text==="It only happens after midnight. I reported it twice. Both reports were closed."));
+  const before=JSON.stringify(state),position=Runtime.patrolView(n);
+  Runtime.createEncounter(state,n);
+  assert.deepEqual(Runtime.patrolView(n),position,"reload preserves the same responding person and location");
+  assert.equal(JSON.stringify(state),before);
+  assert.equal(n.enemies.length,0,"site staff are not a combat actor or a reward");
+});
+
 test("scene draw uses the original clerk and presents power/door changes without mutating campaign facts",()=>{
   const {state,n}=mount();reachEgress(state,n);
   const calls=[],image={originalShippingClerk:true};

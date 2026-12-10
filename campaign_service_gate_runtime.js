@@ -144,7 +144,7 @@
     var snap = rt.snapshot, L = layout(), y = L.floor - 20;
     switch (snap.phase) {
       case "arrival": return [{ id: "service_reader", action: "inspect_reader", x: L.gateX - 10, y: y, label: "Inspect reader / talk" }];
-      case "authorize": return [{ id: "security_call", action: "authorize", x: L.gateX - 10, y: y, label: "Call Security" }];
+      case "authorize": return [{ id: "security_call", action: "authorize", x: L.gateX - 10, y: y, label: "Call AeroTech Security" }];
       case "release": return [{ id: "manual_release", action: "release", x: L.gateX - 10, y: y, label: "Manual release" }];
       case "egress": return [{ id: "worker_egress", x: L.egressX, y: y, label: "Keep the gate clear" }];
       case "escort":
@@ -152,7 +152,7 @@
         return [{ id: "passage", action: ready ? "try_passage" : null, x: L.passageX, y: y,
           label: ready ? "Try passage door" : "Wait for the worker at the passage" }];
       case "await_remote": return [{ id: "passage_wait", x: L.passageWaitX, y: y, label: "Stand clear / release controls" }];
-      case "escort_safe": return [{ id: "safe_street", x: L.safeX, y: y, label: "Reach patrol-lit street" }];
+      case "escort_safe": return [{ id: "safe_street", x: L.safeX, y: y, label: "Reach AeroTech Security" }];
       case "debrief": return [{ id: "field_report", action: "record_report", x: L.safeX, y: y, label: "Record what happened" }];
       case "complete": return [{ id: "continue_home", action: "finish", x: L.safeX, y: y, label: "Continue to Tuesday" }];
       default: return [];
@@ -310,6 +310,31 @@
     }
     ctx.restore();
   }
+  function patrolView(night) {
+    var rt = local(night), L = layout();
+    return { id: "service_gate:aerotech_night_security", visible: !!(rt && rt.snapshot.authorized),
+      x: L.safeX - 44, feetY: L.floor, label: "AEROTECH SECURITY" };
+  }
+  function drawPatrol(ctx, night) {
+    var view = patrolView(night); if (!view.visible) return;
+    var x = view.x - (night.cam || 0), f = view.feetY;
+    // Anonymous, unarmed procedural review art, using the existing staff
+    // proportions/pixel-rect idiom. No named NPC or armed-guard art is reused.
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    rect(ctx,"#060b12",x-17,f,34,3);
+    rect(ctx,"#111a27",x-11,f-24,9,24);rect(ctx,"#111a27",x+2,f-24,9,24);
+    rect(ctx,"#080f18",x-14,f-4,12,4);rect(ctx,"#080f18",x+2,f-4,13,4);
+    rect(ctx,"#263e53",x-13,f-48,26,27);rect(ctx,"#182a3c",x-17,f-46,6,24);
+    rect(ctx,"#e8b88a",x-16,f-24,5,6);rect(ctx,"#38556a",x+12,f-44,7,16);
+    rect(ctx,"#e8b88a",x+14,f-31,11,5);
+    rect(ctx,"#bcc7c3",x-11,f-39,21,3);rect(ctx,"#d7c89b",x+4,f-46,5,5);
+    rect(ctx,"#101c2a",x-12,f-25,24,4);rect(ctx,"#bbc5c4",x-2,f-25,4,3);
+    rect(ctx,"#273240",x-8,f-63,17,15);rect(ctx,"#e8b88a",x-6,f-62,14,13);
+    rect(ctx,"#172b3d",x-10,f-69,20,8);rect(ctx,"#33495d",x-11,f-64,25,3);
+    rect(ctx,"#26313e",x+3,f-57,2,2);
+    worldLabel(ctx,"AEROTECH",x,f-88,"#d5dfda");worldLabel(ctx,"SECURITY",x,f-77,"#d5dfda");
+    ctx.restore();
+  }
   function drawConstruct(ctx, night, rt) {
     if (!rt.snapshot.constructActive) return;
     var L = layout(), x = L.constructX - (night.cam || 0), f = L.floor;
@@ -382,6 +407,7 @@
       rect(ctx,"#74c69a",L.passageX+82-c,f-63,6,8);
     }
     worldLabel(ctx,s.passageOpened?"PASSAGE OPEN":"PASSAGE",L.passageX+38-c,f-153,"#dfc791");
+    drawPatrol(ctx,night);
     drawWorker(ctx,night,rt,false);
     var marker=targets(night)[0];
     if(marker&&marker.x-c>-60&&marker.x-c<W+60) {
@@ -401,7 +427,7 @@
     var near=nearestInspectable(night,playerX(night),night.y+night.h/2);
     ctx.save();ctx.font=(W<620?14:13)+"px monospace";ctx.textAlign="left";
     var lines=wrap(ctx,rt.snapshot.objective,cardW-24);
-    var hint=near?(near.action?"E / A — ":"")+near.label:"Move along the public path. Stay with the worker.";
+    var hint=near?(near.action?"E / A — ":"")+near.label:rt.snapshot.phase==="debrief"?"Return to Security to record what happened.":"Move along the public path. Stay with the worker.";
     var hintLines=wrap(ctx,hint,cardW-24),lineHeight=18,h=17+(lines.length+hintLines.length)*lineHeight;
     rect(ctx,"rgba(4,12,21,.92)",x,y,cardW,h);rect(ctx,"#9a779f",x,y,3,h);
     ctx.fillStyle="#e2d6b8";lines.forEach(function(line,i){ctx.fillText(line,x+12,y+18+i*lineHeight);});
@@ -414,5 +440,5 @@
     targets:targets,nearestInspectable:nearestInspectable,inspectNearest:inspectNearest,
     inputReleased:inputReleased,resetControls:resetControls,presentResult:presentResult,playViolinCue:playViolinCue,
     enterBrowser:enterBrowser,browserInteract:browserInteract,finishBrowser:finishBrowser,
-    drawBehind:drawBehind,drawOverlay:drawOverlay };
+    patrolView:patrolView,drawBehind:drawBehind,drawOverlay:drawOverlay };
 });

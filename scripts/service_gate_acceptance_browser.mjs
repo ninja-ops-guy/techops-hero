@@ -13,6 +13,7 @@ const profiles = [
   { id: 'desktop', width: 1280, height: 800, touch: false },
   { id: 'landscape-touch', width: 844, height: 390, touch: true }
 ].filter(p => !process.env.SERVICE_GATE_PROFILES || process.env.SERVICE_GATE_PROFILES.split(',').includes(p.id));
+const patrolHandoffRange = 76; // Same visible interaction scale; no extra state authority.
 const report = {
   status: 'running', fixtureAssisted: true,
   scope: 'Actual production page. Canonical API fixture prepares preceding Day/annex isolation and places Mike at its terminal. Rescue movement, interactions and dialogue use real keyboard or touch. Reload re-enters through the existing Sector 04 API; casebook opening uses its existing UI API. Muted audio is a settings fixture. This is not an unassisted full campaign or physical-device certification.',
@@ -37,6 +38,7 @@ async function snapshot(page) {
     day: TechOpsCampaign.load(localStorage).campaign.day,
     stage: S?.nightMode?._sector04?.stage || null,
     workerX: S?.nightMode?._sector04?.serviceGate?.workerX,
+    patrol: S?.nightMode?._sector04?.serviceGate ? TechOpsServiceGateRuntime.patrolView(S.nightMode) : null,
     x: S?.nightMode ? S.nightMode.x + S.nightMode.w / 2 : null,
     inDialog: !!S?.inDialog,
     dialog: document.getElementById('dlg-text')?.textContent,
@@ -143,7 +145,15 @@ async function run(profile) {
     result.checks.push('Actual terminal interaction enters the continuation; isolated annex stays resolved');
 
     await moveRightTo(495); await interact(); await phase('authorize'); await close(); await shot('reader');
-    await interact(); await phase('release'); await close();
+    await interact(); await phase('release');
+    const dispatched = await snapshot(page);
+    assert.match(dispatched.dialog, /AEROTECH SECURITY — DESK/);
+    assert.match(dispatched.dialog, /Our night patrol will meet you at the street exit/);
+    assert.equal(dispatched.patrol?.label, 'AEROTECH SECURITY');
+    assert.equal(dispatched.patrol?.visible, true);
+    assert.equal(dispatched.gate.remoteReleaseCommitted, false);
+    result.checks.push('AeroTech Security desk dispatches an identified site patrol before the remote event');
+    await shot('security-dispatch'); await close();
     await interact(); await phase('egress');
     let observation = await snapshot(page);
     assert.ok(observation.gate.gatePowered && observation.gate.constructActive);
@@ -186,8 +196,13 @@ async function run(profile) {
 
     await moveRightTo(1580); await phase('debrief');
     observation = await snapshot(page); assert.ok(observation.workerX >= 1520);
-    assert.match(observation.dialog, /Patrol has her/); assert.match(observation.dialog, /They closed both reports/);
-    await close(); await interact(); await phase('complete');
+    assert.match(observation.dialog, /AEROTECH SECURITY — PATROL/); assert.match(observation.dialog, /Stay with me/);
+    assert.match(observation.dialog, /It only happens after midnight. I reported it twice. Both reports were closed/);
+    assert.match(observation.dialog, /AEROTECH SECURITY — DESK/); assert.match(observation.dialog, /Not from this desk/);
+    assert.ok(observation.patrol?.visible && Math.abs(observation.patrol.x - observation.workerX) < patrolHandoffRange);
+    result.patrolHandoff = { patrol: observation.patrol, workerX: observation.workerX };
+    await shot('security-acknowledgment'); await close(); await shot('security-handoff');
+    await interact(); await phase('complete');
     observation = await snapshot(page); assert.equal(observation.gate.evidence.length, 3); assert.equal(observation.day, 1);
     const reportBefore = JSON.stringify(observation.gate); await page.keyboard.press('e');
     assert.equal(JSON.stringify((await snapshot(page)).gate), reportBefore, 'Repeated input behind the modal cannot duplicate the report');
