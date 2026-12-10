@@ -13,7 +13,7 @@
   var MAX_SCENE_CHARS = 1200;
   var SPEAKERS = Object.freeze([
     "SYSTEM", "MIKE", "AMIT", "FELICIA", "SHIPPING CLERK",
-    "PLATING OPERATOR", "SECURITY OPS", "ACCESS GUARD"
+    "PLATING OPERATOR", "SECURITY OPS", "ACCESS GUARD", "AEROTECH SECURITY — DESK", "AEROTECH SECURITY — PATROL"
   ]);
 
   var OPENING_SCENES = Object.freeze([
@@ -27,8 +27,17 @@
     { id: "day1_plating", speaker: "PLATING OPERATOR", lines: ["The workstation restarted overnight and never came back. The production line cannot move."], commits: true, writes: ["plating_workstation_down"], objectives: ["investigate_impossible_access"], next: "day1_impossible_access" },
     { id: "day1_impossible_access", speaker: "SECURITY OPS", lines: ["Badge ID M.OLIVEFIELD. SECTOR04-EAST. 02:13. Controller ACK: VALID. Mike was not there."], commits: true, writes: ["ghost_identity_evidence"], objectives: ["enter_sector04"], next: "sector04_intro" },
     { id: "sector04_intro", speaker: "SYSTEM", lines: ["Damage can suppress the Access Guard. Understanding can defeat it."], commits: true, writes: ["sector04_entered"], objectives: ["understand_access_guard", "suppress_access_guard"], next: "sector04_terminal" },
-    { id: "sector04_terminal", speaker: "ACCESS GUARD", lines: ["YOU ARE FIXING THE SYMPTOMS."], commits: true, writes: ["sector04_completed"], objectives: ["reach_tuesday_morning"], next: "tuesday_morning" },
-    { id: "tuesday_morning", speaker: "MIKE", lines: ["Then show me the problem."], commits: true, writes: ["tuesday_morning_reached"], objectives: [], terminal: true }
+    { id: "sector04_terminal", speaker: "SYSTEM", lines: ["YOU ARE FIXING THE SYMPTOMS.", "Mike: Then show me the problem."], commits: true, writes: ["sector04_completed"], objectives: ["leave_isolated_annex"], next: "service_gate_arrival" },
+    { id: "service_gate_arrival", speaker: "MIKE", lines: ["Annex isolated. Please block access.", "AeroTech Security desk: Logged. I’ll keep access blocked."], commits: true, writes: ["encounters.serviceGate.phase"], objectives: ["inspect_live_gate"], next: "service_gate_reader" },
+    { id: "service_gate_reader", speaker: "SHIPPING CLERK", lines: ["Mike? It says I already left.", "The reader says EXIT RECORDED while the worker is inside. Security confirms that the service gate has a separate supply."], commits: true, writes: ["encounters.serviceGate.readerInspected"], objectives: ["request_manual_release"], next: "service_gate_authorization" },
+    { id: "service_gate_authorization", speaker: "AEROTECH SECURITY — DESK", lines: ["Use the manual release. Our night patrol will meet you at the street exit."], commits: true, writes: ["encounters.serviceGate.authorized"], objectives: ["operate_manual_release"], next: "service_gate_manual_release" },
+    { id: "service_gate_manual_release", speaker: "MIKE", lines: ["Now. Push.", "The latch opens. The gate supply and its single construct remain live."], commits: true, writes: ["encounters.serviceGate.manualReleased"], objectives: ["verify_worker_crossing"], next: "service_gate_egress" },
+    { id: "service_gate_egress", speaker: "SHIPPING CLERK", lines: ["I'm out.", "Mike: She's out. The gate is still live.", "AeroTech Security desk: Stay clear. Our patrol is at the street exit."], commits: true, writes: ["encounters.serviceGate.egressVerified"], objectives: ["escort_to_passage"], next: "service_gate_locked_passage" },
+    { id: "service_gate_locked_passage", speaker: "MIKE", lines: ["Locked.", "From beyond the closed door: one violin note. No performer is visible."], commits: true, writes: ["encounters.serviceGate.violinHeard"], objectives: ["wait_clear_of_handle"], next: "service_gate_remote_release" },
+    { id: "service_gate_remote_release", speaker: "SYSTEM", lines: ["REMOTE RELEASE. CLICK.", "Mike's hands are clear. The passage opens, the same gate feed goes dark, and the same construct dissolves."], commits: true, writes: ["encounters.serviceGate.remoteReleaseCommitted"], objectives: ["escort_to_patrol"], next: "service_gate_handoff" },
+    { id: "service_gate_handoff", speaker: "AEROTECH SECURITY — PATROL", lines: ["Stay with me.", "A visible AeroTech night-security responder receives the worker at the street exit. Only after this physical handoff, Mike calls into the empty passage: Hello?"], commits: true, writes: ["encounters.serviceGate.handoffVerified"], objectives: ["record_service_gate_report"], next: "service_gate_report" },
+    { id: "service_gate_report", speaker: "SHIPPING CLERK", lines: ["It only happens after midnight. I reported it twice. Both reports were closed.", "AeroTech Security desk: Not from this desk.", "SEEN: ANNEX / SERVICE GATE. WITNESS: REPEATS AFTER MIDNIGHT. REMOTE RELEASE: SOURCE UNKNOWN."], commits: true, writes: ["encounters.serviceGate.reportRecorded"], objectives: ["reach_tuesday_morning"], next: "tuesday_morning" },
+    { id: "tuesday_morning", speaker: "MIKE", lines: ["Morning comes. The queue is waiting. The after-hours report stays in the casebook."], commits: true, writes: ["tuesday_morning_reached"], objectives: [], terminal: true }
   ]);
 
   function validateScenes(scenes, options) {

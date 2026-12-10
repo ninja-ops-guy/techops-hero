@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
+const {completeServiceGate}=require('./test_helpers/service_gate_fixture');
 const SHIPPING='shipping_cannot_print',PLATING='plating_workstation_down';
 let count=0;
 function test(name,run){run();count++;console.log('PASS '+name);}
@@ -23,7 +24,7 @@ function boot(){
   const entries=new Map(),storage={writes:0,fail:false,getItem(k){return entries.get(k)||null;},setItem(k,v){if(this.fail)throw Error('disk full');this.writes++;entries.set(k,String(v));}};
   const ctx=vm.createContext({console,localStorage:storage,setTimeout:null,S:{day:1,px:21,py:16,map:Array.from({length:32},()=>Array(42).fill(0)),meta:{campaignAct1Native:{shipping:{x:8,y:26},plating:{x:18,y:26},standup:{x:34,y:12},access:{x:38,y:12}}},npcs:[],inDialog:false,inBattle:false,nightMode:false},toast(message){ctx.lastToast=message;},save(){ctx.gameSaveCalls++;if(ctx.failGameSave)return false;ctx.gameCheckpoint=JSON.stringify(ctx.S.meta);return true;}});
   ctx.gameSaveCalls=0;ctx.failGameSave=false;
-  for(const file of ['campaign_act1.js','campaign_act1_investigations.js','runtime_day_cases.js','runtime_day_world.js','runtime_day_doors.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx,{filename:file});
+  for(const file of ['campaign_act1.js','campaign_service_gate.js','campaign_sector04.js','campaign_act1_investigations.js','runtime_day_cases.js','runtime_day_world.js','runtime_day_doors.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx,{filename:file});
   const C=ctx.TechOpsCampaign,I=ctx.TechOpsCampaignInvestigations,W=ctx.TechOpsDayWorld;
   const c=C.createInitialState();C.assignTicket(c,SHIPPING,'mike');C.assignTicket(c,PLATING,'amit');C.assignTicket(c,'impossible_access_event','mike');C.completeStandup(c);C.completeWorkstation(c,{feliciaVideoSkipped:true});C.save(c,storage);
   ctx.document=documentMock();ctx.dlg=function(name,body,options){ctx.dialog={name,body,options};ctx.S.inDialog=true;ctx.document.getElementById('dlg-name').textContent=name;ctx.document.getElementById('dlg-text').innerHTML=body;};ctx.closeDlg=function(){ctx.S.inDialog=false;ctx.dialog=null;};
@@ -175,7 +176,7 @@ test('an inherited workaround can be verified as limited service without false r
   const b=boot(),state=b.C.load(b.storage);b.I.recordEvidence(state,SHIPPING,'printer_self_test');b.I.recordEvidence(state,SHIPPING,'queue_trace');b.I.chooseHypothesis(state,SHIPPING,'permissions');b.I.applyWorkaround(state,SHIPPING);b.C.save(state,b.storage);b.open('shipping_workstation');assert(b.button('requester-route'));assert(!b.ctx.document.getElementById('dlg-text').children.some(x=>x.dataset.dayAction==='repair'));b.X.exit();const p=b.ctx.S.meta.campaignAct1Native.shipping;b.ctx.S.px=p.x;b.ctx.S.py=p.y+1;b.X.talk(SHIPPING);assert.equal(b.ctx.dialog.options[0].t,'Requester confirms limited service');b.ctx.dialog.options[0].f();const closed=b.C.load(b.storage).tickets[SHIPPING];assert.equal(closed.verification,'partial');assert.equal(closed.humanOutcome,'degraded');
 });
 test('Day 2 field workstation reopens its follow-up while unfinished carryover retains original investigation',()=>{
-  const b=boot(),state=b.C.load(b.storage);b.C.resolveTicket(state,SHIPPING,{technicalResolution:true,verification:'partial',humanOutcome:'degraded'});b.C.recordGhostEvidence(state,{id:'badge_impossible_access',perspective:'delegated_partial',discoveredBy:'security'});b.C.enterSector04(state);b.C.insightAccessGuard(state);b.C.severAccessController(state);b.C.transitionToTuesday(state);b.C.save(state,b.storage);b.ctx.S.day=2;b.W.ensureWorld();b.ctx.TechOpsCampaignNativeAct1.openWorkdayFollowup=function(id){b.ctx.followupOpened=id;return true;};b.open('shipping_workstation');assert.equal(b.ctx.followupOpened,SHIPPING);assert.equal(b.X.active(),null);b.open('plating_workstation');assert.equal(b.X.active().stationId,'plating_workstation');
+  const b=boot(),state=b.C.load(b.storage);b.C.resolveTicket(state,SHIPPING,{technicalResolution:true,verification:'partial',humanOutcome:'degraded'});b.C.recordGhostEvidence(state,{id:'badge_impossible_access',perspective:'delegated_partial',discoveredBy:'security'});b.C.enterSector04(state);b.C.insightAccessGuard(state);b.C.severAccessController(state);completeServiceGate(state,{model:b.ctx.TechOpsServiceGate,sector:b.ctx.TechOpsSector04});b.C.transitionToTuesday(state);b.C.save(state,b.storage);b.ctx.S.day=2;b.W.ensureWorld();b.ctx.TechOpsCampaignNativeAct1.openWorkdayFollowup=function(id){b.ctx.followupOpened=id;return true;};b.open('shipping_workstation');assert.equal(b.ctx.followupOpened,SHIPPING);assert.equal(b.X.active(),null);b.open('plating_workstation');assert.equal(b.X.active().stationId,'plating_workstation');
 });
 test('progress list closes before evidence and action layout begins',()=>{
   const b=boot();b.open('laptop_dock_link');const html=b.ctx.document.getElementById('dlg-text').innerHTML;assert.match(html,/<ol class="day-progress">(?:<li[^>]*>[^<]+<\/li>){4}<\/ol><h3>Evidence/);

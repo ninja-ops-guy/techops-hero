@@ -1,5 +1,6 @@
 const assert = require("assert");
 const Campaign = require("./campaign_act1.js");
+const { completeServiceGate } = require("./test_helpers/service_gate_fixture.js");
 
 global.localStorage = {
   data: {},
@@ -9,6 +10,7 @@ global.localStorage = {
 };
 
 global.TechOpsCampaign = Campaign;
+global.TechOpsServiceGate = require("./campaign_service_gate.js");
 global.TechOpsCampaignRuntime = require("./campaign_runtime.js");
 global.TechOpsSector04 = require("./campaign_sector04.js");
 
@@ -126,6 +128,21 @@ reloadCheckpoint("access guard suppressed", state => {
 });
 
 native.completeSector04();
+reloadCheckpoint("annex isolated, service gate pending", state => {
+  assert.strictEqual(state.flags.sector04_completed, true);
+  assert.strictEqual(state.flags.tuesday_morning_reached, false);
+  assert.strictEqual(state.encounters.serviceGate.phase, "arrival");
+});
+const rescued = Campaign.load(global.localStorage);
+completeServiceGate(rescued, { afterStep(action, current) {
+  Campaign.save(current, global.localStorage);
+  reloadCheckpoint("service gate " + action, state => {
+    assert.deepStrictEqual(state.encounters.serviceGate, current.encounters.serviceGate);
+    assert.strictEqual(state.flags.tuesday_morning_reached, false, "reload cannot author Tuesday before handoff and report");
+  });
+} });
+global.TechOpsSector04.complete(rescued);
+Campaign.save(rescued, global.localStorage);
 reloadCheckpoint("tuesday morning", state => {
   assert.strictEqual(state.flags.tuesday_morning_reached, true);
   assert.strictEqual(state.campaign.day, 2);

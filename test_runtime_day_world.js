@@ -243,6 +243,68 @@ delete campaign.tickets.shipping_cannot_print;
 delete campaign.investigations.shipping_cannot_print;
 assert.strictEqual(world.nextObjective().phase, "briefing", "yesterday’s briefing does not count as this morning’s intake");
 
+// After annex isolation, the rescue owns the next route without resolving or
+// displacing the provenance of either ordinary ticket. All guidance is read-only.
+{
+  const savedCampaign = campaign, savedApi = global.TechOpsCampaign, savedGate = global.TechOpsServiceGate;
+  const Gate = require("./campaign_service_gate.js");
+  const Campaign = require("./campaign_act1.js");
+  const { SERVICE_GATE_ACTIONS } = require("./test_helpers/service_gate_fixture.js");
+  global.TechOpsServiceGate = Gate;
+  global.TechOpsCampaign = { load() { return campaign; }, serviceGateComplete: Campaign.serviceGateComplete };
+  s = setup(2); world.ensureWorld();
+  const loadCampaign = global.TechOpsCampaign.load;
+  global.TechOpsCampaign.load = () => { throw new Error("unavailable save"); };
+  assert.strictEqual(world.nextObjective().phase, "desk", "load errors retain the common workday fallback");
+  global.TechOpsCampaign.load = loadCampaign;
+  campaign = { campaign: { day: 1, phase: "night_walker" },
+    flags: { standup_completed: true, day_work_unlocked: true, sector04_completed: false, tuesday_morning_reached: false },
+    tickets: {}, investigations: { shipping_cannot_print: { phase: "human_verify", evidence: ["queue_trace"] } },
+    evidence: { existing: { source: "daytime", status: "observed" } },
+    night: { accessGuard: { dependencyIsolated: false }, sector04: { terminalViewed: false } } };
+  assert.notStrictEqual(world.nextObjective().phase, "service_gate", "ordinary work keeps priority before annex isolation");
+  campaign.flags.sector04_completed = true;
+  campaign.night.accessGuard.dependencyIsolated = true;
+  campaign.night.sector04.terminalViewed = true;
+  const daytimeFacts = JSON.stringify({ tickets: campaign.tickets, investigations: campaign.investigations, evidence: campaign.evidence });
+  const beforeArrival = JSON.stringify(campaign);
+  assert.strictEqual(world.nextObjective().target, "sector04Door", "reuse the existing physical Night Walker entrance");
+  assert.strictEqual(world.nextObjective().phase, "service_gate");
+  assert.strictEqual(JSON.stringify(campaign), beforeArrival, "an objective cannot start or allocate the encounter");
+  assert.strictEqual(Gate.begin(campaign).ok, true);
+  for (const [action, input] of SERVICE_GATE_ACTIONS) {
+    const before = JSON.stringify(campaign), guidance = world.nextObjective();
+    assert.strictEqual(guidance.target, "sector04Door");
+    assert.strictEqual(guidance.phase, "service_gate", "the saved report is required before the morning return");
+    assert.strictEqual(guidance.detail, Gate.objective(campaign), "show the current owning model's physical objective");
+    assert.strictEqual(JSON.stringify(campaign), before, "guidance preserves rescue checkpoints and evidence");
+    assert.strictEqual(Gate.act(campaign, action, input).ok, true);
+  }
+  const completed = JSON.stringify(campaign);
+  assert.strictEqual(world.nextObjective().phase, "night_return");
+  assert.strictEqual(world.nextObjective().target, "sector04Door");
+  assert.strictEqual(JSON.stringify(campaign), completed);
+  assert.strictEqual(campaign.campaign.day, 1, "guidance itself cannot advance the calendar");
+  assert.strictEqual(JSON.stringify({ tickets: campaign.tickets, investigations: campaign.investigations, evidence: campaign.evidence }), daytimeFacts, "unfinished daytime work keeps its original facts");
+  assert.deepStrictEqual(campaign.encounters.serviceGate.evidence.map(row => row.provenance), ["direct_observation", "witness_account", "observed_event_source_unresolved"]);
+  // A superficial phase value cannot claim a handoff or manufacture a report.
+  campaign.encounters.serviceGate = { id: Gate.ENCOUNTER_ID, schemaVersion: 1, phase: "complete" };
+  const incomplete = JSON.stringify(campaign);
+  assert.strictEqual(world.nextObjective().phase, "service_gate");
+  assert.strictEqual(JSON.stringify(campaign), incomplete);
+  delete campaign.encounters;
+  delete global.TechOpsServiceGate;
+  const noModel = JSON.stringify(campaign);
+  assert.strictEqual(world.nextObjective().phase, "service_gate", "optional presentation absence keeps a return route");
+  assert.strictEqual(JSON.stringify(campaign), noModel);
+  campaign.campaign.day = 2; campaign.flags.tuesday_morning_reached = true;
+  const legacy = JSON.stringify(campaign);
+  assert.notStrictEqual(world.nextObjective().phase, "service_gate", "old Tuesday saves never restage the first-night rescue");
+  assert.strictEqual(JSON.stringify(campaign), legacy, "old Tuesday does not gain a fabricated journal");
+  campaign = savedCampaign; global.TechOpsCampaign = savedApi;
+  if (savedGate === undefined) delete global.TechOpsServiceGate; else global.TechOpsServiceGate = savedGate;
+}
+
 // Real native contact placement can put a requester in a one-tile service bay.
 // Reproduce that full map/contact/world stack; geometry-only checks missed it.
 const fullMapSource = gameSource.slice(gameSource.indexOf("const SRV ="), gameSource.indexOf("// ---------- day setup"));

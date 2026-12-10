@@ -15,13 +15,15 @@ const duplicateScripts=localScripts.filter((src,index)=>localScripts.indexOf(src
 assert.deepStrictEqual(duplicateScripts,[],"index.html must not load duplicate local scripts");
 const refFor=src=>localScriptRefs.find(ref=>localPath(ref)===src)||"";
 for(const src of ["good_boys_bible_world.js","good_boys_access_core_authority.js"]){assert.strictEqual(refFor(src),src+"?v=20260913-grounded-r1");}
-for(const src of ["v64_hooks.js","v70_hooks.js","v73_hooks.js","v74_hooks.js","v726_hooks.js","v727_hooks.js","v729_hooks.js","v730_hooks.js","campaign_act1.js"]){assert.strictEqual(refFor(src),src+"?v=20260920-revision-r1");}
+for(const src of ["v64_hooks.js","v70_hooks.js","v73_hooks.js","v74_hooks.js","v726_hooks.js","v727_hooks.js","v729_hooks.js","v730_hooks.js"]){assert.strictEqual(refFor(src),src+"?v=20260920-revision-r1");}
 for(const src of ["good_boys_progression_authority.js","katrin_manchez.atlas.js"]){assert.strictEqual(refFor(src),src+"?v=20260912-local-coop-r3");}
 for(const src of ["campaign_world_visuals.js","v66_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20260928-day-field-r3");
 assert.strictEqual(refFor("runtime_day_audio.js"),"runtime_day_audio.js?v=20261118-inspect-r1");
 assert.strictEqual(refFor("runtime_day_cases.js"),"runtime_day_cases.js?v=20261105-doors-r1");
 assert.strictEqual(refFor("v67_hooks.js"),"v67_hooks.js?v=20261107-fixed-contacts-r1");
-for(const src of ["game.js","runtime_day.js","runtime_day_world.js","campaign_native_act1.js","v55_hooks.js","v63_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
+for(const src of ["game.js","runtime_day.js","v55_hooks.js","v63_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
+for(const src of ["campaign_act1.js","campaign_runtime.js","campaign_sector04.js","campaign_sector04_runtime.js","campaign_native_act1.js"])assert.strictEqual(refFor(src),src+"?v=20261209-service-gate-review");
+for(const src of ["campaign_service_gate.js","campaign_service_gate_runtime.js","campaign_scene_schema.js"])assert.strictEqual(refFor(src),src+"?v=20261209-service-gate-patrol-r3","approved patrol clarification must bypass the earlier review cache");
 assert.ok(html.includes('href="runtime_day.css?v=20261120-day-field"'));
 for(const [asset,version] of [["runtime_day_doors.js","20261105-doors-r1"],["runtime_day_doors.css","20261120-day-field"]]){
   const url=asset+"?v="+version;
@@ -49,12 +51,15 @@ assert.ok(!html.includes("good_dogs_cutscene_bridge.js?v=20260831-gooddogs-maste
 assert.ok(!html.includes("good_boys_progression_authority.js?v=20260901-goodboys-certified-r1"),"entrypoint must not serve the stale M3 progression authority");
 for(const tag of [...html.matchAll(/<link\b[^>]*>/g)].map(m=>m[0])){const a=attrs(tag);if(a.rel!=="stylesheet"||!a.href||isExternal(a.href))continue;assertLocalFile(a.href,"index.html stylesheet");}
 [
-  "campaign_act1.js","campaign_assets.js","campaign_runtime.js","campaign_sector04.js","campaign_sector04_runtime.js","campaign_native_act1.js","cinematic_systems.js","good_dogs_cutscenes_v2_2.js","good_dogs_cutscene_bridge.js"
+  "campaign_act1.js","campaign_assets.js","campaign_runtime.js","campaign_sector04.js","campaign_sector04_runtime.js","campaign_service_gate.js","campaign_service_gate_runtime.js","campaign_native_act1.js","cinematic_systems.js","good_dogs_cutscenes_v2_2.js","good_dogs_cutscene_bridge.js"
 ].forEach(src=>assert.strictEqual(localScripts.filter(candidate=>candidate===src).length,1,`${src} must be loaded exactly once`));
 assert.strictEqual(localScripts.filter(candidate=>candidate==="good_boys_intro_repair.js").length,0,"obsolete direct-to-M2 intro must not be parser loaded");
 assert.strictEqual(localScripts.filter(candidate=>candidate==="good_boys_ship_approach.js").length,0,"obsolete duplicate ship-approach wrapper must not be parser loaded");
 const order=src=>localScripts.indexOf(src);
 assert.ok(order("campaign_act1.js")<order("campaign_runtime.js"),"campaign runtime must load after campaign_act1.js");
+assert.ok(order("campaign_act1.js")<order("campaign_service_gate.js"),"service-gate model must load after canonical campaign state");
+assert.ok(order("campaign_service_gate.js")<order("campaign_service_gate_runtime.js"),"service-gate runtime must load after its model");
+assert.ok(order("campaign_service_gate_runtime.js")<order("campaign_sector04_runtime.js"),"Sector 04 continuation must see the service-gate runtime");
 assert.ok(order("campaign_assets.js")<order("campaign_sector04_runtime.js"),"Sector 04 runtime must load after campaign_assets.js");
 assert.ok(order("campaign_sector04.js")<order("campaign_sector04_runtime.js"),"Sector 04 runtime must load after campaign_sector04.js");
 assert.ok(order("campaign_sector04_runtime.js")<order("campaign_native_act1.js"),"native Act I must load after Sector 04 runtime");
@@ -131,9 +136,11 @@ assert.ok(prisonGameplay.includes('PACK CHAIN')&&prisonGameplay.includes('PACK B
 console.log("Static entrypoint integrity: PASS");
 
 // Every changed parser-time lifecycle dependency bypasses the old mobile cache.
-for(const src of ["v57_hooks.js", "v735_hooks.js", "campaign_sector04_runtime.js", "good_boys_canon_runtime.js"]) assert.strictEqual(refFor(src),src+"?v=20260912-night-reviewed-r1");
+for(const src of ["v57_hooks.js", "v735_hooks.js", "good_boys_canon_runtime.js"]) assert.strictEqual(refFor(src),src+"?v=20260912-night-reviewed-r1");
 
 for(const src of ["v733_hooks.js"]) assert.strictEqual(refFor(src),src+"?v=20260913-production-v38-visual-combat-r2");
 
 assert.strictEqual(refFor("v710_hooks.js"),"v710_hooks.js?v=20260929-day-room-r1");
 assert.strictEqual(refFor("v716_hooks.js"),"v716_hooks.js?v=20260929-day-dialogue-r1");
+
+for(const src of ["runtime_day_world.js","runtime_state_machines.js"])assert.strictEqual(refFor(src),src+"?v=20261209-service-gate-review");

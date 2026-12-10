@@ -1,5 +1,6 @@
 "use strict";
 const assert = require("assert");
+const { completeServiceGate } = require("./test_helpers/service_gate_fixture.js");
 
 global.localStorage = {
   data: {},
@@ -32,6 +33,7 @@ global.TechOpsCampaign.recordGhostEvidence(campaign, { id:"badge_impossible_acce
 global.TechOpsCampaign.enterSector04(campaign);
 global.TechOpsCampaign.insightAccessGuard(campaign);
 global.TechOpsCampaign.severAccessController(campaign);
+completeServiceGate(campaign);
 global.TechOpsCampaign.transitionToTuesday(campaign);
 global.TechOpsStory.syncAct1State(campaign);
 global.TechOpsCampaign.save(campaign, global.localStorage);

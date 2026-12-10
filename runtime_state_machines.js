@@ -78,6 +78,18 @@
   define("campaign-opening","campaign_act1.js","explicit",graph("morning",["morning","workstation","day_shift","night_walker","complete"],{
     morning:{STANDUP_COMPLETE:"workstation"},workstation:{WORK_UNLOCKED:"day_shift"},day_shift:{NIGHT_STARTED:"night_walker",CAMPAIGN_COMPLETE:"complete"},night_walker:{DAY_RETURNED:"day_shift",CAMPAIGN_COMPLETE:"complete"}
   }));
+  // Structural projection only: authorization, physical positions and handoff
+  // evidence remain enforced by the owning model. Committed actions replay in
+  // place; observing or instrumenting an edge cannot commit a gameplay fact.
+  var serviceGatePhases=["dormant","arrival","authorize","release","egress","escort","await_remote","escort_safe","debrief","complete"];
+  var serviceGateActions=["begin","inspect_reader","authorize","release","confirm_egress","try_passage","remote_release","confirm_handoff","record_report"];
+  var serviceGateEdges={};
+  serviceGatePhases.forEach(function(phase,index){
+    var edges=serviceGateEdges[phase]={};
+    serviceGateActions.slice(0,index).forEach(function(action){edges[action]=phase;});
+    if(index<serviceGateActions.length)edges[serviceGateActions[index]]=serviceGatePhases[index+1];
+  });
+  define("service-gate","campaign_service_gate.js","explicit",graph("dormant",serviceGatePhases,serviceGateEdges));
   define("campaign-investigation","campaign_act1_investigations.js","explicit",graph("gather",["gather","remediate","technical_check","human_verify","workaround_verify","complete"],{
     gather:{HYPOTHESIZE:"remediate"},remediate:{FIX_APPLIED:"technical_check"},technical_check:{TECHNICAL_VERIFIED:"human_verify",WORKAROUND:"workaround_verify"},human_verify:{REQUESTER_VERIFIED:"complete"},workaround_verify:{REQUESTER_VERIFIED:"complete"}
   }));
@@ -176,6 +188,12 @@
     "mode-shell":function(){var api=root.TechOpsModeShell;return api&&api.health?api.health().mode:game()&&game().nightMode?"night":"day";},
     presentation:function(){var api=root.TechOpsPresentationDirector;if(!api||!api.current)return"unavailable";var current=api.current();return current.blocking?"blocked":current.claims.length?"claimed":"idle";},
     "campaign-opening":function(){var c=campaignRaw();return c&&c.campaign&&c.campaign.phase||"unavailable";},
+    "service-gate":function(){
+      var c=campaignRaw();if(!c)return"unavailable";
+      var gate=c.encounters&&c.encounters.serviceGate;if(gate==null)return"dormant";
+      if(gate.id!=="new_haven_service_gate"||gate.schemaVersion!==1)return"unavailable";
+      return state(gate.phase);
+    },
     "campaign-investigation":function(){var c=campaignRaw(),store=c&&c.investigations||{},ids=Object.keys(store);return ids.length?store[ids[0]].phase:"unavailable";},
     "act4-trust":function(){var c=campaignRaw();return c&&c.trust&&c.trust.stage||"unavailable";},
     "good-dogs-mission":function(){var s=game(),n=world(),c=n&&n._v736||s&&s.meta&&s.meta._v736;if(s&&s.meta&&s.meta.goodDogs&&s.meta.goodDogs.good_dogs_protocol_complete)return"complete";return c&&c.m?"m"+Number(c.m):"unavailable";},

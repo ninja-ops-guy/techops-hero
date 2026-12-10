@@ -72,8 +72,16 @@
   function insightAccessGuard() { var act1 = getAct1(), state = loadState(), result = act1.insightAccessGuard(state); saveState(state); return result; }
   function defeatAccessGuard() {
     var act1 = getAct1(), state = loadState();
-    act1.suppressAccessGuard(state, 15000); act1.insightAccessGuard(state); act1.severAccessController(state); act1.transitionToTuesday(state);
+    act1.suppressAccessGuard(state, 15000); act1.insightAccessGuard(state);
+    if (root.TechOpsSector04) {
+      root.TechOpsSector04.severController(state); root.TechOpsSector04.terminal(state);
+      if (root.TechOpsServiceGate) root.TechOpsServiceGate.begin(state);
+    } else act1.severAccessController(state);
     saveState(state); syncStory(state); return state;
+  }
+  function continueServiceGate() {
+    if (root.TechOpsSector04Runtime) return root.TechOpsSector04Runtime.enterBrowser();
+    return dialog("SERVICE GATE", "The annex result is saved. Reopen Night Walker to continue the rescue.", [{text:"Close",action:closeDialog}]);
   }
   function currentSummary() {
     var state = loadState(), f = state.flags, evidence = state.evidence.ghostIdentityEvidence;
@@ -88,6 +96,7 @@
       dayWorkUnlocked: f.day_work_unlocked,
       evidencePerspective: evidence.bestPerspective,
       sector04Complete: f.sector04_completed,
+      serviceGateComplete: !!(getAct1().serviceGateComplete && getAct1().serviceGateComplete(state)),
       tuesdayMorningReached: f.tuesday_morning_reached
     };
   }
@@ -116,11 +125,13 @@
       options.push({ text: "Enter Sector 04", action: function () {
         enterSector04(); var result = insightAccessGuard();
         dialog("ACCESS GUARD", result.message + "<br><br>Damage suppresses the manifestation. Understanding defeats it.", [{ text: "Sever identity controller", action: function () {
-          var finalState = defeatAccessGuard();
-          dialog("TUESDAY MORNING", "An enemy collapses with purple damage already burned through its body.<br>A locked door. One violin note.<br><br><b>YOU ARE FIXING THE SYMPTOMS.</b><br><br>Day " + finalState.campaign.day + ": the queue is waiting.", [{ text: "Close", action: closeDialog }]);
+          defeatAccessGuard();
+          if (!root.TechOpsSector04) return dialog("ANNEX ISOLATED", "The annex isolation is saved. Reopen Night Walker and read the annex terminal before following the perimeter route.", [{text:"Close",action:closeDialog}]);
+          dialog("SECTOR 04 // ANNEX ISOLATED", "<b>YOU ARE FIXING THE SYMPTOMS.</b><br><br>Mike: Then show me the problem.<br><br>A service-gate reader is still lit outside.", [{ text: "Continue to the service gate", action: continueServiceGate }]);
         } }]);
       } });
-    } else options.push({ text: "Review Tuesday state", action: function () { var summary = currentSummary(); dialog("CAMPAIGN STATE", JSON.stringify(summary, null, 2).replace(/\n/g, "<br>").replace(/ /g, "&nbsp;"), [{ text: "Back", action: openDeskFlow }]); } });
+    } else if (!f.tuesday_morning_reached) options.push({text:"Continue to the service gate",action:continueServiceGate});
+    else options.push({ text: "Review Tuesday state", action: function () { var summary = currentSummary(); dialog("CAMPAIGN STATE", JSON.stringify(summary, null, 2).replace(/\n/g, "<br>").replace(/ /g, "&nbsp;"), [{ text: "Back", action: openDeskFlow }]); } });
     options.push({ text: "Back", action: closeDialog });
     dialog("ACT I CAMPAIGN QUEUE", "Compatibility route for the canonical New Game -> Tuesday Morning contract.", options);
   }

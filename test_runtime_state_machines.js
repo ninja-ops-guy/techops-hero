@@ -13,7 +13,7 @@ function boot(extra={}){
 }
 {
   const {api}=boot(),inventory=api.inventory();
-  assert.equal(inventory.length,33,"the complete audited machine inventory must be registered");
+  assert.equal(inventory.length,34,"the complete audited machine inventory must be registered");
   assert.equal(new Set(inventory.map(machine=>machine.id)).size,inventory.length,"machine ids must be unique");
   for(const machine of inventory){
     assert.ok(machine.file&&machine.kind&&machine.initial,`${machine.id} metadata`);
@@ -71,12 +71,60 @@ function boot(extra={}){
     __productionNightLaunchPhase:"dispatch"
   });
   const snapshot=api.inspect();
-  assert.equal(snapshot.machineCount,33);assert.equal(snapshot.machines["title-readiness"].state,"ready");
+  assert.equal(snapshot.machineCount,34);assert.equal(snapshot.machines["title-readiness"].state,"ready");
   assert.equal(snapshot.machines["night-launch"].state,"dispatch");assert.equal(snapshot.machines["run-lifecycle"].state,"day");
   assert.equal(snapshot.machines["campaign-opening"].state,"day_shift");assert.equal(snapshot.machines["campaign-investigation"].state,"gather");
   assert.equal(snapshot.machines["day-case"].state,"context-required","record-owned machines must not be invented from globals");
   assert.doesNotThrow(()=>JSON.stringify(snapshot),"agent snapshots must be serializable");
   assert.deepEqual(writes,[],"inspection must not write storage");
+}
+{
+  const Gate=require("./campaign_service_gate.js");
+  const {SERVICE_GATE_ACTIONS}=require("./test_helpers/service_gate_fixture.js");
+  const campaign={campaign:{day:1,phase:"night_walker"},flags:{sector04_completed:true,tuesday_morning_reached:false},
+    night:{accessGuard:{dependencyIsolated:true},sector04:{terminalViewed:true}}};
+  let stored=JSON.stringify(campaign);
+  const {api,instrumentation:control}=boot({
+    TechOpsServiceGate:{ensure(){throw new Error("observer allocated encounter");}},
+    localStorage:{getItem(){return stored;},setItem(){throw new Error("observer saved");},removeItem(){throw new Error("observer cleared");}}
+  });
+  const machine=api.inventory().find(row=>row.id==="service-gate");
+  assert.deepEqual(Array.from(machine.states),Array.from(Gate.PHASES),"observer phases match the actual owning model");
+  assert.equal(machine.file,"campaign_service_gate.js");
+  assert.equal(api.read("service-gate").state,"dormant");
+  assert.equal(campaign.encounters,undefined,"read must not stage the encounter");
+  let prior="dormant";
+  for(const [action,input] of [["begin",{}],...SERVICE_GATE_ACTIONS]){
+    const before=JSON.stringify(campaign);
+    const edge=control.transition("service-gate",prior,action);
+    assert.equal(edge.accepted,true,`${prior}: ${action} is registered`);
+    assert.equal(JSON.stringify(campaign),before,"instrumentation cannot perform gameplay actions");
+    const result=action==="begin"?Gate.begin(campaign):Gate.act(campaign,action,input);
+    assert.equal(result.ok,true,result.reason);
+    stored=JSON.stringify(campaign);
+    const historyLength=api.history().length;
+    const observed=api.read("service-gate");
+    assert.equal(observed.state,result.phase);assert.equal(observed.registered,true);
+    assert.equal(edge.to,result.phase,"declared action follows the real model");
+    api.inspect();
+    assert.equal(stored,JSON.stringify(campaign),"inspection preserves source facts and evidence");
+    assert.equal(api.history().length,historyLength,"readback cannot fabricate transition evidence");
+    assert.equal(control.transition("service-gate",result.phase,action).to,result.phase,"committed actions replay in place");
+    prior=result.phase;
+  }
+  assert.equal(control.transition("service-gate","arrival","remote_release").accepted,false,"future intervention cannot be inferred from arrival");
+  assert.equal(control.transition("service-gate","debrief","COMPLETE").accepted,false,"only the actual record_report action completes the encounter");
+  assert.equal(campaign.encounters.serviceGate.evidence.length,3);
+  assert.deepEqual(campaign.encounters.serviceGate.evidence.map(row=>row.provenance),["direct_observation","witness_account","observed_event_source_unresolved"]);
+  for(const encounters of [undefined,{}, {serviceGate:null}]){
+    stored=JSON.stringify({campaign:{day:2,phase:"day_shift"},flags:{tuesday_morning_reached:true},encounters});
+    const before=stored;
+    assert.equal(api.read("service-gate").state,"dormant","legacy Tuesday does not acquire a historical rescue");
+    api.inspect();assert.equal(stored,before);
+  }
+  stored=JSON.stringify({encounters:{serviceGate:{id:"another_encounter",schemaVersion:1,phase:"complete"}}});
+  assert.equal(api.read("service-gate").available,false,"another record cannot establish this encounter's completion");
+  stored=null;assert.equal(api.read("service-gate").available,false,"no campaign is unavailable rather than an invented quest");
 }
 {
   let observed=null;

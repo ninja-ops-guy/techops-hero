@@ -1,6 +1,7 @@
 "use strict";
 const assert = require("assert");
 const C = require("./campaign_act1.js");
+const { completeServiceGate } = require("./test_helpers/service_gate_fixture.js");
 
 function assignOnly(state, impossibleOwner) {
   C.assignTicket(state, "shipping_cannot_print", "mike");
@@ -77,6 +78,8 @@ assert.equal(direct.flags.sector04_completed, false, "damage only suppresses");
 C.severAccessController(direct);
 assert.equal(direct.flags.sector04_completed, true);
 assert.equal(direct.flags.sector04Completed, true, "legacy sector alias stays synchronized");
+assert.throws(() => C.transitionToTuesday(direct), /service.gate/i, "annex isolation alone cannot skip the rescue");
+completeServiceGate(direct);
 C.transitionToTuesday(direct);
 assert.equal(direct.campaign.day, 2);
 assert.equal(direct.campaign.chapter, "ghost_frequency");

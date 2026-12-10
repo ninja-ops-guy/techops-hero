@@ -1,4 +1,5 @@
 const assert = require("assert");
+const { completeServiceGate } = require("./test_helpers/service_gate_fixture.js");
 
 global.TechOpsCampaign = require("./campaign_act1.js");
 const Sector04 = require("./campaign_sector04.js");
@@ -61,7 +62,10 @@ assert.strictEqual(Sector04.snapshot(state).permanentlyDefeated, true);
 const terminal = Sector04.terminal(state);
 assert.strictEqual(terminal.message, "YOU ARE FIXING THE SYMPTOMS.");
 assert.strictEqual(terminal.mikeResponse, "Then show me the problem.");
-Sector04.inspect(state, "locked_violin_door");
+assert.strictEqual(Sector04.inspect(state, "locked_violin_door").blocked, true, "the passage cue cannot precede the rescue route");
+assert.throws(() => Sector04.complete(state), /service.gate/i);
+completeServiceGate(state);
+assert.strictEqual(Sector04.inspect(state, "locked_violin_door").blocked, undefined);
 Sector04.complete(state);
 assert.strictEqual(state.flags.tuesdayMorningReached, true);
 assert.strictEqual(state.campaign.chapter, "ghost_frequency");
