@@ -204,4 +204,5 @@ function run(file,c){vm.runInContext(fs.readFileSync(file,"utf8"),c.ctx,{filenam
   assert.strictEqual(reversed.valid,false);assert.ok(reversed.errors.some(e=>/act_4 must precede act_5/.test(e)));
 }
 
+require("./test_helpers/watchdog.js");
 console.log("Late-game / MORNINGSTAR / swarm contracts: PASS");
