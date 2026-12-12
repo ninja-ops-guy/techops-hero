@@ -51,6 +51,124 @@
   });
   function clue(id,label,body){return {id:id,label:label,text:body};}
   function cause(id,label,reason){return {id:id,label:label,reason:reason};}
+  // Two applications consume one published copy. Their callers have distinct
+  // success criteria, even after the shared publisher catches up.
+  var RELEASE=freeze({
+    title:'The missing revision',
+    quality:'I can see C on the release notice for DT-214. My sign-off form still offers B.',
+    assembly:'The traveler has DT-214 B open. We’re holding the job until the drawing matches.',
+    evidence:[
+      clue('network','Compare both connections','Both apps can open a known-good drawing from the release mirror. Neither reports a connection error.'),
+      clue('source','Check the vault record','DT-214 · C approved at 08:12. The vault handed it to publication job 418.'),
+      clue('mirror','Read the published copy','A fresh read from the mirror returns DT-214 B. Both apps read this copy.'),
+      clue('queue','Read the publication log','Storage cutover complete at 08:05. Drawing publisher still paused. Job 418 is first in line.')
+    ],
+    hypotheses:[
+      cause('cache','Stale copies in both viewers','A fresh mirror read also returned B. Refreshing the viewers alone would fetch B again.'),
+      cause('publisher','Publication paused during cutover','The vault released C, but job 418 never ran. Both callers still get B from the mirror.'),
+      cause('approval','Approval still pending in the vault','The vault already recorded approval and queued C for publication at 08:12.')
+    ],
+    correctHypothesis:'publisher',
+    steps:{
+      release_observe:{minutes:2},release_hypothesis:{minutes:2},
+      release_authorize:{label:'Call the release owner',minutes:2,text:'The release owner confirms the cutover checks passed and approves resuming the drawing publisher. The production hold stays in place.'},
+      release_repair:{label:'Resume the drawing publisher',minutes:4,text:'Job 418 finished. Check the published drawing against the approved vault copy.'},
+      release_technical:{label:'Compare both copies of DT-214',minutes:2,text:'The mirror now serves C. Its checksum matches the approved vault copy. Both callers still need to check their work.'},
+      release_quality:{label:'Ask Quality to check sign-off',minutes:2,text:'Quality · “C is on the form now. I’ve signed off the right drawing.”'},
+      release_assembly:{label:'Ask Assembly to check the traveler',minutes:2,
+        stale:'Assembly · “I still see B in the open traveler. I’ve got unsaved notes in here.”',
+        text:'Assembly · “The traveler shows C and all my notes are here. I can use this copy.”'},
+      release_refresh:{label:'Ask Assembly to save notes and reopen',minutes:2,text:'Assembly saved the job notes and reopened the traveler. Ask them to compare the revision with the release notice.'}
+    }
+  });
+  function newRelease(){
+    return {phase:'inspect',evidence:[],ruledOut:[],hypothesis:null,authorized:false,fixApplied:false,technicalVerified:false,
+      qualityVerified:false,assemblyStale:false,refreshed:false,assemblyVerified:false,completedDay:null};
+  }
+  function releasePhase(r){
+    if(r.evidence.length<RELEASE.evidence.length)return 'inspect';
+    if(!r.hypothesis)return 'diagnose';
+    if(!r.authorized)return 'authorize';
+    if(!r.fixApplied)return 'repair';
+    if(!r.technicalVerified)return 'technical';
+    return r.qualityVerified&&r.assemblyVerified?'complete':'requester';
+  }
+  function validateRelease(r,day){
+    function unique(ids,choices){
+      return Array.isArray(ids)&&new Set(ids).size===ids.length&&ids.every(function(id){return choices.some(function(choice){return choice.id===id;});});
+    }
+    assert(plain(r)&&unique(r.evidence,RELEASE.evidence),'Invalid drawing observations.');
+    assert(unique(r.ruledOut,RELEASE.hypotheses)&&!r.ruledOut.includes(RELEASE.correctHypothesis),'Invalid drawing alternatives.');
+    assert(r.hypothesis===null||r.hypothesis===RELEASE.correctHypothesis,'Unknown drawing diagnosis.');
+    assert((!r.hypothesis&&!r.ruledOut.length)||r.evidence.length===RELEASE.evidence.length,'Missing drawing evidence.');
+    ['authorized','fixApplied','technicalVerified','qualityVerified','assemblyStale','refreshed','assemblyVerified'].forEach(function(key){
+      assert(typeof r[key]==='boolean','Invalid drawing step.');
+    });
+    assert((!r.authorized||r.hypothesis)&&(!r.fixApplied||r.authorized)&&(!r.technicalVerified||r.fixApplied),'Invalid publisher change.');
+    assert((!r.qualityVerified&&!r.assemblyStale&&!r.refreshed&&!r.assemblyVerified)||r.technicalVerified,'Published copy not verified.');
+    assert(!(r.assemblyStale&&r.refreshed)&&(!r.assemblyVerified||r.refreshed),'Invalid traveler verification.');
+    assert(r.phase===releasePhase(r),'Drawing phase disagrees with the recorded work.');
+    assert(r.phase==='complete'?integer(r.completedDay,1)&&r.completedDay<=day:r.completedDay===null,'Invalid drawing completion day.');
+  }
+  function applyRelease(next,action,payload,context,result){
+    // Legacy V1 records have no release property. Install it only when this
+    // transaction succeeds, never when opening the board or reading a save.
+    var r=next.release||(next.release=newRelease()),step=RELEASE.steps[action];
+    var message=step.text;
+    function repeat(text){result.message='Earlier finding · '+text;}
+    switch(action){
+      case 'release_observe':{
+        var e=RELEASE.evidence.find(function(item){return item.id===payload.evidenceId;});
+        assert(e,'Unknown drawing observation.');
+        if(r.evidence.includes(e.id))return repeat(e.text);
+        r.evidence.push(e.id);message=e.text;break;
+      }
+      case 'release_hypothesis':{
+        var h=RELEASE.hypotheses.find(function(item){return item.id===payload.hypothesisId;});
+        assert(h,'Unknown drawing explanation.');
+        if(r.ruledOut.includes(h.id)||r.hypothesis===h.id)return repeat(h.reason);
+        assert(r.phase==='diagnose','Compare the four observations before selecting the cause.');
+        if(h.id===RELEASE.correctHypothesis)r.hypothesis=h.id;
+        else r.ruledOut.push(h.id);
+        message=h.reason;break;
+      }
+      case 'release_authorize':
+        if(r.authorized)return repeat(message);
+        assert(r.phase==='authorize','Identify the publication fault before requesting approval.');
+        r.authorized=true;break;
+      case 'release_repair':
+        if(r.fixApplied)return repeat(message);
+        assert(r.phase==='repair','Get the release owner’s approval first.');
+        assert(context.atDesk===true,'Return to Mike’s workstation to resume publication.');
+        r.fixApplied=true;break;
+      case 'release_technical':
+        if(r.technicalVerified)return repeat(message);
+        assert(r.phase==='technical','Resume the drawing publisher before comparing copies.');
+        r.technicalVerified=true;break;
+      case 'release_quality':
+        assert(r.technicalVerified,'Verify the published copy before contacting Quality.');
+        if(r.qualityVerified)return repeat(message);
+        r.qualityVerified=true;break;
+      case 'release_assembly':
+        assert(r.technicalVerified,'Verify the published copy before contacting Assembly.');
+        if(r.assemblyVerified)return repeat(message);
+        if(r.assemblyStale)return repeat(step.stale);
+        if(r.refreshed)r.assemblyVerified=true;
+        else {r.assemblyStale=true;message=step.stale;}
+        break;
+      case 'release_refresh':
+        if(r.refreshed)return repeat(message);
+        assert(r.assemblyStale,'Check Assembly’s open traveler before asking for a refresh.');
+        r.assemblyStale=false;r.refreshed=true;break;
+      default:throw new Error('Unknown publication action.');
+    }
+    r.phase=releasePhase(r);
+    if(r.phase==='complete'){
+      r.completedDay=context.day;result.xp=25;result.rep=1;
+      message+=' Both teams confirmed DT-214 C.';
+    }
+    result.changed=true;result.minutes=step.minutes;result.message=message;
+  }
   var REMOTE_DEFINITIONS=freeze({
     remote_vpn_profile:{id:'remote_vpn_profile',title:'VPN stops before the tunnel opens',requester:'Nadia · remote design engineer',office:'London / remote',priority:2,slaMinutes:90,remoteAllowed:true,
       impact:'The engineer cannot retrieve the approved drawing for a customer review.',
@@ -103,11 +221,12 @@
     var assets=items.map(function(row,i){var type=CATALOG[row[1]];return {id:row[0],serial:'TH-SIM-'+String(i+1).padStart(4,'0'),kind:row[1],model:type.model,status:row[2],assignee:row[3],location:row[4],acquiredDay:day,warrantyUntilDay:day+type.warrantyDays,lastVerifiedDay:0};});
     var remote={};
     Object.keys(REMOTE_DEFINITIONS).forEach(function(id){remote[id]={id:id,openedDay:day,openedClock:OPEN,phase:'queued',status:'open',consent:false,evidence:[],ruledOut:[],hypothesis:null,authorized:false,fixApplied:false,technicalVerified:false,requesterVerified:false,disposition:null,completedDay:null};});
-    return {version:VERSION,revision:0,day:day,nextOrder:1,assets:assets,orders:[],rooms:{harbor_meet:roomState(day),orchard_teams:roomState(day)},roomAssets:{harbor_meet:'OPS-MEET-001',orchard_teams:'OPS-TEAMS-001'},roomAwards:{harbor_meet:0,orchard_teams:0},remote:remote,fieldAwards:{},ledger:[],stats:{assetMoves:0,remoteResolved:0,remoteHandedOff:0,roomChecks:0,roomsReady:0,spent:0}};
+    return {version:VERSION,revision:0,day:day,nextOrder:1,assets:assets,orders:[],rooms:{harbor_meet:roomState(day),orchard_teams:roomState(day)},roomAssets:{harbor_meet:'OPS-MEET-001',orchard_teams:'OPS-TEAMS-001'},roomAwards:{harbor_meet:0,orchard_teams:0},remote:remote,release:newRelease(),fieldAwards:{},ledger:[],stats:{assetMoves:0,remoteResolved:0,remoteHandedOff:0,roomChecks:0,roomsReady:0,spent:0}};
   }
   function validate(record){
     assert(plain(record)&&record.version===VERSION,'Unsupported workplace record.');
     assert(integer(record.revision)&&integer(record.day,1)&&integer(record.nextOrder,1),'Malformed workplace revision or day.');
+    if(own(record,'release'))validateRelease(record.release,record.day);
     assert(Array.isArray(record.assets)&&record.assets.length<=40&&Array.isArray(record.orders)&&record.orders.length<=17,'Malformed asset or purchase register.');
     var tags=new Set(),serials=new Set();
     record.assets.forEach(function(asset){
@@ -193,7 +312,8 @@
     var rooms=Object.keys(ROOMS).map(function(id){var current=record.rooms[id],checks=current.day===context.day?current.checks:[];return {id:id,label:ROOMS[id].label,stationId:ROOMS[id].stationId,checks:checks.slice(),ready:checks.length===ROOMS[id].checks.length,total:ROOMS[id].checks.length};});
     var remote=Object.keys(REMOTE_DEFINITIONS).map(function(id){var req=record.remote[id];return Object.assign(copy(req),{definition:REMOTE_DEFINITIONS[id],priority:priority(req,context),admission:admission(record,id,context),remainingMinutes:remainingMinutes(req)});});
     remote.sort(function(a,b){return a.priority-b.priority||a.openedDay-b.openedDay||a.openedClock-b.openedClock||a.id.localeCompare(b.id);});
-    return {revision:record.revision,day:context.day,stock:stock,assets:record.assets.map(copy),orders:record.orders.map(copy),rooms:rooms,remote:remote,stats:copy(record.stats),fieldCompleted:Object.keys(record.fieldAwards).length,remoteResolved:remote.filter(function(r){return r.status==='complete';}).length,remoteOpen:remote.filter(function(r){return !['complete','handed_off'].includes(r.status);}).length,remoteHandedOff:remote.filter(function(r){return r.status==='handed_off';}).length};
+    var release=Object.assign(copy(record.release||newRelease()),{definition:RELEASE});
+    return {revision:record.revision,day:context.day,release:release,stock:stock,assets:record.assets.map(copy),orders:record.orders.map(copy),rooms:rooms,remote:remote,stats:copy(record.stats),fieldCompleted:Object.keys(record.fieldAwards).length,remoteResolved:remote.filter(function(r){return r.status==='complete';}).length,remoteOpen:remote.filter(function(r){return !['complete','handed_off'].includes(r.status);}).length,remoteHandedOff:remote.filter(function(r){return r.status==='handed_off';}).length};
   }
   function apply(record,action,payload,context){
     validate(record);payload=payload||{};context=context||{};
@@ -321,12 +441,14 @@
       case 'remote_resume':{
         var req=remote(payload.requestId);assert(['deferred','escalated'].includes(req.status),'Only a deferred or escalated request can be resumed here.');var allowed=admission(next,req.id,context);assert(allowed.allowed&&context.clock+remainingMinutes(req)+1<=CLOSE,allowed.allowed?'There is not enough shift time to resume and verify this request.':allowed.reason);req.status='open';req.disposition=null;changed('Support resumed at the last verified step; requester consent and observations are retained.',1);break;
       }
-      default:throw new Error('Unknown workplace action.');
+      default:
+        assert(typeof action==='string'&&own(RELEASE.steps,action),'Unknown workplace action.');
+        applyRelease(next,action,payload,context,result);
     }
     assert(context.clock+result.minutes<=CLOSE,'There is not enough shift time for this action. Record it next shift.');
     if(!result.changed)return result;
     next.revision=record.revision+1;next.ledger.push({revision:next.revision,day:context.day,action:action,message:result.message});next.ledger=next.ledger.slice(-80);validate(next);
     Object.keys(record).forEach(function(key){delete record[key];});Object.keys(next).forEach(function(key){record[key]=next[key];});return result;
   }
-  return freeze({VERSION:VERSION,CATALOG:CATALOG,REPAIR:REPAIR,ROOMS:ROOMS,REMOTE_DEFINITIONS:REMOTE_DEFINITIONS,FIELD_IDS:FIELD_IDS,create:create,validate:validate,apply:apply,summary:summary,priority:priority,admission:admission,available:available});
+  return freeze({VERSION:VERSION,CATALOG:CATALOG,REPAIR:REPAIR,ROOMS:ROOMS,RELEASE:RELEASE,REMOTE_DEFINITIONS:REMOTE_DEFINITIONS,FIELD_IDS:FIELD_IDS,create:create,validate:validate,apply:apply,summary:summary,priority:priority,admission:admission,available:available});
 });

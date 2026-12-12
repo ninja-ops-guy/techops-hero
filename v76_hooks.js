@@ -13,6 +13,8 @@
   // ---------- P0-3: camera smoothing ----------
   let smx = null, smy = null, lastT = 0;
   function cameraPre(s) {
+    // Day camera offset belongs to the view transform, never the route model.
+    if (window.TechOpsCampaignWorldVisuals?.dayFloor?.(s)) return;
     if (!s || s.room || s.nightMode || !animsOn()) { smx = null; try { if (window.TechOpsCameraDirector) window.TechOpsCameraDirector.reset("day"); } catch (e) { } return; }
     const now = performance.now(), dt = Math.min(80, now - (lastT || now)); lastT = now;
     try {

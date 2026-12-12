@@ -16,6 +16,7 @@ const origin = new URL(base).origin;
 const out = resolve(process.env.WORKPLACE_OUT_DIR || '/tmp/techops-workplace');
 const allProfiles = [
   { id: 'desktop', width: 1280, height: 800, touch: false },
+  { id: 'portrait', width: 390, height: 844, touch: true },
   { id: 'compact', width: 320, height: 568, touch: true },
   { id: 'landscape', width: 844, height: 390, touch: true }
 ];
@@ -171,6 +172,50 @@ async function startup(page) {
   await screenshot(page, 'overview');
   assert.equal(await page.evaluate(() => TechOpsDayWorld.stations().filter(s => s.caseId && TechOpsDayWorkplaceCases.CASES[s.caseId]).length), 7);
 }
+async function linkedReports(page) {
+  await work(page, 'close');
+  await press(page, page.locator('[data-day-jobs]'));
+  await page.locator('.day-field-queue').waitFor();
+  await screenshot(page, 'dispatch');
+  await press(page, page.locator('[data-panel="release"]'));
+  await auditLayout(page, 'linked-reports');
+  const state = () => page.evaluate(() => ({
+    order: S.meta.workplace?.release, xp: S.xp, clock: S.clock,
+    campaign: TechOpsCampaign.load(localStorage).tickets
+  }));
+  const start = await state();
+  assert.equal(await page.locator('.release-map').innerText().then(t => t.includes('Paused')), false);
+  for (const check of ['network','source','mirror','queue']) await work(page, 'release_observe', check);
+  await page.mouse.move(0, 0);
+  await screenshot(page, 'diagnosis');
+  await work(page, 'release_hypothesis', 'cache');
+  assert.equal((await state()).order.phase, 'diagnose');
+  await work(page, 'release_hypothesis', 'publisher');
+  await work(page, 'release_authorize');
+  assert.equal(await workControl(page, 'release_repair').count(), 0, 'The publisher cannot be restarted from the floor');
+  await work(page, 'route', 'mike_desk');
+  assert.equal(await page.evaluate(() => TechOpsDayWorld.currentRoute()?.target?.id), 'mike_desk');
+  await atStation(page, 'mike_desk', false, 'release');
+  await work(page, 'release_repair');
+  await work(page, 'release_technical');
+  assert.equal((await state()).order.phase, 'requester');
+  await work(page, 'release_quality');
+  await work(page, 'release_assembly');
+  const stale = await state();
+  assert(stale.order.qualityVerified && stale.order.assemblyStale && !stale.order.assemblyVerified);
+  assert.equal(stale.xp, start.xp);
+  await screenshot(page, 'open-traveler');
+  await work(page, 'release_refresh');
+  await work(page, 'release_assembly');
+  const done = await state();
+  assert.equal(done.order.phase, 'complete');
+  assert.equal(done.clock - start.clock, 28);
+  assert.equal(done.xp - start.xp, 25);
+  assert.deepEqual(done.campaign, start.campaign);
+  await screenshot(page, 'linked-complete');
+  return { phase: done.order.phase, elapsed: done.clock - start.clock, reward: done.xp - start.xp };
+}
+
 async function priorityAndTime(page) {
   await work(page, 'tab', 'remote');
   await work(page, 'request', 'remote_vpn_profile');
@@ -370,6 +415,7 @@ try {
     await stage('production-start-and-overview', () => startup(page));
     await stage('workplace-modal-above-day-toast', () => toastLayer(page));
     await stage('priority-and-remaining-shift-guards', () => priorityAndTime(page));
+    await stage('dt214-linked-reports', () => linkedReports(page));
     await stage('asset-lifecycle-and-stale-order', () => assetOperations(page));
     await stage('remote-vpn-complete', () => remoteSupport(page, 'remote_vpn_profile'));
     await stage('physical-remote-handoff', () => remoteSupport(page, 'remote_display_damage', true));

@@ -5,8 +5,12 @@ const fs = require("fs");
 
 const tests = [
   "test_day_dialogue_variance.js",
+  "test_day_ticket_interview.js",
   "test_campaign_day_spatial_music.js",
   "test_runtime_day_cases.js",
+  "test_day_diagrams.js",
+  "test_day_doors_diagnostics.js",
+  "test_day_release_flow.js",
   "test_day_workplace_cases.js",
   "test_day_workplace_model.js",
   "test_day_workplace_integration.js",

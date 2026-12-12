@@ -32,7 +32,7 @@
     if(standupTimer)root.clearTimeout(standupTimer);standupTimer=null;
     if(root.TechOpsDayDesktop)root.TechOpsDayDesktop.release();
     targetMenuOwner++;
-    var d=root.document&&root.document.getElementById('dialogue');if(d){d.classList.remove('day-device-mode','day-workstation');d.removeAttribute('aria-labelledby');}
+    var d=root.document&&root.document.getElementById('dialogue');if(d){d.classList.remove('day-device-mode','day-workstation','day-board-mode');d.removeAttribute('aria-labelledby');}
     if(root.document)root.document.body.classList.remove('day-device-open');
     var s=gs();if(s)s.dayInteraction=null;
     if(active&&root.TechOpsDayAudio)root.TechOpsDayAudio.onContext('field');active=null;
@@ -53,7 +53,8 @@
     var data=snapshot(station),rec=data.record,def=data.def,feedback='',sound='inspect';
     if(data.complete)return false;
     try{
-      if(['observe','hypothesis','authorize','repair','technical','requester'].indexOf(action)<0)throw new Error('This field-service action is unavailable.');
+      if(['observe','hypothesis','authorize','repair','technical','requester','workaround'].indexOf(action)<0)throw new Error('This field-service action is unavailable.');
+      if(action==='workaround'&&(station.id!=='shipping_workstation'||active.surface!=='screen'))throw new Error('Use the Shipping workstation to arrange the lead’s print.');
       if(action==='technical'&&active.surface!=='screen')throw new Error('Use the local diagnostic screen to verify the technical path.');
       if(action==='repair'&&active.surface!==(data.canonical?'screen':def.repairSurface||'screen'))throw new Error('Use the '+(data.canonical?'screen':def.repairSurface||'screen')+' view for this repair.');
       if(action==='observe'){
@@ -71,6 +72,7 @@
       if(data.canonical){
         var I=root.TechOpsCampaignInvestigations;
         if(action==='observe')I.recordEvidence(data.state,station.ticketId,value);
+        else if(action==='workaround'){I.applyWorkaround(data.state,station.ticketId);feedback='The lead printed the urgent batch. Take it to the clerk.';}
         else if(action==='hypothesis'){var result=I.chooseHypothesis(data.state,station.ticketId,value);feedback=result.reason;sound=result.correct?'clue':'reject';}
         else if(action==='authorize'){
           if(station.ticketId!=='plating_workstation_down'||rec.phase!=='remediate'||rec.hypothesis!==I.definition(station.ticketId).correctHypothesis)throw new Error('Support the service-dependency cause before coordinating the operator hold.');
@@ -99,6 +101,7 @@
           try{saveGame();}catch(err){if(old)gs().meta.dayCases[station.caseId]=old;else delete gs().meta.dayCases[station.caseId];throw err;}
         }
       }
+      if(action==='hypothesis'&&pilot(station)&&root.TechOpsDayDoors)feedback=root.TechOpsDayDoors.reason(station,rec,value,data.canonical?result:result2);
       active.notice=feedback||'Observation recorded.';active.error=false;cue(sound);if(refresh)render();return true;
     }catch(e){active.notice=e.message||String(e);active.error=true;cue('reject');if(refresh)render();return false;}
   }
@@ -108,7 +111,7 @@
     if(root[symbol])return Promise.resolve(root[symbol]);
     if(lazyScripts[file])return lazyScripts[file];
     lazyScripts[file]=new Promise(function(resolve,reject){
-      var script=root.document.createElement('script');script.src=file+'?v=20261203-workplace-r1';
+      var script=root.document.createElement('script');script.src=file+'?v=20261212-service-floor';
       script.onload=function(){if(root[symbol])resolve(root[symbol]);else failed();};
       function failed(){delete lazyScripts[file];script.remove();reject(new Error('Could not load '+file+'. Retry when the connection is available.'));}
       script.onerror=failed;root.document.head.appendChild(script);
@@ -127,8 +130,8 @@
       root.dlg('WORKPLACE OPERATIONS',escape(error.message),[{t:'Retry workplace board',f:function(){openWorkplace(tab,station);}},{t:'Back to floor',f:exit}]);
     });return true;
   }
-  function diagram(kind,repaired){
-    if(root.TechOpsDayDiagrams)return root.TechOpsDayDiagrams.render(kind,repaired);
+  function diagram(kind,repaired,id,evidence){
+    if(root.TechOpsDayDiagrams)return root.TechOpsDayDiagrams.render(kind,repaired,id,evidence);
     if(!root.document||!root.document.head)return '<p>Equipment inspection</p>';
     var owner=active;
     if(!owner.diagramLoading&&!owner.diagramFailed){
@@ -143,11 +146,11 @@
     if(root.TechOpsDayDoors)return root.TechOpsDayDoors.view(station,data,active,notes);
     if(!doorsScript&&!doorsLoadFailed){
       doorsScript=root.document.createElement('script');
-      doorsScript.src='runtime_day_doors.js?v=20261203-workplace-r1';
+      doorsScript.src='runtime_day_doors.js?v=20261212-service-floor';
       doorsScript.onload=doorsScript.onerror=function(){
         doorsLoadFailed=!root.TechOpsDayDoors;
         if(doorsLoadFailed){doorsScript.remove();doorsScript=null;}
-        if(active&&active.surface==='screen'&&gs().inDialog)render();
+        if(active&&gs().inDialog&&(active.surface==='screen'||pilot(stationById(active.stationId))))render();
       };
       root.document.head.appendChild(doorsScript);
     }
@@ -156,6 +159,7 @@
       (doorsLoadFailed?'The desktop could not start.':'Starting the local desktop…')+'</p>'+
       (doorsLoadFailed?button('Restart Doors','doors-retry'):'')+'</main></section>';
   }
+  function pilot(st){return !!st&&(st.ticketId==='shipping_cannot_print'||st.caseId==='printer_queue_blocked');}
   function render(){
     if(!active)return;var st=stationById(active.stationId);if(!near(st)){exit();return;}
     if(st.id==='security_workstation')return display(st,doorsScreen(st,null,''),null,false);
@@ -163,9 +167,15 @@
     var all=def.evidence,items=all.filter(function(e){if(e.surface!==surface)return false;if(st.ticketId==='shipping_cannot_print')return st.id==='shipping_printer'?e.surface==='physical':e.surface==='screen';return true;});
     var title=st.label||def.title,kind=st.deviceType||def.deviceKind||'desktop';
     var physical=surface==='physical',canScreen=st.id!=='shipping_printer'&&st.surface!=='physical';
-    var visual=physical?'<div class="day-device-stage">'+diagram(kind,rec.fixApplied||done)+items.map(function(e,i){return button(rec.evidence.includes(e.id)?'✓':String(i+1),'observe',e.id,' class="day-hotspot" aria-label="'+escape(e.label)+'" data-seen="'+rec.evidence.includes(e.id)+'" style="left:calc('+Math.max(8,Math.min(85,e.hotspot?e.hotspot.x:25+i*24))+'% - 22px);top:calc('+Math.max(15,Math.min(76,e.hotspot?e.hotspot.y:45))+'% - 22px)"');}).join('')+'<div class="day-stage-caption">'+escape(title)+' · PHYSICAL INSPECTION</div></div><div class="day-hotspot-labels">'+items.map(function(e,i){return button('<b>'+(rec.evidence.includes(e.id)?'✓':i+1)+'</b>'+escape(e.label),'observe',e.id);}).join('')+'</div>':
+    var visual=physical?'<div class="day-device-stage" role="group" aria-label="PHYSICAL INSPECTION">'+diagram(kind,rec.fixApplied||done,st.id,rec.evidence)+items.map(function(e,i){return button(rec.evidence.includes(e.id)?'✓':String(i+1),'observe',e.id,' class="day-hotspot" aria-label="'+escape(e.label)+'" data-seen="'+rec.evidence.includes(e.id)+'" style="left:calc('+Math.max(8,Math.min(85,e.hotspot?e.hotspot.x:25+i*24))+'% - 22px);top:calc('+Math.max(15,Math.min(76,e.hotspot?e.hotspot.y:45))+'% - 22px)"');}).join('')+'</div><div class="day-hotspot-labels">'+items.map(function(e,i){return button('<b>'+(rec.evidence.includes(e.id)?'✓':i+1)+'</b>'+escape(e.label),'observe',e.id);}).join('')+'</div>':
       '';
     if(physical&&!items.length)visual+='<p class="day-empty">The enclosure is intact. Read the front-panel status, then use the local screen to investigate the software path.</p>';
+    if(pilot(st)){
+      if(!root.TechOpsDayDoors)return display(st,doorsScreen(st,data,''),data,canScreen);
+      root.TechOpsDayDesktop.loadTheme();
+      var panel=root.TechOpsDayDoors.pilotPanel(st,data,active,visual,canScreen);
+      return display(st,physical?panel:doorsScreen(st,data,panel),data,canScreen);
+    }
     var actions='';
     if(done){
       var ticket=data.canonical&&data.state.tickets[st.ticketId];
@@ -183,7 +193,6 @@
       var repairView=data.canonical?'screen':def.repairSurface||'screen';
       actions='<p>'+escape(def.remediation)+'</p>'+(needsHold?button(escape(data.canonical?'Coordinate operator hold with Amit':'Confirm the agreed change window'),'authorize',null,' class="day-primary"'):surface!==repairView?button(repairView==='physical'?'Inspect the external connector to apply the repair':canScreen?'Use the local screen to apply the repair':'Walk to the workstation to apply the repair',repairView==='screen'&&!canScreen?'route':repairView,repairView==='screen'&&!canScreen?canonicalStation(st.ticketId,true):null):button(physical?'Apply the supported repair':'Open repair tool',physical?'repair':'doors-repair-tool',null,' class="day-primary"'));
     }else actions='<p>Which explanation accounts for the observations?</p>'+def.hypotheses.map(function(h){return button(escape(h.label),'hypothesis',h.id);}).join('');
-    if(st.ticketId==='shipping_cannot_print')actions+=button(st.id==='shipping_printer'?'Walk to Shipping workstation':'Walk to label printer','route',st.id==='shipping_printer'?'shipping_workstation':'shipping_printer');
     var count=rec.evidence.length,phases=[count>0,!!rec.hypothesis,!!rec.fixApplied,done];
     var request='<div class="day-request"><span class="day-eyebrow">'+escape(def.requester)+'</span><h3>'+escape(def.symptom)+'</h3><p>'+escape(def.humanNeed)+'</p></div>';
     var notes='<ol class="day-progress">'+['Observe','Diagnose','Repair','Verify'].map(function(p,i){return '<li data-done="'+phases[i]+'">'+p+'</li>';}).join('')+'</ol><h3>Evidence · '+count+' / '+all.length+'</h3>'+
@@ -202,10 +211,16 @@
     var workspaceTop=workspace&&workspace.scrollTop,evidenceTop=evidence&&evidence.scrollTop;
     var previousWindow=pane&&pane.parentElement.getAttribute('aria-label');
     box.onclick=null;box.innerHTML=html;
+    var notes=box.querySelector('details.day-case-notes');
+    if(notes&&notes.tagName==='DETAILS'){
+      notes.open=!!owner.notesOpen;
+      notes.ontoggle=function(){if(owner.view===version)owner.notesOpen=notes.open;};
+    }
     var buttons=Array.from(box.querySelectorAll('[data-day-action]'));
     buttons.forEach(function(b){b.onclick=function(){
       if(active!==owner||owner.view!==version||!gs().inDialog||!guard(st))return false;
       unlock();var a=b.dataset.dayAction,v=b.dataset.value;
+      if(a==='case-source')return root.TechOpsDayDoors.openSource(box,v);
       if(a==='exit')return exit();
       if(a==='route')return routeTo(v);
       if(a==='requester-route')return goRequester(v);
@@ -266,10 +281,12 @@
     if(!C.flags.day_work_unlocked){root.dlg(data.requester,'The shift is paused. Finish the morning at Mike’s desk before taking field work.',[{t:'Mark the route to Mike’s desk',f:function(){routeTo('mike_desk');}},{t:'Back',f:root.closeDlg}]);return true;}
     if(C.tickets[ticketId])return N.openTicketFollowUp(ticketId);
     var I=root.TechOpsCampaignInvestigations,rec=I&&I.getRecord(C,ticketId);
-    if(rec&&rec.phase==='workaround_verify'){
-      root.dlg(data.requester,escape(I.definition(ticketId).workaroundCheck)+'<br><br>This confirms limited service. The durable repair remains a next-shift follow-up.',[{t:'Requester confirms limited service',f:function(){try{if(!requesterNearby(ticketId)||!gs().inDialog)throw new Error('Return to the requester before verifying limited service.');var current=campaign();I.verifyWorkaroundOutcome(current,ticketId);if(root.TechOpsCampaign.save(current,root.localStorage)===false)throw new Error('The limited-service outcome could not be saved.');gs().meta.dayRouteTarget=null;if(world())world().route(null);cue('verify');root.dlg('LIMITED SERVICE VERIFIED','The requester confirmed the workaround. Partial verification and degraded service are recorded; the remaining repair stays in the handoff.',[{t:'Return to work',f:root.closeDlg}]);}catch(error){notify(error.message);}}},{t:'Keep the handoff open',f:root.closeDlg}]);return true;
+    if(rec&&(rec.phase==='workaround_verify'||rec.technicalCheckPassed)){
+      var shown=I.fieldVerification(ticketId,data.requester,rec,function(){return owner===targetMenuOwner&&requesterNearby(ticketId)&&gs().inDialog;},function(){
+        clearRouteMark(contactKey);cue('verify');
+      });
+      var owner=targetMenuOwner;return shown;
     }
-    if(rec&&rec.technicalCheckPassed){root.dlg(data.requester,escape(I.definition(ticketId).humanVerification)+'<br><br>The technical check alone did not close this incident.',[{t:'Witness the requester’s successful task',f:function(){try{if(!requesterNearby(ticketId)||!gs().inDialog)throw new Error('Return to the requester before verifying the real task.');var current=campaign();I.verifyHumanOutcome(current,ticketId);if(root.TechOpsCampaign.save(current,root.localStorage)===false)throw new Error('The verified outcome could not be saved. Retry before closing.');cue('verify');root.dlg('SERVICE RESTORED',escape(I.definition(ticketId).humanVerification),[{t:'Return to work',f:root.closeDlg}]);}catch(e){notify(e.message);} }},{t:'Keep the verification open',f:root.closeDlg}]);return true;}
     world().markBriefed(contactKey);
     var shipping=ticketId==='shipping_cannot_print';
     var request=shipping?'“The printer says Ready. My customs labels vanish when I send them. If I can’t label those cartons, they stay on the dock.”':'“I can sign in, but the production app won’t reconnect. I need my station back before I can run the next job.”';
@@ -366,46 +383,45 @@
     var status=destination&&(marked.status==='arrived'?'At ':marked.ok?'Route to ':'Route blocked · ')+destination;
     var detour=destination&&target!==objective.target;
     var data={title:detour?'Destination · '+destination:objective.label||'Day shift',detail:detour?'':objective.detail||'',target:target,status:detour?(marked.status==='arrived'?'At destination':marked.ok?'Follow the floor guide':'Route blocked'):destination?status:'',phase:detour?'':objective.phase||'',interaction:resolution.choose?'Choose nearby interaction':nearby?targetLabel(nearby):''};
+    var count=marked&&marked.ok?marked.steps:null;
+    if(hud._steps!==count){
+      hud._steps=count;
+      var meter=hud.querySelector('.day-steps');
+      if(meter)meter.textContent=count>0?count+' steps':'';
+    }
     var key=JSON.stringify(data);if(key===lastHud)return;lastHud=key;
     var announcement=[data.title,data.status].filter(Boolean).join('. ');
     if(announcement!==lastAnnouncement){lastAnnouncement=announcement;routeStatus.textContent=announcement;}
     var focus=root.document.activeElement;
     var focusSelector=focus===hud.querySelector('[data-day-route]')?'[data-day-route]':focus===hud.querySelector('[data-day-jobs]')?'[data-day-jobs]':focus===hud.querySelector('[data-day-interact]')?'[data-day-interact]':null;
-    hud.innerHTML='<div class="day-objective" data-phase="'+escape(data.phase)+'"><strong>'+escape(data.title)+'</strong>'+(data.detail?'<small>'+escape(data.detail)+'</small>':'')+(data.status?'<span class="day-route-status">'+escape(data.status)+'</span>':'')+'</div>'+
+    hud.innerHTML='<div class="day-objective" data-phase="'+escape(data.phase)+'"><span class="day-step-head">Field service <b class="day-steps">'+(count>0?count+' steps':'')+'</b></span><strong>'+escape(data.title)+'</strong>'+(data.detail?'<small>'+escape(data.detail)+'</small>':'')+(data.status?'<span class="day-route-status">'+escape(data.status)+'</span>':'')+'</div>'+
       '<button type="button" data-day-route>Show floor route</button><button type="button" data-day-jobs>Field service board</button>'+
       (data.interaction?'<button type="button" class="day-nearby" data-day-interact><kbd>E / A</kbd> '+escape(data.interaction)+'</button>':'');
-    hud.querySelector('[data-day-route]').onclick=function(){routeTo(target);};hud.querySelector('[data-day-jobs]').onclick=openBoard;
+    hud.querySelector('[data-day-route]').onclick=function(){cue('inspect');routeTo(target);};hud.querySelector('[data-day-jobs]').onclick=openBoard;
     var nearbyButton=hud.querySelector('[data-day-interact]');if(nearbyButton)nearbyButton.onclick=interact;
     if(focusSelector){var restored=hud.querySelector(focusSelector)||hud.querySelector('[data-day-route]');restored.focus();}
   }
-  function openBoard(serviceCalls){
-    if(!isDay()||gs().inDialog&&serviceCalls!==true)return;
-    var c=campaign(),w=world(),native=root.TechOpsCampaignNativeAct1,objective=w.nextObjective(),options=[],body='';
-    if(serviceCalls===true){
-      w.stations().filter(function(st){return st.caseId&&st.available;}).forEach(function(st){
-        var record=(gs().meta.dayCases||{})[st.caseId];
-        options.push({t:st.label+(record&&record.phase==='complete'?' · verified':''),f:function(){routeTo(st.id);}});
-      });
-      body='Choose a station to mark a route to its equipment.';
-      options.push({t:'Back to shift queue',f:function(){root.closeDlg();openBoard();}});
-    }else{
-      if(objective)options.push({t:'Show route · '+objective.label,f:function(){routeTo(objective.target);}});
-      var cards=native&&native.dayQueue?native.dayQueue(c):[];
-      body='<div class="day-field-queue">'+cards.map(function(item){
-        if(item.target&&(!objective||objective.target!==item.target))options.push({t:'Show route · '+item.title,f:function(){routeTo(item.target);}});
-        return '<article data-tone="'+escape(item.tone)+'"><div><strong>'+escape(item.title)+'</strong><small>'+escape(item.status)+'</small></div><p>'+escape(item.impact)+'</p><small>'+escape(item.owner)+(item.target?' · '+escape(item.nextAction):'')+'</small><small>'+escape(item.verification)+'</small></article>';
-      }).join('')+'</div>';
-      if(c.flags.day_work_unlocked)options.push({t:'Other service calls',f:function(){openBoard(true);}},{t:'Workplace operations · rooms, inventory & remote',f:function(){openWorkplace();}});
-    }
-    options.push({t:'Back to floor',f:root.closeDlg});root.dlg(serviceCalls===true?'FIELD SERVICE CALLS':'FIELD SERVICE BOARD','<div>'+body+'</div>',options);
+  function openBoard(){
+    var s=gs();if(!isDay()||s.inDialog||s.inBattle)return;
+    returnFocus=root.document.activeElement;
+    root.dlg('FIELD SERVICE BOARD','<p role="status">Opening the shift queue…</p>',[{t:'Back to floor',f:exit}]);
+    var owner=++workplaceLoadOwner;
+    function valid(){return owner===workplaceLoadOwner&&gs()===s&&s.inDialog&&isDay()&&!s.inBattle;}
+    loadModule('runtime_day_board.js','TechOpsDayBoard').then(function(board){
+      if(!valid())return;
+      s.dayInteraction='board';
+      board.open(s,campaign(),valid);
+    }).catch(function(){
+      if(valid())root.dlg('FIELD SERVICE BOARD','The queue could not open.',[{t:'Retry',f:function(){exit();openBoard();}},{t:'Back to floor',f:exit}]);
+    });
   }
   function keydown(e){
     var desk=root.TechOpsDayDesktop&&root.TechOpsDayDesktop.active();
     var workplace=root.TechOpsDayWorkplace&&root.TechOpsDayWorkplace.active();
-    if(!active&&!desk&&!workplace)return;
+    if(!active&&!desk&&!workplace&&(!gs()||gs().dayInteraction!=='board'))return;
     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();exit();return;}
     if(e.key==='Tab'){
-      var list=Array.from(root.document.querySelectorAll('#dlg-text button:not(:disabled), #dlg-text input:not(:disabled), #dlg-text select:not(:disabled), #dlg-text textarea:not(:disabled)')).filter(b=>b.getClientRects().length);
+      var list=Array.from(root.document.querySelectorAll('#dlg-text button:not(:disabled), #dlg-text input:not(:disabled), #dlg-text select:not(:disabled), #dlg-text textarea:not(:disabled), #dlg-text summary')).filter(b=>b.getClientRects().length);
       var first=list[0],last=list[list.length-1],focus=root.document.activeElement;
       if(!first)return;
       if(!list.includes(focus)||e.shiftKey&&focus===first){e.preventDefault();(e.shiftKey?last:first).focus();}
@@ -414,7 +430,7 @@
     if(e.target.tagName==='INPUT'||/^(Arrow| |Enter$|[wasdemv]$)/i.test(e.key))e.stopPropagation();
   }
   if(root.document)root.document.addEventListener('keydown',keydown,true);
-  root.TechOpsDayExperience={VERSION:2,loadWorkplace:loadWorkplace,openWorkplace:openWorkplace,standupScene:standupScene,sideDeskNearby:sideDeskNearby,openDevice:openDevice,talk:talk,interact:interact,routeTo:routeTo,clearRoute:clearRouteMark,requireDesk:requireDesk,desktopNearby:desktopNearby,release:release,exit:exit,render:render,syncHud:syncHud,workstationSkin:workstationSkin,transact:transact,active:function(){return active;},openBoard:openBoard};
+  root.TechOpsDayExperience={VERSION:2,targetResolution:targetResolution,loadWorkplace:loadWorkplace,openWorkplace:openWorkplace,standupScene:standupScene,sideDeskNearby:sideDeskNearby,openDevice:openDevice,talk:talk,interact:interact,routeTo:routeTo,clearRoute:clearRouteMark,requireDesk:requireDesk,desktopNearby:desktopNearby,release:release,exit:exit,render:render,syncHud:syncHud,workstationSkin:workstationSkin,transact:transact,active:function(){return active;},openBoard:openBoard};
 })(typeof globalThis!=='undefined'?globalThis:this);
 
 /* Desktop presentation; native campaign callbacks retain state authority. */
@@ -427,7 +443,7 @@
   function loadTheme(){
     var doc=root.document;
     if(!doc||!doc.head||doc.getElementById('day-doors-theme'))return;
-    var link=doc.createElement('link');link.id='day-doors-theme';link.rel='stylesheet';link.href='runtime_day_doors.css?v=20261120-day-field';
+    var link=doc.createElement('link');link.id='day-doors-theme';link.rel='stylesheet';link.href='runtime_day_doors.css?v=20261212-service-floor';
     link.onerror=function(){link.remove();};doc.head.appendChild(link);
   }
   function valid(token){return token===serial&&root.S&&root.S.inDialog&&!root.S.inBattle&&root.TechOpsDayExperience.desktopNearby();}

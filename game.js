@@ -971,16 +971,16 @@ function px(c, X, Y, w, h) { const c2 = pxCtx || ctx; c2.fillStyle = c; c2.fillR
 // The Day Shift uses architectural surfaces for wayfinding. This art is
 // painted into the existing tile cache and never changes the collision map.
 const DAY_FLOORS = {
-  concourse: { base: ["#777b75", "#7c8078"], seam: "#6c716e", edge: "#898c82", accent: "#afc8b8" },
-  lobby: { base: ["#547076", "#59757a"], seam: "#456067", edge: "#66838a", accent: "#91bbbc" },
-  office: { base: ["#666964", "#6a6d68"], seam: "#5e635f", edge: "#75796e", accent: "#a6afa1" },
-  itdept: { base: ["#4e636b", "#526971"], seam: "#43575f", edge: "#657e85", accent: "#a1cccf" },
+  concourse: { base: ["#627985", "#67818f"], seam: "#6c716e", edge: "#898c82", accent: "#afc8b8" },
+  lobby: { base: ["#427680", "#4c7f88"], seam: "#456067", edge: "#66838a", accent: "#91bbbc" },
+  office: { base: ["#4e6673", "#556d77"], seam: "#5e635f", edge: "#75796e", accent: "#a6afa1" },
+  itdept: { base: ["#435f76", "#48697a"], seam: "#43575f", edge: "#657e85", accent: "#a1cccf" },
   security: { base: ["#4a6066", "#4e656b"], seam: "#40575d", edge: "#5c747b", accent: "#88bdbb" },
   server: { base: ["#404e59", "#45545f"], seam: "#35434d", edge: "#576b74", accent: "#83b7be" },
   eng: { base: ["#677273", "#6b7677"], seam: "#5c686a", edge: "#7b8582", accent: "#d2a677" },
-  factory: { base: ["#6a706b", "#6e746e"], seam: "#5a635f", edge: "#7a8177", accent: "#bba169" },
-  shipping: { base: ["#73766a", "#777a6d"], seam: "#666b60", edge: "#858577", accent: "#e3bc76" },
-  plating: { base: ["#57666a", "#5b6a6d"], seam: "#4c5a5e", edge: "#67777a", accent: "#d5a672" },
+  factory: { base: ["#495f6b", "#536776"], seam: "#344854", edge: "#61788a", accent: "#bba169" },
+  shipping: { base: ["#596a6f", "#607477"], seam: "#364c5b", edge: "#738587", accent: "#e3bc76" },
+  plating: { base: ["#385364", "#415f70"], seam: "#2a3c45", edge: "#536e7b", accent: "#d5a672" },
   exec: { base: ["#6b5d5b", "#70615f"], seam: "#5d5152", edge: "#7e6e68", accent: "#b9a58a" },
   finance: { base: ["#606e61", "#657367"], seam: "#536155", edge: "#748275", accent: "#afbf99" },
   sales: { base: ["#576a76", "#5b6e7a"], seam: "#485d69", edge: "#687d89", accent: "#9bbccc" },
@@ -1007,7 +1007,7 @@ function dayFloorArt(map, contacts, stationData) {
     }
   }
   contacts = contacts || {};
-  addSign("AEROTECH / BUILDING 7", LOBBY.x0 + 4, LOBBY.y1 - 2, 94, "#b6ccbf");
+  addSign("AEROTECH / BUILDING 7", LOBBY.x0 + 5, LOBBY.y1 - 1, 128, "#b6dcdd");
   for (const [key, label, width] of [["shipping", "SHIPPING DOCK", 88], ["plating", "PLATING LINE", 82], ["access", "SECURITY OPS", 82]]) {
     const contact = contacts[key];
     if (contact) addSign(label, contact.x, contact.y, width, DAY_FLOORS[key === "access" ? "security" : key].accent);
@@ -1134,6 +1134,8 @@ function drawTile(t, x, y, tm, dayArt) {
   // floors by biome / zone
   if (dayArt) {
     paintDayFloor(district, z, t, x, y);
+    const paint = window.TechOpsCampaignWorldVisuals?.paintDayTile;
+    if (paint && t !== 5 && paint(px, t, x, y, district, dayArt.stations.get(y * MAPW + x), tm, S.map)) return;
   } else if (b) {
     px((x + y) % 2 ? b.f1 : b.f2, X, Y, TILE, TILE);
     // biome trim: accent line on the edges of the biome
@@ -1190,6 +1192,8 @@ function drawTile(t, x, y, tm, dayArt) {
       px("#2f6a2a", X + 13, Y + 10, 6, 6); break;
     case 5: { // conveyor with animated rollers — HALTED while a PLC ticket is open
       const halted = S.npcs && S.npcs.some(n => n.type && n.type.id === "plc" && !n.done);
+      const belt = dayArt && window.TechOpsCampaignWorldVisuals?.paintConveyor;
+      if (belt) return belt(ctx, x, y, tm, halted);
       px("#8a8a96", X, Y + 4, TILE, 24); px("#6a6a76", X, Y + 6, TILE, 20);
       const off = halted ? 0 : Math.floor(tm / 120) % 8;
       for (let i = -1; i < 6; i++) px("#9a9aae", X + ((i * 8 + off + 40) % 40) - 4, Y + 8, 2, 16);
@@ -1386,17 +1390,20 @@ function drawSpr(rows, pal, tx, ty, flip) {
 
 function draw() {
   const s = S; if (!s || !s.map) return;
-  const tm = performance.now();
   const ts = cv.height / 14; // tiles visible vertically
   const dayFloor = !s.nightMode && !s.room && !(s.meta && s.meta._standaloneMode);
+  const visuals = dayFloor && window.TechOpsCampaignWorldVisuals;
+  const tm = performance.now();
+  const artTime = visuals && !visuals.dayMotion() ? 0 : tm;
+  const view = visuals && visuals.floorView(s, tm);
   const contacts = dayFloor && s.meta && s.meta.campaignAct1Native;
   const stations = dayFloor && s.meta && s.meta.dayStations;
   ctx.fillStyle = dayFloor ? "#26383b" : "#dfe3e8"; ctx.fillRect(0, 0, cv.width, cv.height);
   const sc = ts / TILE;
   // visible world size (in px) — the camera must pan across the WHOLE map
   const viewW = cv.width / sc, viewH = cv.height / sc;
-  camX = clamp(s.px * TILE + TILE / 2 - viewW / 2, 0, Math.max(0, MAPW * TILE - viewW));
-  camY = clamp(s.py * TILE + TILE / 2 - viewH / 2, 0, Math.max(0, MAPH * TILE - viewH));
+  camX = clamp((view ? view.cameraX : s.px) * TILE + TILE / 2 - viewW / 2, 0, Math.max(0, MAPW * TILE - viewW));
+  camY = clamp((view ? view.cameraY : s.py) * TILE + TILE / 2 - viewH / 2, 0, Math.max(0, MAPH * TILE - viewH));
   ctx.save(); ctx.scale(sc, sc); ctx.translate(-camX, -camY);
   const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(MAPW - 1, Math.ceil((camX + viewW) / TILE));
   const y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(MAPH - 1, Math.ceil((camY + viewH) / TILE));
@@ -1413,7 +1420,7 @@ function draw() {
     draw._tlCv.width = MAPW * TILE; draw._tlCv.height = MAPH * TILE;
     draw._tlMap = null; draw._tlQ = -1; draw._tlConv = []; draw._tlAnim = [];
   }
-  const tlQ = Math.floor(tm / 400);
+  const tlQ = Math.floor(artTime / 400);
   const artChanged = draw._tlMap !== s.map || draw._tlDay !== dayFloor || draw._tlContacts !== contacts || draw._tlStations !== stations;
   if (artChanged) {
     draw._tlDay = dayFloor; draw._tlContacts = contacts; draw._tlStations = stations;
@@ -1427,11 +1434,11 @@ function draw() {
       // Full rebuild for a new map or changed physical contact/station placement.
       tc.clearRect(0, 0, draw._tlCv.width, draw._tlCv.height);
       draw._tlConv = []; draw._tlAnim = [];
-      for (let y = 0; y < MAPH; y++) { const row = s.map[y]; if (!row) continue; for (let x = 0; x < MAPW; x++) { const t = row[x] || 0; if (t === 5) { draw._tlConv.push([x, y]); continue; } if (t === 2 || t === 3 || t === 21) draw._tlAnim.push([x, y]); drawTile(t, x, y, tm, dayArt); } }
+      for (let y = 0; y < MAPH; y++) { const row = s.map[y]; if (!row) continue; for (let x = 0; x < MAPW; x++) { const t = row[x] || 0; if (t === 5) { draw._tlConv.push([x, y]); continue; } if (t === 2 || t === 3 || t === 21) draw._tlAnim.push([x, y]); drawTile(t, x, y, artTime, dayArt); } }
       draw._tlMap = s.map;
     } else {
       // blink tick: repaint just the animated cells (their floors are deterministic)
-      for (const [ax, ay] of draw._tlAnim) { tc.clearRect(ax * TILE, ay * TILE, TILE, TILE); drawTile(s.map[ay][ax], ax, ay, tm, dayArt); }
+      for (const [ax, ay] of draw._tlAnim) { tc.clearRect(ax * TILE, ay * TILE, TILE, TILE); drawTile(s.map[ay][ax], ax, ay, artTime, dayArt); }
     }
     pxCtx = null;
     draw._tlQ = tlQ;
@@ -1439,11 +1446,13 @@ function draw() {
   ctx.save(); ctx.imageSmoothingEnabled = false; // pixel-perfect: the cache is 1:1 pixel art, never blur it
   ctx.drawImage(draw._tlCv, 0, 0);
   ctx.restore();
-  for (const [cx5, cy5] of draw._tlConv) if (cx5 >= x0 && cx5 <= x1 && cy5 >= y0 && cy5 <= y1) drawTile(5, cx5, cy5, tm, dayArt);
+  for (const [cx5, cy5] of draw._tlConv) if (cx5 >= x0 && cx5 <= x1 && cy5 >= y0 && cy5 <= y1) drawTile(5, cx5, cy5, artTime, dayArt);
+  if (visuals) visuals.lobbyInlay(ctx, (LOBBY.x0 + 5.5) * TILE, (LOBBY.y0 + 2.5) * TILE);
   if (dayArt) paintDayFloorSigns(ctx, dayArt.signs);
   // biome floor labels
   ctx.font = "bold 9px monospace"; ctx.globalAlpha = .55;
   for (const b of BIOMES) {
+    if (dayFloor && (b.id === "itdept" || b.id === "marketing")) continue; // wall plaques
     const lx = ((b.x0 + b.x1 + 1) / 2) * TILE, ly = (b.y0 + .7) * TILE;
     ctx.fillStyle = "#0008";
     ctx.fillText(b.name, lx + 1, ly + 1);
@@ -1452,12 +1461,25 @@ function draw() {
   }
   ctx.globalAlpha = 1;
   // Scenery stays behind actors and physical interaction overlays.
-  if (!s.nightMode && window.v63?.drawScenery) window.v63.drawScenery(s, tm, x0, x1, y0, y1);
-  if (!s.nightMode && typeof drawDayTravelProps === "function") drawDayTravelProps(s);
+  if (!s.nightMode && window.v63?.drawScenery) window.v63.drawScenery(s, artTime, x0, x1, y0, y1);
+  if (visuals) visuals.travelProps(ctx, s);
+  else if (!s.nightMode && typeof drawDayTravelProps === "function") drawDayTravelProps(s);
   // coffee machines
-  for (const c of s.coffeeMachines) { ctx.font = "24px serif"; ctx.globalAlpha = c.used ? .35 : 1; ctx.fillText("☕", c.x * TILE + 16, c.y * TILE + 17); ctx.globalAlpha = 1; }
+  if (visuals) { for (const c of s.coffeeMachines) visuals.coffee(ctx, c, artTime); }
+  else for (const c of s.coffeeMachines) { ctx.font = "24px serif"; ctx.globalAlpha = c.used ? .35 : 1; ctx.fillText("☕", c.x * TILE + 16, c.y * TILE + 17); ctx.globalAlpha = 1; }
   // lore
-  for (const l of s.loreSpots) if (!l.found) { ctx.font = "20px serif"; ctx.fillText("❓", l.x * TILE + 16, l.y * TILE + 16); }
+  for (const l of s.loreSpots) if (!l.found) {
+    const x=l.x*TILE, y=l.y*TILE;
+    if (visuals) {
+      // A paper record slipped into a yellow file jacket.
+      ctx.fillStyle="#192d39";ctx.fillRect(x+6,y+9,20,16);
+      ctx.fillStyle="#b78249";ctx.fillRect(x+7,y+8,8,4);
+      ctx.fillStyle="#f4eed4";ctx.fillRect(x+9,y+7,14,11);
+      ctx.fillStyle="#71909b";ctx.fillRect(x+11,y+9,10,1);ctx.fillRect(x+11,y+11,8,1);
+      ctx.fillStyle="#edb855";ctx.fillRect(x+7,y+13,18,10);
+      ctx.fillStyle="#322635";ctx.font="bold 9px monospace";ctx.fillText("?",x+16,y+19);
+    } else { ctx.font = "20px serif"; ctx.fillText("❓", x+16,y+16); }
+  }
   // devices (broken)
   for (const d of s.devices) {
     ctx.font = "24px serif"; ctx.fillText(d.type.icon, d.x * TILE + 16, d.y * TILE + 17);
@@ -1507,7 +1529,12 @@ function draw() {
   }
   // player — custom atlas sprite with directional facing
   if (window.TechOpsDayWorld && !s.nightMode) window.TechOpsDayWorld.render(ctx, tm);
-  drawPlayer(s, tm);
+  if (view) {
+    ctx.save();
+    ctx.translate((view.x - s.px) * TILE, (view.y - s.py) * TILE);
+    drawPlayer(s, tm);
+    ctx.restore();
+  } else drawPlayer(s, tm);
   // ---------- DIGITAL TWIN: the living network ----------
   if (s.twin) {
     const cx = (SRV.x0 + SRV.x1 + 1) / 2 * TILE, cy = (SRV.y0 + SRV.y1 + 1) / 2 * TILE;
@@ -1597,9 +1624,22 @@ function draw() {
     ctx.fillStyle = n.ambient ? "#fff8" : n.done ? "#4f4" : n.critical ? "#f44" : "#fa4";
     ctx.fillRect(mx0 + n.x * mm - 1, my0 + n.y * mm - 1, 3, 3);
   }
-  const blink = Math.floor(tm / 400) % 2;
+  if (view) {
+    const route = window.TechOpsDayWorld?.currentRoute();
+    if (route?.ok) {
+      ctx.strokeStyle = "#8af9ef"; ctx.lineWidth = 1.5; ctx.beginPath();
+      route.path.forEach((p, i) => {
+        const x = mx0 + (p.x + .5) * mm, y = my0 + (p.y + .5) * mm;
+        if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      });
+      ctx.stroke();
+      ctx.strokeStyle = "#ffe18e";
+      ctx.strokeRect(mx0 + route.target.x * mm - 2, my0 + route.target.y * mm - 2, 5, 5);
+    }
+  }
+  const blink = Math.floor(artTime / 400) % 2;
   ctx.fillStyle = blink ? "#fff" : "#4af";
-  ctx.fillRect(mx0 + s.px * mm - 1, my0 + s.py * mm - 1, 3, 3);
+  ctx.fillRect(mx0 + (view ? view.x : s.px) * mm - 1, my0 + (view ? view.y : s.py) * mm - 1, 3, 3);
   ctx.strokeStyle = "#fff6"; ctx.strokeRect(mx0 - 3, my0 - 3, mw + 6, mh + 6);
 }
 
@@ -1895,6 +1935,11 @@ let B = null;
 const BOSS_NAMES = { malware: "RANSOMWARE QUEEN", bsod: "BLUE SCREEN TITAN", dns: "DNS HYDRA PRIME", ad: "ARCHLICH OF IDENTITIES", vpn: "TUNNEL DEVOURER", printer: "PRINTER KING", email: "PHANTOM POSTMASTER", plc: "THE LINE STOPPER", wifi: "THE DEAD ZONE", cert: "EXPIRED ROOT", disk: "THE HOARDER", update: "ETERNAL 27%", share: "LORD ACCESS DENIED", vlan: "THE MISPATCH", backup: "THE FAILED JOB", slowpc: "BLOATLORD", shadow: "THE SHADOW ADMINISTRATOR" };
 function startBattle(portal) {
   const s = S, npc = s.npcs.find(n => n.id === portal.npc), t = npc.type;
+  const caseNotes = $("battle-interview");
+  if (caseNotes) {
+    caseNotes.innerHTML = window.v714?.interviewNotes?.(npc) || "";
+    caseNotes.hidden = !caseNotes.innerHTML;
+  }
   const lv = 1 + Math.floor(s.day / 2) + (npc.critical ? 2 : 0);
   let hp = 22 + lv * 10;
   if (portal.weak) hp = Math.round(hp * .7);
@@ -1929,7 +1974,7 @@ function startBattle(portal) {
     ? `<span class="sys">⚠️ ${npc.codename ? `<b>«${npc.codename}»</b> — ` : ""}The corruption is MASSIVE here. <b>${BOSS_NAMES[t.id] || t.enemy}</b> rises from the ${t.world}. This is a BOSS fight — watch for phase changes!</span>`
     : `<span class="sys">You step through the portal into the <b>${t.world}</b>. A ${t.enemy} manifests!</span>`);
   if (B.personality && B.personality !== "routine") blog(`<span class="sys">🎭 <b>${B.personality.toUpperCase()} ticket</b> — ${{ security: "evidence decays over time! Uncertainty regrows each turn.", problem: "hidden systemic cause. Deeper uncertainty, richer rewards.", executive: "an exec is watching. Every turn costs composure (+stress).", manufacturing: "every turn burns production money." }[B.personality] || ""}</span>`);
-  blog(`<span class="sys">🔍 <b>Troubleshoot it:</b> 💬 Ask and Inspect (Ping, Event Viewer, Wireshark...) to burn down <b>UNCERTAINTY</b> — fixes executed blind are weak and can backfire. Form a hypothesis at ≤50%, Execute, then ✔️ Verify before closing.</span>`);
+  blog(`<span class="sys">🔍 <b>Troubleshoot it:</b> 💬 Ask and Inspect (Ping, Event Viewer, Wireshark...) to burn down <b>UNCERTAINTY</b> — fixes executed blind are weak and can backfire. Form a hypothesis at 60% confidence. After repair, verify and document the outcome.</span>`);
   renderBattle();
 }
 function blog(h) { B.log.push(h); $("battle-log").innerHTML = B.log.slice(-30).join("<br>"); $("battle-log").scrollTop = 1e6; }
@@ -1979,7 +2024,7 @@ function renderBattle() {
       const b = document.createElement("button");
       b.className = "hyp-btn";
       const aiTag = c.correct && s.lab.includes("ai") ? " 🤖 <b>AI SUGGESTS</b>" : "";
-      b.innerHTML = `${c.correct ? "🧠" : "❓"} ${c.text}${aiTag}`;
+      b.innerHTML = `${c.text}${aiTag}`;
       b.onclick = () => resolveHypothesis(c.correct);
       box.appendChild(b);
     });

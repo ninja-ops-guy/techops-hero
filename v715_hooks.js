@@ -82,6 +82,8 @@
   const __origDraw715 = draw;
   draw = function () {
     const s = S;
+    // Day renders the interpolated position without changing logical tiles.
+    if (window.TechOpsCampaignWorldVisuals?.dayFloor?.(s)) return __origDraw715.apply(this, arguments);
     if (s && s.map && s.rx !== undefined) {
       const opx = s.px, opy = s.py;
       s.px = s.rx; s.py = s.ry;

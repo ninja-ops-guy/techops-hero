@@ -1,36 +1,365 @@
-/* Lazy equipment inspection drawings. Exact existing field diagrams plus workplace equipment. */
-(function(root){
+/* Local equipment portraits. The host owns the 600 × 300 coordinate space,
+ * focusable inspection pins and evidence. A drawing never advances a case. */
+(function (root) {
   'use strict';
-  function escape(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  function diagram(kind,repaired){
-    // Hotspots align with equipment drawings.
-    var body='',ink='#132936',edge='#9aadb7',metal='#516876',light='#ced7d8',cyan='#81d4ce',gold='#d8ad68';
-    if(kind==='meeting_room'){
-      body='<rect x="124" y="42" width="345" height="148" rx="8" fill="'+metal+'"/><rect x="137" y="55" width="319" height="121" rx="4" fill="'+ink+'"/><rect x="264" y="23" width="64" height="24" rx="10" fill="'+edge+'"/><circle cx="296" cy="35" r="8" fill="#102632"/><circle cx="296" cy="35" r="4" fill="'+cyan+'"/><path d="M170 85H258M170 105H310M170 125H242" stroke="#527b85" stroke-width="5"/><rect x="349" y="78" width="79" height="71" rx="5" fill="#294956"/><circle cx="388" cy="102" r="13" fill="#86a4aa"/><path d="M363 140Q388 110 414 140" fill="#86a4aa"/><path d="M80 222H506L552 266H36Z" fill="#677d87"/><rect x="237" y="213" width="89" height="26" rx="13" fill="#142f3b"/><circle cx="264" cy="224" r="4" fill="'+(repaired?cyan:gold)+'"/><path d="M280 239V251H373V185" fill="none" stroke="'+gold+'" stroke-width="4"/><path d="M407 205H489L509 244H391Z" fill="'+metal+'"/><path d="M416 212H480L492 233H405Z" fill="#173541"/><path d="M429 222H472" stroke="'+cyan+'" stroke-width="4"/><rect x="62" y="80" width="37" height="102" rx="8" fill="#344f5d"/><rect x="494" y="80" width="37" height="102" rx="8" fill="#344f5d"/><g fill="#142c37"><circle cx="80" cy="111" r="11"/><circle cx="80" cy="151" r="11"/><circle cx="513" cy="111" r="11"/><circle cx="513" cy="151" r="11"/></g>';
-    }else if(kind==='keyboard'){
-      body='<rect x="70" y="76" width="465" height="155" rx="16" fill="'+metal+'"/><rect x="87" y="92" width="430" height="118" rx="8" fill="#193442"/><g stroke="#678591" stroke-width="4"><path d="M104 115H500M104 144H500M104 174H500M130 98V184M165 98V184M200 98V184M235 98V184M270 98V184M305 98V184M340 98V184M375 98V184M410 98V184M445 98V204M478 98V204"/></g><path d="M171 195H371" stroke="'+edge+'" stroke-width="12"/><g fill="'+cyan+'"><circle cx="115" cy="65" r="7"/></g><text x="139" y="70" fill="'+light+'" font-family="sans-serif" font-size="16">CHANNEL 1 · 2 · 3</text><circle cx="490" cy="65" r="6" fill="'+cyan+'"/>';
-    }else if(kind==='mouse'){
-      body='<path d="M156 69Q93 69 93 138V203Q93 252 156 252Q219 252 219 203V138Q219 69 156 69Z" fill="'+metal+'"/><path d="M96 143H216M156 72V143" stroke="#203c4a" stroke-width="4"/><rect x="148" y="91" width="16" height="36" rx="7" fill="'+ink+'"/><circle cx="156" cy="184" r="5" fill="'+cyan+'"/><rect x="316" y="142" width="158" height="109" rx="7" fill="#2a4552"/><path d="M321 168H468" stroke="'+edge+'" stroke-width="4"/><rect x="368" y="198" width="34" height="47" rx="3" fill="'+metal+'"/><rect x="373" y="181" width="24" height="23" fill="'+light+'"/><path d="M377 188V197M388 188V197" stroke="'+ink+'" stroke-width="4"/><text x="332" y="127" fill="'+light+'" font-family="sans-serif" font-size="16">PAIRED RECEIVER</text>';
-    }else if(kind==='apple_laptop'){
-      body='<path d="M120 202V43Q120 31 132 31H451Q463 31 463 43V202Z" fill="#9baeb8"/><rect x="133" y="44" width="317" height="146" rx="4" fill="'+ink+'"/><circle cx="291" cy="37" r="3" fill="#172d39"/><rect x="210" y="74" width="164" height="89" rx="9" fill="#345564"/><path d="M242 99H343M242 118H323M242 137H337" stroke="'+cyan+'" stroke-width="4"/><path d="M119 202H464L505 249H78Z" fill="#b7c5cd"/><path d="M78 249H505L488 257H95Z" fill="#6d8594"/><path d="M145 210H439L456 231H128Z" fill="#314c5b"/><path d="M244 236H339L344 246H239Z" fill="#718d9c"/><rect x="128" y="239" width="78" height="10" rx="2" fill="#d7dfdf"/><path d="M133 242H195M133 246H185" stroke="#415d6a" stroke-width="2"/>';
-    }else if(kind==='laptop'){
-      body='<path d="M155 176V43Q155 32 166 32H353Q364 32 364 43V176" fill="'+metal+'"/><rect x="166" y="44" width="187" height="122" rx="3" fill="'+ink+'"/><path d="M183 64H302M183 80H330M183 99H259" stroke="#477482" stroke-width="4"/><path d="M151 176H368L393 227H130Z" fill="#83969f"/><path d="M172 185H351L361 207H162Z" fill="#263e4b"/><path d="M185 188L182 204M207 188L205 204M229 188V204M251 188V204M273 188V204M295 188L297 204M317 188L320 204M170 196H355" stroke="#66828e" stroke-width="2"/><path d="M230 212H285L288 222H227Z" fill="#b9c6ca"/><path d="M130 227H393V234H130Z" fill="#3b5361"/><rect x="126" y="182" width="19" height="13" rx="3" fill="#06161f"/><path d="'+(repaired?'M122 183H142V195H122Z':'M102 183H122V195H102Z')+'" fill="'+light+'"/><rect x="'+(repaired?113:93)+'" y="181" width="15" height="17" rx="3" fill="'+gold+'"/><path d="'+(repaired?'M115 190H70V252H470V189':'M95 190H70V252H470V189')+'" fill="none" stroke="'+gold+'" stroke-width="5"/>'+(repaired?'':'<path d="M123 184V194" stroke="#f2d398" stroke-width="2"/>')+'<rect x="419" y="129" width="130" height="64" rx="7" fill="'+metal+'"/><rect x="431" y="168" width="48" height="10" rx="2" fill="'+ink+'"/><path d="M488 173H537" stroke="#263e4b" stroke-width="7"/><circle cx="456" cy="153" r="5" fill="'+cyan+'"/><circle cx="491" cy="153" r="4" fill="'+(repaired?cyan:ink)+'"/><path d="M504 129V84H561V222H548" fill="none" stroke="#728993" stroke-width="4"/><path d="M510 187V221H542V240" fill="none" stroke="#728993" stroke-width="4"/>';
-    }else if(kind==='mini_pc'){
-      body='<rect x="72" y="25" width="367" height="172" rx="8" fill="'+metal+'"/><rect x="84" y="37" width="343" height="148" rx="3" fill="'+ink+'"/>'+(repaired?'':'<rect x="99" y="52" width="312" height="21" rx="2" fill="#554b34"/>')+'<path d="M115 62H196M111 100H294M111 120H352M111 140H315" stroke="#749198" stroke-width="4"/><path d="M237 198V226M199 229H277" stroke="'+edge+'" stroke-width="10"/><path d="M393 196V212H354V199" fill="none" stroke="'+gold+'" stroke-width="5"/><rect x="345" y="180" width="142" height="73" rx="8" fill="#526a77"/><path d="M355 199V239" stroke="#253e4c" stroke-width="3"/><rect x="358" y="184" width="18" height="11" rx="2" fill="#c9b380"/><circle cx="463" cy="218" r="5" fill="'+cyan+'"/><path d="M382 217H437M382 225H437M382 233H437" stroke="#1d3543" stroke-width="3"/><path d="M484 229H526V263" fill="none" stroke="#7c96a0" stroke-width="4"/>';
-    }else if(kind==='printer'||kind==='label_printer'){
-      body='<path d="M154 86V34H411V86" fill="'+light+'"/><path d="M176 51H386M176 65H339" stroke="#7c9099" stroke-width="3"/><rect x="94" y="83" width="384" height="145" rx="13" fill="'+metal+'"/><path d="M94 118H478" stroke="#7c929f" stroke-width="3"/><rect x="384" y="93" width="63" height="15" rx="3" fill="#213d49"/><circle cx="455" cy="100" r="4" fill="'+cyan+'"/><rect x="109" y="139" width="337" height="42" rx="4" fill="#0c202b"/><path d="M139 157H372L399 244H119Z" fill="#e5e1d7"/><path d="M159 182H356M151 199H369M144 218H295" stroke="#74828a" stroke-width="4"/><path d="M113 228V248H411V230M438 157V204" fill="none" stroke="#91a5af" stroke-width="5"/><path d="M109 151H132" stroke="'+gold+'" stroke-width="3"/>';
-    }else if(kind==='plc_hmi'||kind==='hmi'||kind==='plc'){
-      body='<rect x="104" y="27" width="394" height="228" rx="8" fill="'+metal+'"/><rect x="125" y="49" width="185" height="151" rx="5" fill="'+ink+'"/><path d="M143 70H229M143 92H285" stroke="#547a87" stroke-width="4"/><path d="M145 162H188V125H224V143H286" fill="none" stroke="'+cyan+'" stroke-width="4"/><path d="M144 182H244" stroke="'+gold+'" stroke-width="4"/><rect x="329" y="50" width="145" height="100" rx="4" fill="#2b4350"/><circle cx="348" cy="87" r="7" fill="'+cyan+'"/><circle cx="386" cy="87" r="7" fill="#152d3a"/><circle cx="424" cy="87" r="7" fill="#152d3a"/><path d="M337 116H461M337 129H438" stroke="#7b919c" stroke-width="3"/><rect x="329" y="166" width="145" height="64" rx="3" fill="#415a68"/><circle cx="358" cy="196" r="11" fill="#173644"/><circle cx="441" cy="196" r="16" fill="#b29853"/><circle cx="441" cy="196" r="10" fill="#854e49"/><path d="M113 243H485" stroke="#233c4a" stroke-width="3"/><g fill="#b8c5ca"><circle cx="116" cy="39" r="3"/><circle cx="485" cy="39" r="3"/><circle cx="116" cy="243" r="3"/><circle cx="485" cy="243" r="3"/></g>';
-    }else if(kind==='industrial_scanner'||kind==='scanner'){
-      body='<rect x="82" y="41" width="213" height="124" rx="7" fill="'+metal+'"/><rect x="93" y="52" width="190" height="99" rx="3" fill="'+ink+'"/><path d="M110 74H245M110 92H226M110 127H175" stroke="#6896a1" stroke-width="4"/><path d="M183 166V193M139 198H229" stroke="'+edge+'" stroke-width="9"/><path d="M396 74L457 105L442 139L412 128L392 191L365 182L382 117L373 109Z" fill="#73909b"/><path d="M386 81L444 110L437 124L380 99Z" fill="#162f3d"/><path d="M394 89L438 111" stroke="'+cyan+'" stroke-width="3"/><path d="M378 192V221Q378 237 402 237H461V264" fill="none" stroke="#667f8c" stroke-width="4"/><rect x="260" y="168" width="79" height="70" rx="3" fill="#b4c1c4"/><rect x="272" y="177" width="21" height="26" rx="2" fill="#182e39"/><rect x="277" y="188" width="14" height="17" rx="2" fill="'+gold+'"/><circle cx="303" cy="189" r="3" fill="'+cyan+'"/><path d="M284 204V247H238V221H198V165" fill="none" stroke="'+gold+'" stroke-width="4"/><path d="M273 220H325" stroke="#5b737e" stroke-width="4"/>';
-    }else if(kind==='access_point'||kind==='network'||kind==='ap'){
-      body='<path d="M69 22H250" stroke="#718993" stroke-width="4"/><path d="M104 25H212L225 54Q225 88 157 88Q88 88 88 54Z" fill="#b8c5ca"/><path d="M97 51H216" stroke="#8c9ea5" stroke-width="3"/><ellipse cx="138" cy="57" rx="10" ry="4" fill="'+(repaired?cyan:'#344952')+'"/><path d="M194 87V119H525V231H496" stroke="#526f7d" stroke-width="4" stroke-dasharray="7 6" fill="none"/><rect x="73" y="155" width="430" height="80" rx="6" fill="'+metal+'"/><path d="M86 166H489M86 223H489" stroke="#8b9fa9" stroke-width="2"/><g fill="#112b39"><rect x="116" y="180" width="31" height="20" rx="2"/><rect x="171" y="180" width="31" height="20" rx="2"/><rect x="226" y="180" width="31" height="20" rx="2"/><rect x="281" y="180" width="31" height="20" rx="2"/><rect x="336" y="180" width="31" height="20" rx="2"/><rect x="391" y="180" width="31" height="20" rx="2"/></g><path d="'+(repaired?'M124 185H140V201H124Z':'M124 195H140V211H124Z')+'" fill="#c3cbd0"/><path d="'+(repaired?'M131 201V262H91':'M131 211V262H91')+'" fill="none" stroke="'+gold+'" stroke-width="5"/><path d="'+(repaired?'M127 186H135':'M127 192L135 187')+'" stroke="'+gold+'" stroke-width="2"/><path d="M183 197V249H458V236M238 197V257H479V236" fill="none" stroke="#728e9a" stroke-width="4"/><g fill="'+cyan+'"><circle cx="192" cy="211" r="3"/><circle cx="247" cy="211" r="3"/><circle cx="301" cy="211" r="3"/></g><circle cx="138" cy="216" r="3" fill="'+(repaired?cyan:'#1c3542')+'"/><path d="M118 172H144" stroke="#bac5ca" stroke-width="3"/>';
-    }else if(kind==='time_clock'){
-      body='<rect x="71" y="25" width="356" height="238" rx="14" fill="'+metal+'"/><rect x="88" y="44" width="228" height="99" rx="5" fill="'+ink+'"/><text x="105" y="99" fill="'+light+'" font-family="monospace" font-size="37" letter-spacing="3">'+(repaired?'SYNC':'07:42')+'</text><path opacity="'+(repaired?'0':'1')+'" d="M278 56L297 87H259Z" fill="'+gold+'"/><path opacity="'+(repaired?'0':'1')+'" d="M278 66V76M278 80V82" stroke="#283f4b" stroke-width="3"/><path d="M104 123H225" stroke="#78949f" stroke-width="4"/><rect x="339" y="63" width="58" height="144" rx="5" fill="#29434f"/><path d="M350 81H386M350 92H386M350 103H386M350 114H386M350 125H386" stroke="#65818e" stroke-width="3"/><g fill="#1e3745"><rect x="103" y="162" width="51" height="22" rx="3"/><rect x="170" y="162" width="51" height="22" rx="3"/><rect x="237" y="162" width="51" height="22" rx="3"/><rect x="103" y="197" width="51" height="22" rx="3"/><rect x="170" y="197" width="51" height="22" rx="3"/><rect x="237" y="197" width="51" height="22" rx="3"/></g><circle cx="359" cy="233" r="4" fill="'+cyan+'"/><circle cx="380" cy="233" r="4" fill="'+cyan+'"/><path d="M425 224H468V265" stroke="#7694a0" stroke-width="4" fill="none"/>';
-    }else{
-      body='<rect x="81" y="35" width="282" height="171" rx="8" fill="'+metal+'"/><rect x="93" y="47" width="258" height="146" rx="3" fill="'+ink+'"/><rect x="112" y="65" width="156" height="13" rx="2" fill="#4f7785"/><path d="M112 98H324M112 114H299M112 130H310" stroke="#446773" stroke-width="4"/><path d="M112 157H302" stroke="#2b4b5b" stroke-width="10"/><path d="M112 157H215" stroke="'+cyan+'" stroke-width="10"/><path d="M213 208V235M170 239H267" stroke="'+edge+'" stroke-width="10"/><rect x="384" y="47" width="106" height="198" rx="7" fill="#586e7b"/><path d="M399 66H475M399 81H475" stroke="#233f4d" stroke-width="5"/><circle cx="408" cy="129" r="7" fill="'+cyan+'"/><path d="M434 123H472M434 138H472M400 182H475M400 192H475M400 202H475M400 212H475" stroke="#2b4654" stroke-width="4"/><path d="M362 170H379V228" fill="none" stroke="#7a929c" stroke-width="4"/><path d="M94 255H317L330 272H83Z" fill="#687f8c"/>';
-    }
-    return '<svg viewBox="0 0 600 300" role="img" aria-label="'+escape(kind||'equipment')+' inspection diagram"><ellipse cx="302" cy="279" rx="235" ry="10" fill="#06121b"/>'+body+'</svg>';
+  const ink = '#071323', recess = '#102135', deep = '#18344b', steel = '#34546c';
+  const edge = '#708fa4', mid = '#98b6c7', pale = '#c6dce1', white = '#faf3dc';
+  const blue = '#33789a', cyan = '#76f6f2', gold = '#ffb455', rust = '#b26631';
+
+  function rect(x, y, w, h, fill) {
+    return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'"/>';
   }
-  root.TechOpsDayDiagrams={render:diagram};
+  function path(d, fill) { return '<path d="'+d+'" fill="'+fill+'"/>'; }
+  function line(d, color, width = 3) {
+    return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'"/>';
+  }
+  function label(x, y, text, fill = pale, size = 15) {
+    return '<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-family="ui-monospace,monospace" font-size="'+size+'" font-weight="bold">'+text+'</text>';
+  }
+  function repeat(n, draw) {
+    let markup = '';
+    for (let i = 0; i < n; i++) markup += draw(i);
+    return markup;
+  }
+  function wire(d, color = edge) { return line(d, ink, 10) + line(d, color, 6) + line(d, pale, 1); }
+  function lamp(x, y, on, color = cyan) {
+    return (on ? rect(x-13,y-10,26,20,'#70ffff18') : '') + rect(x-8,y-6,16,12,ink) + rect(x-5,y-3,10,6,on ? color : steel)
+      + (on ? rect(x-3,y-3,6,2,white) : '');
+  }
+  function screw(x,y) { return rect(x-3,y-3,7,7,deep)+rect(x-2,y,5,2,edge); }
+  function plate(x, y, w, h, base = steel, rim = edge, bottom = deep) {
+    const r = x+w, b = y+h;
+    return path('M'+(x+5)+' '+y+'h'+(w-10)+'v4h5v'+(h-8)+'h-5v4h-'+(w-10)+'v-4h-5V'+(y+4)+'h5Z',base)
+      +rect(x+5,y,w-10,3,rim)+rect(x,y+4,3,h-9,rim)
+      +rect(r-4,y+4,4,h-8,bottom)+rect(x+5,b-5,w-10,5,bottom);
+  }
+  function vent(x,y,n,h) { return repeat(n,i=>rect(x+6*i,y,3,h,recess)); }
+  function barcode(x,y) {
+    return rect(x,y,74,20,white)+repeat(17,i=>rect(x+4+i*4,y+3,[2,1,3,2,3][i%5],14,ink));
+  }
+  function shadow(x,w) {
+    return path('M'+x+' 239h'+w+'l-16 14h-'+w+'Z',ink);
+  }
+  // Shallow angled key rows, shared by notebook decks and the service keyboard.
+  function keys(x, y, pitch, height, columns, rows, light) {
+    return repeat(rows,row=>repeat(columns-(row===rows-1 ? 5 : 0),col=>{
+      const space = row===rows-1 && col===3;
+      const left = x+(col+(row===rows-1 && col>3?5:0))*pitch;
+      const top = y+row*height, w = (space?6:1)*pitch-2;
+      const cap = light && (col===0 || col===columns-1) ? edge : steel;
+      return rect(left,top,w,height-2,cap)+rect(left,top,w,2,mid)
+        +(light && !space ? rect(left+4,top+5,5,3,pale) : '');
+    }));
+  }
+
+  // Industrial work mat with recessed channels and corner registration marks.
+  const mat = rect(0,0,600,300,'#102233')+rect(0,0,600,202,'#152c3f')
+    +repeat(12,i=>rect(i*52,0,2,202,'#102538'))
+    +repeat(4,i=>rect(0,i*52,600,2,'#102538'))
+    +rect(0,196,600,7,ink)+rect(0,203,600,3,'#304d62')
+    +repeat(6,i=>line('M'+i*150+' 208l'+(i-2)*24+' 90','#1a3142',2))
+    +repeat(3,i=>rect(0,214+24*i,600,2,'#1b3345'))
+    +line('M16 36V16H36M564 16H584V36M16 264V284H36M564 284H584V264',edge,3)
+    +repeat(9,i=>rect(208+i*23,280,14,3,i===4?edge:steel));
+
+  function printer(labelPrinter, paper) {
+    let s = shadow(94,430)+rect(122,231,54,17,ink)+rect(397,231,54,17,ink);
+    if (labelPrinter) {
+      // Exposed thermal roll, recessed feed gate and tear bar.
+      s += plate(161,27,241,55,edge,mid,steel)+rect(195,32,170,46,white)
+        +rect(195,38,170,5,pale)+rect(195,58,170,16,mid)
+        +rect(146,39,34,30,deep)+rect(387,39,33,30,deep)
+        +plate(104,67,356,176,mid,pale,edge)
+        +path('M460 71H478L508 103V227L456 243V75Z',steel)
+        +path('M459 75H474L502 104H459Z',edge)
+        +rect(104,108,354,5,edge)+rect(104,112,354,3,pale)
+        +plate(133,78,140,24,steel,edge,recess)+rect(145,86,94,7,deep)
+        +rect(147,86,19,7,gold)+vent(476,129,4,66)
+        +plate(128,133,248,66,deep,steel,ink)+rect(142,143,220,37,ink)
+        +rect(151,150,202,7,edge)+rect(174,149,158,13,pale)
+        +repeat(20,i=>rect(152+i*10,177,5,5,edge))
+        +plate(387,124,56,90,steel,edge,deep)+lamp(415,143,true)
+        +plate(400,164,30,30,deep,edge,ink)+path('M410 174h12l-6 9Z',pale)
+        +rect(125,211,242,10,edge)+rect(404,87,30,9,gold);
+      if (paper) {
+        s += path('M174 157H332L361 227H203Z',steel)
+          +path('M174 157H332L347 227H189Z',white)
+          +path('M174 157H332L336 173H177Z',pale)
+          +barcode(227,183)+rect(228,209,54,5,steel);
+      }
+    } else {
+      s += plate(125,28,309,84,edge,mid,deep)+rect(157,15,238,68,white)
+        +rect(157,21,238,3,mid)+rect(157,29,238,5,pale)
+        +plate(78,67,414,175,mid,pale,edge)
+        +path('M492 71H503L531 108V219L492 239Z',steel)
+        +path('M492 71H502L531 108H492Z',edge)+vent(502,125,4,56)
+        +plate(99,83,253,32,steel,edge,deep)+rect(108,92,231,12,ink)
+        +plate(368,79,105,43,deep,edge,recess)+rect(377,87,61,22,'#176473')
+        +rect(383,95,46,5,cyan)+lamp(454,97,true)
+        +rect(82,129,406,5,edge)+rect(82,134,406,3,pale)
+        +plate(103,144,292,47,deep,steel,ink)+rect(116,151,266,20,ink)
+        +rect(117,156,260,5,edge)+rect(115,183,267,4,edge)
+        +rect(101,198,368,30,edge)+rect(102,201,366,6,pale)
+        +rect(205,207,134,15,deep)+vent(418,151,8,33);
+      if (paper) {
+        s += path('M150 163H350L388 241H183Z',deep)
+          +path('M150 163H350L369 240H154Z',white)
+          +path('M150 163H350L354 178H152Z',pale)
+          +repeat(3,i=>rect(196,183+i*11,114-i*12,5,steel))
+          +repeat(3,i=>rect(197+i*32,220,27,7,[blue,rust,ink][i]));
+      }
+    }
+    if (labelPrinter) {
+      s += screw(119,88)+screw(441,88)+screw(119,221)+screw(441,221)
+        +rect(291,83,84,10,edge)+rect(297,86,47,4,pale)
+        +rect(118,118,258,4,pale)+rect(385,116,60,5,pale)
+        +rect(389,215,54,3,pale)+rect(444,130,4,77,pale)
+        +repeat(5,i=>path('M'+(188+i*15)+' 99h8l-5 5h-8Z',edge))
+        +line('M476 204L499 197M476 212L499 205',edge)
+        +rect(413,126,22,3,mid)
+        +path('M104 85H112V103H104ZM104 115H112V200H104Z',pale);
+    } else {
+      s += rect(83,91,6,28,pale)+rect(84,138,5,48,pale)
+        +rect(489,111,5,112,steel)+rect(488,135,39,3,deep)
+        +rect(398,198,64,6,steel)+rect(403,198,17,6,gold);
+    }
+    return s;
+  }
+
+  function monitor(x,y,w,h) {
+    return plate(x,y,w,h,deep,edge,ink)+rect(x+9,y+9,w-18,h-23,ink)
+      +rect(x+14,y+14,w-28,h-33,'#134363')
+      +path('M'+(x+14)+' '+(y+14)+'h'+(w-28)+'l-'+(w-28)+' '+Math.floor((h-33)*.75)+'Z','#1e5371')
+      +rect(x+w-38,y+h-9,13,3,cyan);
+  }
+  function desktop(fixed,station) {
+    const plating = station==='plating_workstation';
+    let s = shadow(87,440)+wire('M340 146H380V223H411')
+      +plate(170,186,51,43,steel,edge,deep)+rect(140,219,111,11,edge)
+      +monitor(54,26,298,172)+plate(383,30,136,214,steel,mid,recess)
+      +rect(396,46,109,37,deep)+rect(404,59,89,6,ink)+rect(474,73,16,3,mid)
+      +lamp(470,126,true)+rect(402,111,38,10,ink)+rect(402,130,38,10,ink)
+      +rect(397,158,103,64,deep)+vent(406,167,15,46)
+      +path('M67 224H320L338 246H56Z',steel)+rect(73,229,242,9,deep)
+      +repeat(12,i=>rect(79+i*19,230,13,6,edge));
+    if (plating) {
+      s += rect(83,55,240,18,steel)+line('M91 143H132V96H166V128H191V115H211',cyan,5)
+        +line('M211 115H269V91H314',fixed?cyan:edge,5)
+        +repeat(5,i=>rect(89+i*45,156,30,8,i===3&&!fixed?gold:blue));
+    } else {
+      s += rect(90,54,227,95,pale)+rect(90,54,227,15,steel)
+        +repeat(4,i=>rect(102,77+i*16,63,8,edge)+rect(176,77+i*16,120-i*17,8,blue))
+        +rect(90,156,227,10,ink)+rect(90,156,fixed?227:135,10,cyan);
+    }
+    return s;
+  }
+  function display(fixed, shared, seen) {
+    let s = shadow(90,431)+rect(218,178,67,51,steel)+rect(179,222,144,15,edge)
+      +monitor(72,23,400,174);
+    if (shared) {
+      s += wire('M360 180V228H397',gold)+rect(348,175,24,26,rust)
+        +plate(389,154,135,74,steel,mid,ink)+rect(398,164,116,50,deep)
+        +path('M384 225H527L551 242H358Z',mid)+rect(396,228,122,6,steel);
+    } else {
+      s += wire('M343 187V218H376',gold)+wire('M483 219H543V250')
+        +plate(356,184,146,63,steel,mid,recess)+barcode(370,193)
+        +vent(374,219,11,15)+lamp(477,210,true);
+    }
+    if (shared&&!fixed) {
+      s += rect(157,70,218,59,ink)+label(185,108,'NO SIGNAL',pale,28);
+      if(seen('display_input')) s += rect(178,40,100,26,steel)+label(196,59,'HDMI 2',white,18);
+    } else {
+      // Original wing silhouette across the lobby schedule or presentation.
+      s += path('M105 124L216 85L241 91L209 106L149 115Z',pale)
+        +path('M168 108L209 62L225 61L207 99Z',white)
+        +path('M168 112L223 142L237 142L201 105Z',mid)
+        +repeat(4,i=>rect(268,73+i*23,20,10,i===0?gold:cyan)+rect(300,73+i*23,122-i*8,10,edge));
+      if(!shared&&!fixed) s+=rect(86,37,372,24,'#704228')+label(107,55,'SIGN IN',white,17);
+    }
+    if(shared && seen('display_port_label')) s += rect(207,134,99,28,ink)+label(221,154,'HDMI 1',gold,19)
+      +line('M306 148H317L347 178',gold);
+    return s;
+  }
+
+  function laptop(mac, fixed) {
+    const x = mac?101:178, w = mac?397:237;
+    let s = shadow(x-34,w+75)+plate(x,21,w,158,mac?mid:steel,pale,deep)
+      +rect(x+7,28,w-14,142,ink)+rect(x+13,34,w-26,129,deep)
+      +rect(x+w/2-15,30,30,10,ink)+rect(x+w/2-2,33,4,4,edge)
+      +path('M'+x+' 179h'+w+'l32 54h-'+(w+64)+'Z',mac?pale:mid)
+      +rect(x-32,233,w+64,9,steel)+rect(x+67,234,w-134,4,edge);
+    if (mac) {
+      s+=rect(157,50,284,99,pale)+rect(157,50,284,17,blue)
+        +plate(178,79,47,46,steel,edge,deep)+rect(185,86,33,24,cyan)
+        +repeat(3,i=>rect(242,79+i*13,150-i*18,6,steel))
+        +rect(242,124,165,9,edge)+rect(242,124,fixed?165:50,9,blue)
+        +rect(146,183,308,34,ink)+keys(151,184,25,8,12,4,false)
+        +rect(246,220,107,10,mid)+barcode(105,205)
+        +wire('M97 187H51V224H22')+rect(79,181,32,12,pale);
+    } else {
+      s+='<g transform="translate(31 0)">'+rect(168,51,196,95,'#153f5a')
+        +path('M198 108L264 65L334 87L265 135Z',blue)
+        +line('M198 108L264 65L334 87L265 135ZM201 109L269 97L332 88M264 66L269 97L265 134',cyan)
+        +rect(161,184,210,31,deep)+keys(165,185,17,7,12,4,false)+rect(231,218,72,11,edge)
+        +rect(136,180,18,18,ink)+wire('M113 189H19V251H450V175',gold)
+        +rect(fixed?127:113,184,19,11,pale)+rect(fixed?98:84,180,32,19,rust)
+        +rect(fixed?100:86,181,26,9,gold)+'</g>'
+        +wire('M472 114V73H552V125')+wire('M511 168V217H565')
+        +plate(426,102,130,75,steel,mid,recess)+vent(439,116,12,14)
+        +lamp(510,151,true)+lamp(537,151,fixed)+rect(435,145,34,12,ink)
+        +rect(468,172,26,13,rust);
+    }
+    return s;
+  }
+
+
+  function meeting(fixed,id,seen) {
+    const camera = id==='meet_room_camera', teams = id==='teams_room_account';
+    let s = shadow(69,473)+monitor(107,37,376,141);
+    for (const x of [51,499]) {
+      s += plate(x,54,42,120,steel,edge,recess)+rect(x+6,61,30,102,deep)
+        +repeat(2,i=>rect(x+8,73+47*i,26,29,ink)+rect(x+14,80+47*i,14,15,steel));
+    }
+    // The room calendar, camera preview and call tiles are separate views.
+    if (teams) {
+      s += plate(155,63,279,82,deep,blue,ink)+rect(172,79,121,7,mid)
+        +rect(172,99,83,7,edge)+rect(172,121,111,6,blue)
+        +rect(304,78,110,51,fixed?blue:'#713d27')+label(323,109,fixed?'JOIN':'SIGN IN',white,17);
+    } else {
+      s += repeat(2,i=>{
+        const x=140+i*115;
+        return rect(x,62,103,83,deep)+rect(x+36,73,30,29,edge)
+          +rect(x+24,111,54,17,edge)+rect(x+7,135,43,4,blue);
+      })+rect(372,61,82,53,ink)+rect(379,68,68,39,steel);
+      if(camera&&!fixed) s += rect(382,72,60,30,mid)+rect(387,85,46,9,white);
+      else s += path('M396 80H430L444 102H382Z',mid)+rect(400,87,22,5,deep);
+      s += repeat(4,i=>rect(377+i*20,132,13,10,i===3?'#f08265':cyan));
+    }
+    s+=plate(234,12,122,36,steel,mid,ink)+plate(271,15,48,29,deep,edge,ink)
+      +rect(281,17,26,21,ink)+rect(285,21,15,12,blue)+rect(285,21,6,5,cyan)
+      +vent(244,23,4,9)+vent(324,23,4,9)
+      +path('M102 184H496L557 242H44Z',edge)+rect(44,242,513,8,steel)
+      +path('M111 189H490L534 232H65Z',mid)
+      +plate(381,179,114,54,steel,pale,deep)+rect(390,185,95,36,ink)
+      +rect(398,192,79,21,blue)+rect(431,199,32,7,cyan)
+      +plate(181,208,122,29,deep,steel,ink)+rect(196,206,89,8,steel)
+      +vent(219,216,9,10)+(id==='meet_room_audio'?lamp(202,222,fixed):vent(194,216,3,10))
+      +wire('M302 222H348V170',gold)+rect(334,169,28,14,deep)
+      +rect(342,id==='meet_room_audio'&&!fixed?184:177,12,17,rust);
+    if (camera&&seen('camera_identity')) {
+      s+=rect(257,47,115,21,ink)+label(264,63,'HARBOR-CAM',pale,16)
+        +plate(79,180,107,39,steel,edge,deep)+rect(108,166,48,16,deep)
+        +rect(116,162,32,6,cyan)+label(93,204,'CART-CAM',white,16);
+    }
+    return s;
+  }
+
+  function keyboard(fixed,inspected) {
+    const channel = fixed?1:2;
+    let s = shadow(50,486)+plate(44,45,510,201,steel,mid,recess)+rect(55,55,487,47,deep)
+      +rect(56,106,485,123,ink)+keys(61,111,34,23,14,5,true)
+      +rect(61,111,32,21,gold)+rect(67,116,9,3,white)
+      +label(132,84,'CHANNEL',mid,18)+barcode(413,69)+lamp(516,78,true);
+    for (let c=1;c<=3;c++) {
+      const x=186+c*48, active=inspected&&c===channel;
+      s+=plate(x,61,38,35,active?cyan:steel,active?white:edge,active?blue:recess)
+        +label(x+13,85,c,active?ink:pale,19);
+    }
+    return s;
+  }
+  function mouse(fixed) {
+    let s = shadow(102,397)+path('M104 31H185V39H201V55H211V82H217V189H209V213H198V230H184V240H168V245H118V240H103V230H89V213H79V189H71V82H77V55H87V39H104Z',edge)
+      +path('M105 31H183V40H198V54H206V77H210V186H200V208H188V220H176V228H114V220H98V208H86V186H78V77H82V54H91V40H105Z',mid)
+      +path('M105 31H183V36H108V45H96V59H87V124H78V77H82V54H91V40H105Z',pale)
+      +rect(78,130,132,6,steel)+rect(141,31,5,102,steel)
+      +plate(127,65,34,56,deep,steel,ink)+repeat(5,i=>rect(136,73+i*8,16,4,edge))
+      +lamp(145,190,true)+rect(71,121,7,34,steel)+rect(71,163,7,18,steel)
+      +plate(271,110,220,132,steel,edge,deep)+rect(279,120,200,15,recess)
+      +rect(316,124,38,11,gold)+rect(279,138,202,5,mid)
+      +rect(306,25,193,54,steel)+rect(306,72,193,7,deep)
+      +rect(378,41,52,22,ink)+rect(384,45,40,6,edge)+lamp(470,50,true)
+      +label(287,101,'PAIRED RECEIVER',pale,19);
+    if (fixed) s+=rect(385,46,37,10,mid)+plate(381,53,45,29,deep,edge,ink);
+    else s+=rect(380,156,41,44,pale)+rect(387,166,7,15,steel)+rect(405,166,7,15,steel)
+      +plate(375,191,51,36,recess,edge,ink)+rect(388,205,23,6,mid);
+    return s;
+  }
+  function timeClock(fixed) {
+    return shadow(98,380)+wire('M447 218H520V256')
+      +plate(77,24,395,220,steel,mid,recess)+plate(98,45,259,90,deep,edge,ink)
+      +rect(112,57,230,65,ink)+label(162,103,fixed?'SYNC':'07:42',fixed?cyan:white,34)
+      +(fixed?'':path('M297 68L319 108H275Z',gold)+rect(294,83,6,12,deep)+rect(294,99,6,5,deep))
+      +repeat(3,i=>repeat(3,j=>plate(106+j*71,145+i*29,61,26,deep,edge,ink)+rect(129+j*71,155+i*29,12,5,mid)))
+      +plate(373,48,78,133,deep,edge,ink)+rect(386,59,13,108,ink)
+      +repeat(5,i=>rect(411,67+i*21,26,6,steel))
+      +lamp(394,213,true)+lamp(428,213,true);
+  }
+  function hmi(fixed) {
+    return shadow(72,459)+plate(66,26,468,223,edge,pale,steel)
+      +plate(88,45,224,167,deep,mid,ink)+rect(101,57,198,130,'#102b41')
+      +rect(111,67,164,11,steel)+rect(112,91,85,6,blue)
+      +line('M113 154H144V113H177V134H207V119H247V147H285',cyan,5)
+      +rect(111,166,fixed?158:97,8,fixed?cyan:gold)
+      +repeat(5,i=>rect(103+39*i,194,29,9,steel))
+      +plate(328,43,183,96,steel,mid,deep)
+      +repeat(3,i=>lamp(381+i*44,85,i===1)+rect(366+i*44,104,29,6,edge))
+      +plate(329,151,182,73,steel,mid,deep)+vent(345,167,10,38)
+      +plate(431,161,50,50,gold,white,rust)+plate(439,168,33,34,'#b54436','#f88555','#602b31')
+      +screw(79,38)+screw(519,38)+screw(79,232)+screw(519,232)
+      +repeat(12,i=>path('M'+(101+i*16)+' 221h8l-7 13h-8Z',i%2?deep:gold));
+  }
+  function scanner(fixed) {
+    return shadow(70,419)+rect(131,152,38,71,steel)+rect(92,211,116,13,edge)
+      +monitor(55,30,244,131)+rect(90,61,175,11,blue)+rect(90,84,97,6,edge)
+      +barcode(94,103)+rect(182,103,71,21,fixed?cyan:steel)
+      +wire('M415 186V237H224V154')+wire('M170 155V247H311V233H339V215',gold)
+      +plate(255,161,121,70,pale,white,edge)+rect(320,177,41,37,deep)
+      +rect(328,190,23,27,gold)+rect(355,171,11,5,blue)
+      +line('M311 233H339V215',ink,9)+line('M311 233H339V215',gold,5)
+      +path('M354 75L393 30L509 83L486 139L454 125L427 202L381 187L408 107Z',deep)
+      +path('M359 74L394 36L506 85L484 125L451 111L424 191L387 179L414 102Z',mid)
+      +path('M380 67L393 48L494 94L484 113Z',recess)
+      +line('M394 61L480 100',cyan,5)+line('M380 83L439 110L412 179',steel,9)
+      +path('M403 123L424 130L418 151L399 143Z',gold);
+  }
+  function accessPoint(fixed, inspected) {
+    return shadow(61,471)+rect(45,24,250,7,steel)
+      +path('M84 31H236L265 66L243 88H80L57 66Z',edge)
+      +path('M84 31H236L254 56L236 75H86L70 57Z',pale)
+      +rect(64,57,192,4,mid)+lamp(201,66,fixed)
+      +wire('M162 88V110H554V223H510')
+      +plate(58,139,481,94,steel,mid,recess)+rect(86,155,423,62,deep)
+      +rect(96,165,59,37,steel)+rect(103,175,45,7,edge)
+      +repeat(6,i=>{
+        const x=178+i*53;
+        return rect(x,160,41,28,ink)+rect(x+5,161,31,4,edge)
+          +rect(x+6,i===0&&!fixed?186:175,30,25,i===0?gold:edge)
+          +lamp(x+38,209,i!==0||fixed);
+      })
+      +(inspected?rect(174,114,48,23,ink)+label(186,132,'AP',gold,20):'')
+      +wire('M198 195V252H68',gold)+wire('M251 197V245H472V230')+wire('M304 197V235H445V230')
+      +screw(72,159)+screw(72,213)+screw(522,159)+screw(522,213);
+  }
+
+  function diagram(kind, fixed, station, evidence) {
+    const seen = id => Array.isArray(evidence) && evidence.includes(id);
+    let s;
+    switch (kind) {
+      case 'printer': case 'label_printer':
+        s = printer(kind==='label_printer'||station==='shipping_printer', seen('printer_self_test')); break;
+      case 'laptop': case 'apple_laptop': s = laptop(kind==='apple_laptop', fixed); break;
+      case 'mini_pc': s = display(fixed, false); break;
+      case 'meeting_room': s = meeting(fixed,station,seen); break;
+      case 'keyboard': s = keyboard(fixed,fixed||seen('keyboard_channel')); break;
+      case 'mouse': s = mouse(fixed); break;
+      case 'time_clock': s = timeClock(fixed); break;
+      case 'plc_hmi': case 'plc': case 'hmi': s = hmi(fixed); break;
+      case 'industrial_scanner': case 'scanner': s = scanner(fixed); break;
+      case 'access_point': case 'network': case 'ap': s = accessPoint(fixed, seen('patch_lead')); break;
+      default: s = station==='shared_display_input'?display(fixed,true,seen):desktop(fixed,station);
+    }
+    const name = String(kind||'equipment').replace(/[^a-z0-9_ -]/gi,'').replace(/_/g,' ');
+    return '<svg viewBox="0 0 600 300" role="img" aria-label="'+name+' inspection diagram" shape-rendering="crispEdges">'+mat+s+'</svg>';
+  }
+  root.TechOpsDayDiagrams = {render:diagram};
 })(typeof globalThis!=='undefined'?globalThis:this);

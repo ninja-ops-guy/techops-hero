@@ -42,6 +42,92 @@ assert.strictEqual(typeof visuals.loadGoodBoysMechanics, "function");
 assert.strictEqual(typeof visuals.loadGoodBoysCanon, "function");
 assert.strictEqual(typeof visuals.loadGoodBoysGameplayLoop, "function");
 
+// A camera move must not displace the route or change the tile accepted by E.
+{
+  const actor = Object.freeze({ map: [[0]], px: 3, py: 4, rx: 2.25, ry: 4, moving: true, fx: "right" });
+  const prior = { director: global.TechOpsCameraDirector, settings: global.V67SET };
+  global.TechOpsCameraDirector = { offset(channel, options) {
+    assert.equal(channel,"day"); assert.equal(options.profile,"day.grid");
+    assert.equal(options.targetX, 2.25); assert.equal(options.facingX, 1);
+    return { x: .5, y: 0 };
+  } };
+  const view = visuals.floorView(actor,500);
+  assert.equal(view.x,2.25); assert.equal(view.y,4);
+  assert(view.cameraX>view.x && view.cameraX<actor.px);
+  assert.equal(actor.px,3);
+  global.V67SET = { anims: false };
+  assert.deepEqual(visuals.floorView(actor,500), { x:3, y:4, cameraX:3, cameraY:4 });
+  for (const other of [{nightMode:true}, {room:{id:"eng"}}, {meta:{_standaloneMode:"gooddogs"}}]) {
+    assert.equal(visuals.drawDayFloorPolish(null,{...actor,...other},[],null,300),false);
+  }
+  global.TechOpsCameraDirector = prior.director;global.V67SET = prior.settings;
+}
+
+// Cached station sprites are deterministic, occupy exactly one tile and
+// distinguish similar symptoms at different physical stations.
+{
+  const fixtures = [
+    ["shipping_printer",14], ["printer_queue_blocked",14], ["shipping_workstation",2],
+    ["security_workstation",2], ["plating_workstation",2], ["industrial_scanner_vlan",6],
+    ["timeclock_time_sync",21], ["access_point_poe",21], ["laptop_dock_link",2],
+    ["meet_room_audio",21], ["desk_keyboard_pairing",2], ["desk_mouse_receiver",2]
+  ];
+  const signatures = new Set();
+  for (const [id,tile] of fixtures) {
+    const pixels=[];
+    function px(color,x,y,w,h){
+      assert(x>=32 && y>=32 && w>=0 && h>=0 && x+w<=64 && y+h<=64, id+" overran its tile");
+      pixels.push([color,x,y,w,h]);
+    }
+    assert(visuals.paintDayTile(px,tile,1,1,"factory",id,1000,[[0,0],[0,tile]]));
+    signatures.add(JSON.stringify(pixels));
+  }
+  assert.equal(signatures.size,fixtures.length);
+  const rollers=(halted,tm)=>{
+    const pixels=[];
+    visuals.paintConveyor({fillRect(...p){pixels.push([this.fillStyle,...p]);}},5,25,tm,halted);
+    return pixels;
+  };
+  assert.deepEqual(rollers(true,0),rollers(true,200),"a halted conveyor must be still");
+  assert.notDeepEqual(rollers(false,0),rollers(false,200),"working conveyor should move");
+}
+
+// Route and inspection cues read current state. Only a requester-confirmed
+// outcome can earn the completion glyph. No writes to route or case state.
+{
+  const target = Object.freeze({id:"printer_queue_blocked",caseId:"printer_queue_blocked",
+    label:"Finance batch printer",kind:"device",available:true,x:8,y:5});
+  const route = {ok:true, target, path:[{x:6,y:6},{x:7,y:6},{x:8,y:6}]};
+  const state = {map:[[0]],px:6,py:6,npcs:[],meta:{dayCases:{}}};
+  const view = {save(){},restore(){},moveTo(){},lineTo(){},beginPath(){},measureText(t){return {width:t.length*7};},
+    stroke(){},fillText(t){this.labels.push(t);},fillRect(...a){this.rects.push(a);},labels:[],rects:[]};
+  function render(record){
+    state.meta.dayCases[target.caseId]=record;
+    const before = JSON.stringify([state,target,route]);
+    view.rects=[];
+    assert(visuals.drawDayFloorPolish(view,state,[target],route,500));
+    assert.equal(JSON.stringify([state,target,route]),before);
+    return view.rects;
+  }
+  const opened=render({phase:"inspect"});
+  assert.deepEqual(opened,render({phase:"requester",technicalVerified:true}));
+  assert.notDeepEqual(opened,render({phase:"complete",technicalVerified:true,requesterVerified:true}));
+  const bindings={S:state,cv:{width:1280,height:720},ctx:view,TILE:32,camX:0,camY:0};
+  const prior = Object.fromEntries(Object.keys(bindings).map(k=>[k,global[k]]));
+  Object.assign(global,bindings);
+  assert(visuals.drawFloorFocus(view,state,route,{target:null,choose:false}));
+  assert.deepEqual(view.labels,["ROUTE",target.label]);
+  view.labels=[];
+  assert(visuals.drawFloorFocus(view,state,route,{target,choose:false}));
+  assert.deepEqual(view.labels,["E / A",target.label]);
+  view.labels=[];
+  assert(visuals.drawFloorFocus(view,state,route,{choose:true,options:[target,{x:5,y:6}]}));
+  assert.deepEqual(view.labels,["E / A","Choose nearby"]);
+  assert.equal(visuals.drawFloorFocus(view,state,{ok:false,target},{choose:false}),false);
+  assert.equal(visuals.drawFloorFocus(view,{...state,inDialog:true},route,{target}),false);
+  Object.assign(global,prior);
+}
+
 const goodDogs = fs.readFileSync("good_dogs_production_runtime.js", "utf8");
 const goodDogsVersion = Number((goodDogs.match(/var\s+VERSION\s*=\s*(\d+)/)||[])[1]||0);
 assert.ok(goodDogsVersion >= 3, "Good Dogs production runtime must retain compositor-owned v3+ architecture");
@@ -116,6 +202,22 @@ const earthfall = fs.readFileSync("good_boys_earthfall_ending.js", "utf8");
 assert.ok(/ESCAPE BURN/.test(earthfall) && /EARTHFALL/.test(earthfall) && /WALDO'S PLACE/.test(earthfall) && /GOOD DOGS PROTOCOL — COMPLETE/.test(earthfall), "Earthfall must own the full return-home cinematic under the canonical player-facing name");
 assert.ok(/sh_takeoff/.test(earthfall) && /sh_reentry/.test(earthfall) && /sh_crash/.test(earthfall) && /sh_wreck/.test(earthfall), "Earthfall must animate the real shuttle atlas states");
 assert.ok(/m\.done=true/.test(earthfall) && /_v736breakout=true/.test(earthfall) && /_v736pair=true/.test(earthfall), "Earthfall must commit campaign completion and pair unlocks");
+
+// Delayed travel placement must also dislodge props restored from an earlier save.
+{
+  const hooks = fs.readFileSync("v63_hooks.js", "utf8");
+  const layout = require("vm").runInNewContext(hooks.slice(hooks.indexOf("let v63PropLayout;"), hooks.indexOf("function drawScenery(")) + "v63PropSpots", {
+    MAPW:44, V63_PROPS:[[33,8,26],[20,4,17],[21,7,18]]
+  });
+  const shift={map:Array.from({length:32},()=>Array(44).fill(0)),meta:{},day:1};
+  const prev=layout(shift);
+  assert.strictEqual(prev.length,3);
+  shift._nightObjs={ramps:[{x:8,y:26}],door:{x:4,y:17},shortcuts:[{x:7,y:18}]};
+  const moved=layout(shift);
+  assert.strictEqual(moved.length,3);
+  assert.strictEqual(layout(shift),moved);
+  assert.ok(moved.every(([,x,y])=>!prev.some(([,a,b])=>a===x && b===y)));
+}
 
 const progression = fs.readFileSync("good_boys_progression_authority.js", "utf8");
 assert.ok(/next===8/.test(progression) && /TechOpsGoodBoysEarthfallEnding/.test(progression) && /\.begin\(\)/.test(progression), "M7 completion must route directly into authored Earthfall");

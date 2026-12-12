@@ -205,6 +205,7 @@
         s._v733clear = false;
         if (!window.__productionDesiredMode) setTimeout(() => { try { if (S === s && !s.inDialog && !s.inBattle) toast("😮‍💨 You slept through the alarm. In at 9:30 — the morning's already gone.", 4200); } catch (e) { } }, 1700);
       } else s._v733clear = false;
+      if (typeof updateHUD === "function") updateHUD();
       if (roadReady733()) { const m = meta733(); if (m._v733roadReadyDay !== (m.day || s.day)) { m._v733roadReady = false; } }
     } catch (e) { window.__err733 = String(e && e.stack || e); }
   };

@@ -91,6 +91,7 @@
     const s = S;
     if (!s || !s.map || s.nightMode || s.inBattle) return;
     if (!window.V67SET || V67SET.guides === false) return;
+    if (!s.room && s.clock < CLOCK_OUT && window.TechOpsDayWorld?.currentRoute()) return;
     const g = currentPath();
     if (!g || g.path.length < 2) return;
     const tm = performance.now();

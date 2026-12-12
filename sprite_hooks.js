@@ -70,6 +70,9 @@ const AMBIENT_BUBBLES = ["dots", "bq", "heart", "lol", "cool"];
 draw = function () {
   __origDrawV41.apply(this, arguments);
   const s = S; if (!s || !s.map) return;
+  // Day now draws the complete cache, cast and ticket badges once, in depth
+  // order. Repainting these tiles after Mike used to erase him and his route.
+  if (window.TechOpsCampaignWorldVisuals?.dayFloor?.(s)) return;
   const tm = performance.now();
   const ts = cv.height / 14, sc = ts / TILE;
   ctx.save(); ctx.scale(sc, sc); ctx.translate(-camX, -camY);
