@@ -292,3 +292,7 @@ body.day-workplace-open #touch-ui,body.day-workplace-open #day-route-hud,body.da
   .west .release-heading{margin:0 0 6px}.west .release-heading h2{font-size:18px}
   .west .release-heading>div{display:flex;align-items:center;gap:10px}
 }
+#dialogue.day-board-mode button.dispatch-av{border-left-color:#a99bec;padding:10px 15px;min-height:58px;background:linear-gradient(105deg,#27374f,#172939)}
+#dialogue.day-board-mode button.dispatch-av small{color:#c7c8ff}
+#dialogue.day-board-mode button.dispatch-av:hover{border-color:#bcb5fa;background:#273d50}
+@media(max-width:480px){#dialogue.day-board-mode button.dispatch-av{grid-template-columns:1fr auto}}

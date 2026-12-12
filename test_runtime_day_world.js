@@ -83,8 +83,8 @@ for (let seed = 1; seed <= 24; seed++) {
   const s = setup(seed), start = { x: s.px, y: s.py }, canon = JSON.stringify(campaign), before = s.map.map(row => row.slice());
   assert(world.ensureWorld());
   const stations = world.stations();
-  assert.strictEqual(stations.length, 14);
-  assert.strictEqual(new Set(stations.map(a => `${a.x},${a.y}`)).size, 14);
+  assert.strictEqual(stations.length, 15);
+  assert.strictEqual(new Set(stations.map(a => `${a.x},${a.y}`)).size, 15);
   stations.forEach(item => {
     assert(item.available, `${seed}: ${item.id} unavailable`);
     assert.strictEqual(before[item.y][item.x], 0, "must not overwrite a wall or production equipment");
@@ -306,7 +306,7 @@ for (let seed = 1; seed <= 60; seed++) {
   assert(w.ensureWorld());
   initiallyReachable.forEach(id => assert(w.route(id).ok, `native seed ${seed}: station placement blocked ${id}`));
   const placed = w.stations();
-  assert.strictEqual(placed.length, 14);
+  assert.strictEqual(placed.length, 15);
   placed.forEach(item => {
     assert(item.available, `native seed ${seed}: missing ${item.id}`);
     assert.strictEqual(game.map[item.approach.y][item.approach.x], 0, "stored approach must survive all later placements");
@@ -356,7 +356,7 @@ s=setup(41);world.ensureWorld();world.route('laptop_dock_link');
 const beforeExpansion=world.stations(),baseSnapshot=JSON.parse(JSON.stringify(s));
 const extra={id:'registry_fixture',caseId:'registry_fixture',label:'Registry service station',kind:'device',deviceType:'laptop',roomId:'eng',zoneId:'eng',surface:'both',art:2,x:4,y:9};
 assert.equal(world.registerStations([extra]),1);assert(world.ensureWorld());
-assert.equal(world.stations().length,15);
+assert.equal(world.stations().length,16);
 for(const prior of beforeExpansion){
   const now=world.stations().find(item=>item.id===prior.id);
   assert.deepEqual([now.x,now.y,now.approach],[prior.x,prior.y,prior.approach],'Existing service position and approach survive catalog additions');
@@ -368,7 +368,7 @@ const expansionSnapshot=JSON.stringify(s),catalogSnapshot=JSON.stringify(s.meta.
 assert.equal(world.registerStations([JSON.parse(JSON.stringify(extra))]),0);assert(world.ensureWorld());assert.equal(JSON.stringify(s.meta.dayStations),catalogSnapshot);
 assert.throws(()=>world.registerStations([Object.assign({},extra,{label:'Changed'})]),/Cannot replace/);
 assert.throws(()=>world.registerStations([Object.assign({},extra,{id:'registry_second',caseId:'registry_second'}),Object.assign({},extra,{id:'__proto__',caseId:'__proto__'})]),/Invalid/);
-assert(world.ensureWorld());assert.equal(world.stations().length,15,'An invalid batch leaves no partial station registration');
+assert(world.ensureWorld());assert.equal(world.stations().length,16,'An invalid batch leaves no partial station registration');
 
 const lazyContext=vm.createContext({S:JSON.parse(expansionSnapshot),TechOpsCampaign:global.TechOpsCampaign});
 vm.runInContext(fs.readFileSync(require.resolve('./runtime_day_world.js'),'utf8'),lazyContext);
@@ -379,5 +379,5 @@ assert.equal(lazyWorld.registerStations([extra]),1);assert(lazyWorld.ensureWorld
 lazyContext.S=JSON.parse(JSON.stringify(baseSnapshot));lazyContext.S.meta.dayStations.version=3;delete lazyContext.S.meta.dayStations.catalog;
 assert(lazyWorld.ensureWorld());
 for(const prior of beforeExpansion){const now=lazyWorld.stations().find(item=>item.id===prior.id);assert.equal(now.x,prior.x);assert.equal(now.y,prior.y);}
-assert.equal(lazyWorld.stations().length,15,'Version 3 checkpoints gain expansion stations once');
+assert.equal(lazyWorld.stations().length,16,'Version 3 checkpoints gain expansion stations once');
 console.log('PASS atomic station registry, stable positions/routes, lazy-catalog reload and v3 expansion migration');

@@ -274,10 +274,73 @@
     const done=westState(a).complete;
     Object.assign(result,{changed:true,minutes:task.minutes,message:task.message,xp:done?30:0,rep:done?1:0,sound:done?'restored':task.sound});
   }
+  // The cart is a temporary conference endpoint, independent of the two
+  // installed room kits. Each shift starts a fresh, deterministic call.
+  const PROBE=freeze({
+    choices:{
+      duplicate:'Disconnect guest laptop audio only',
+      input:'Select the table microphone',
+      output:'Route playback to the cart speakers'
+    },
+    faults:[
+      {id:'duplicate',symptom:'“I hear the end of my own sentence twice.”',local:'One clean pair at the cart. The room microphone is selected.',remote:'Two copies, 368 ms apart. The guest laptop and the cart both joined with audio.',localCue:'probe',farCue:'reverb',fix:'The laptop stays in the call for slides only. The cart now handles all room audio.'},
+      {id:'input',symptom:'“You sound like you’re at the far end of a hallway.”',local:'Both notes are clear at the table. Speaker output is on the cart.',remote:'Quiet, muffled pair. The camera microphone is active across the room. The table microphone is idle.',localCue:'probe',farCue:'faint',fix:'The table microphone now feeds the call. The camera still provides video.'},
+      {id:'output',symptom:'“I can hear you, but nobody turns when I speak.”',local:'Faint pair at the display. The screen took over playback when the slides were connected.',remote:'Clean pair at the other office. The table microphone is sending normally.',localCue:'faint',farCue:'probe',fix:'Playback is back on the cart speakers. Slides still appear on the display.'}
+    ]
+  });
+  function probeState(record,day){
+    const fault=PROBE.faults[(day-1)%PROBE.faults.length], log=record.soundcheck;
+    const events=log?.day===day?log.events:[];
+    const has=x=>events.includes(x);
+    return {day,fault,events:events.slice(),tested:has('local')&&has('return'),fixed:has(fault.id),retested:has('retest'),done:has('confirm'),bridge:has('bridge')};
+  }
+  function probeAllowed(state,id){
+    if(state.events.includes(id))return false;
+    if(['local','return'].includes(id))return true;
+    if(own(PROBE.choices,id))return state.tested&&!state.fixed;
+    if(id==='retest')return state.fixed;
+    if(id==='confirm')return state.retested;
+    return id==='bridge'&&state.done;
+  }
+  function validateProbe(record){
+    const log=record.soundcheck;
+    assert(plain(log)&&integer(log.day,1)&&log.day<=record.day&&Array.isArray(log.events)&&log.events.length>0&&log.events.length<=8,'Invalid sound check record.');
+    const history={soundcheck:{day:log.day,events:[]}};
+    for(const id of log.events){
+      assert(typeof id==='string'&&probeAllowed(probeState(history,log.day),id),'Invalid sound check sequence.');
+      history.soundcheck.events.push(id);
+    }
+    if(log.events.includes('bridge'))assert(record.west?.includes('call'),'Missing Cedar room request.');
+  }
+  function applyProbe(next,id,ctx,result){
+    const state=probeState(next,ctx.day), f=state.fault;
+    assert(id==='bridge'||ctx.atCart===true,'Walk to the training bay AV cart first.');
+    if(state.events.includes(id)){result.message='Already recorded this shift.';return;}
+    assert(probeAllowed(state,id),'Compare both ends of the call, make one supported change and retest before sign-off.');
+    let sound='switch',minutes=2,message;
+    if(id==='bridge'){
+      assert(next.west?.includes('call')&&!next.west.includes('test'),'Cedar needs a fallback only while the West Wing link is down.');
+      message='Cedar rejoined from the East cart. Check the original room again after the repair.';
+      sound='phone'; minutes=1;
+    }else if(id==='local'){sound=f.localCue;message=f.local;}
+    else if(id==='return'){sound=f.farCue;message=f.remote;}
+    else if(id==='retest'){sound='probe';message='One clear pair at each end. The guest can still present. Ask the host to confirm a real exchange.';}
+    else if(id==='confirm'){
+      message='Host · “I asked about slide three. They answered straight away. The crew at the back heard every word.”';
+      sound='ready';result.xp=15;
+    }else if(id===f.id){message=f.fix;minutes=3;}
+    else{
+      message={duplicate:'Only the cart has joined with audio. There is no second path to remove.',input:'The table microphone is already selected. Changing its gain would affect the outgoing signal.',output:'Playback is already on the cart speakers. The room heard the test clearly.'}[id]+' No change made.';
+      sound='error';
+    }
+    next.soundcheck={day:ctx.day,events:state.events.concat(id)};
+    Object.assign(result,{changed:true,message,sound,minutes});
+  }
   function validate(record){
     assert(plain(record)&&record.version===VERSION,'Unsupported workplace record.');
     assert(integer(record.revision)&&integer(record.day,1)&&integer(record.nextOrder,1),'Malformed workplace revision or day.');
     if(own(record,'west'))westState(record.west);
+    if(own(record,'soundcheck'))validateProbe(record);
     if(own(record,'release'))validateRelease(record.release,record.day);
     assert(Array.isArray(record.assets)&&record.assets.length<=40&&Array.isArray(record.orders)&&record.orders.length<=17,'Malformed asset or purchase register.');
     var tags=new Set(),serials=new Set();
@@ -497,6 +560,12 @@
         var req=remote(payload.requestId);assert(['deferred','escalated'].includes(req.status),'Only a deferred or escalated request can be resumed here.');var allowed=admission(next,req.id,context);assert(allowed.allowed&&context.clock+remainingMinutes(req)+1<=CLOSE,allowed.allowed?'There is not enough shift time to resume and verify this request.':allowed.reason);req.status='open';req.disposition=null;changed('Support resumed at the last verified step; requester consent and observations are retained.',1);break;
       }
       default:
+        if(typeof action==='string'&&action.startsWith('probe_')){
+          const key=action.slice(6);
+          assert(['local','return','fix','retest','confirm','bridge'].includes(key),'Unknown sound check action.');
+          if(key==='fix')assert(typeof payload.choice==='string'&&own(PROBE.choices,payload.choice),'Unknown audio setting.');
+          applyProbe(next,key==='fix'?payload.choice:key,context,result);break;
+        }
         if(typeof action==='string'&&action.startsWith('west_')){applyWest(next,action.slice(5),context,result);break;}
         assert(typeof action==='string'&&own(RELEASE.steps,action),'Unknown workplace action.');
         applyRelease(next,action,payload,context,result);
@@ -506,5 +575,5 @@
     next.revision=record.revision+1;next.ledger.push({revision:next.revision,day:context.day,action:action,message:result.message});next.ledger=next.ledger.slice(-80);validate(next);
     Object.keys(record).forEach(function(key){delete record[key];});Object.keys(next).forEach(function(key){record[key]=next[key];});return result;
   }
-  return freeze({VERSION:VERSION,CATALOG:CATALOG,REPAIR:REPAIR,ROOMS:ROOMS,RELEASE:RELEASE,WEST,westState,REMOTE_DEFINITIONS:REMOTE_DEFINITIONS,FIELD_IDS:FIELD_IDS,create:create,validate:validate,apply:apply,summary:summary,priority:priority,admission:admission,available:available});
+  return freeze({VERSION:VERSION,CATALOG:CATALOG,REPAIR:REPAIR,ROOMS:ROOMS,RELEASE:RELEASE,WEST,westState,PROBE,probeState,REMOTE_DEFINITIONS:REMOTE_DEFINITIONS,FIELD_IDS:FIELD_IDS,create:create,validate:validate,apply:apply,summary:summary,priority:priority,admission:admission,available:available});
 });

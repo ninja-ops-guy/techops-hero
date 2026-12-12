@@ -28,11 +28,14 @@
     const west='<button class="dispatch-linked west-page" data-panel="west"><span><small>West Wing &nbsp; / &nbsp; INC-307</small><b>'+
       (westCount===3?'West Wing back online':events.includes('test')?'Link up · callbacks due':events.includes('seat')?'Verify the West Wing link':events.includes('link')?'Check the patch rack':events.includes('receive')?'Three teams waiting':'Scans stuck at Receiving')+
       '</b><span>'+(westCount===3?'All three workflows verified.':events.includes('receive')?'Receiving, labels and Cedar room.':'“It beeps. Nothing lands on the order.”')+'</span></span><strong>'+(events.length?westCount+' / 3':'New')+' →</strong></button>';
+    const cart=s.meta.workplace?.soundcheck;
+    const checked=cart?.day===s.day&&cart.events?.includes?.('confirm');
+    const av='<button class="dispatch-linked dispatch-av" data-panel="soundcheck"><span><small>EAST TRAINING BAY &nbsp; / &nbsp; AV CART</small><b>Sound check</b></span><strong>'+(checked?'Host verified':cart?.day===s.day?'Resume':'Test both ends')+' →</strong></button>';
     const calls=w.stations().filter(st=>st.caseId&&st.available);
     const boardCSS='day-workplace-theme';
     if(!doc.getElementById(boardCSS)){
       const link=doc.createElement('link');
-      link.id=boardCSS;link.rel='stylesheet';link.href='runtime_day_workplace.css?v=20261212-living-shift';
+      link.id=boardCSS;link.rel='stylesheet';link.href='runtime_day_workplace.css?v=20261212-sound';
       link.onerror=()=>link.remove();doc.head.appendChild(link);
     }
     modal.classList.add('day-board-mode');
@@ -64,7 +67,7 @@
           (additional?route(objective.target,objective.label,'Show route · '+objective.label):'')+
           '<div class="day-field-queue">'+cards.map(job).join('')+'</div>'+
           (unlocked?'<div class="dispatch-pair">'+west+'<button class="dispatch-linked" data-panel="release"><span><small>Linked reports &nbsp; / &nbsp; DT-214</small><b>Quality + Assembly</b><span>Both teams need the current drawing.</span></span><strong>'+verified+' / 2 verified &nbsp; →</strong></button></div>'+
-          '<div class="dispatch-tools"><button data-panel="calls">Other service calls</button><button data-panel="work">Workplace operations · rooms, inventory &amp; remote</button></div>':''))+
+          av+'<div class="dispatch-tools"><button data-panel="calls">Other service calls</button><button data-panel="work">Workplace operations · rooms, inventory &amp; remote</button></div>':''))+
         '</main></section>';
       const view=box.firstElementChild;
       view.querySelectorAll('button').forEach(b=>b.onclick=()=>{
@@ -74,6 +77,7 @@
         switch(b.dataset.panel){
           case 'exit':return api.exit();
           case 'work':return api.openWorkplace();
+          case 'soundcheck':return api.openWorkplace('soundcheck');
           case 'west':return api.openWorkplace('west');
           case 'release':return api.openWorkplace('release');
           case 'calls':return paint(true);

@@ -90,7 +90,11 @@
       return ac.state === 'running';
     } catch (_) { stats.unavailable++; return false; }
   }
-  function emit(type) {
+  function engine(){return context?.state==='running'&&enabled()?context:null;}
+  function emit(type,detail) {
+    const routed=root.TechOpsDaySound?.event(type,detail);
+    if(routed==='muted')return false;
+    if(routed){stats.played++;return true;}
     if (!Object.prototype.hasOwnProperty.call(CUES, type)) return false;
     if (!enabled() || !context || !bus || context.state !== 'running') { silence(); return false; }
     const t = context.currentTime;
@@ -286,13 +290,13 @@
     root.document.addEventListener('pointerdown', gesture, { passive: true, capture: true });
     root.document.addEventListener('keydown', gesture, { passive: true, capture: true });
     root.document.addEventListener('visibilitychange', () => {
-      if (hidden()) { silence(); duck('background', 0); if (pendingTrack) pendingTrack.cancel(); }
+      if (hidden()) { root.TechOpsDaySound?.reset();silence(); duck('background', 0); if (pendingTrack) pendingTrack.cancel(); }
       else resume('background');
     });
     root.document.addEventListener('click', () => { if (!enabled()) silence(); });
   }
   root.TechOpsDayAudio = {
-    VERSION: 1, KEY, CUES, emit, unlock, silence, onContext, setPreferences, configure: setPreferences, settings,
+    VERSION: 1, KEY, CUES, engine, emit, unlock, silence, onContext, setPreferences, configure: setPreferences, settings,
     playMorningTrack, duck, resume,
     diagnostics: () => ({ played: stats.played, dropped: stats.dropped, unavailable: stats.unavailable, voices: voices.length,
       context: surface, contextState: context ? context.state : 'not-created', duckReasons: Array.from(ducks.keys()),

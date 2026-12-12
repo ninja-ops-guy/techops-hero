@@ -7,7 +7,7 @@
   function world(){return root.TechOpsDayWorld;}
   function campaign(){return root.TechOpsCampaign.load(root.localStorage);}
   function escape(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  function cue(name){if(root.TechOpsDayAudio)root.TechOpsDayAudio.emit(name);}
+  function cue(name,detail){if(root.TechOpsDayAudio)root.TechOpsDayAudio.emit(name,detail);}
   function notify(s){if(typeof root.toast==='function')root.toast(s,3200);}
   function saveGame(){var ok=typeof save==='function'?save():typeof root.save==='function'?root.save():false;if(ok===false)throw new Error('The checkpoint could not be saved. Retry before leaving.');}
   function isDay(){var s=gs();return !!(s&&s.map&&!s.room&&!s.nightMode&&!(s.meta&&s.meta._standaloneMode));}
@@ -103,7 +103,7 @@
       }
       if(action==='hypothesis'&&pilot(station)&&root.TechOpsDayDoors)feedback=root.TechOpsDayDoors.reason(station,rec,value,data.canonical?result:result2);
       if(action==='observe'&&value==='printer_self_test')active.feed=true;
-      active.notice=feedback||'Observation recorded.';active.error=false;cue(sound);if(refresh)render();return true;
+      active.notice=feedback||'Observation recorded.';active.error=false;cue(sound,{action,value,surface:active.surface,station:station.id});if(refresh)render();return true;
     }catch(e){active.notice=e.message||String(e);active.error=true;cue('reject');if(refresh)render();return false;}
   }
   function button(label,action,value,extra){return '<button type="button" data-day-action="'+action+'"'+(value?' data-value="'+escape(value)+'"':'')+(extra||'')+'>'+label+'</button>';}
@@ -112,7 +112,7 @@
     if(root[symbol])return Promise.resolve(root[symbol]);
     if(lazyScripts[file])return lazyScripts[file];
     lazyScripts[file]=new Promise(function(resolve,reject){
-      var script=root.document.createElement('script');script.src=file+'?v=20261212-living-shift';
+      var script=root.document.createElement('script');script.src=file+'?v=20261212-sound';
       script.onload=function(){if(root[symbol])resolve(root[symbol]);else failed();};
       function failed(){delete lazyScripts[file];script.remove();reject(new Error('Could not load '+file+'. Retry when the connection is available.'));}
       script.onerror=failed;root.document.head.appendChild(script);
@@ -259,6 +259,7 @@
     station=stationById(typeof station==='string'?station:station&&station.id);
     if(station&&station.id==='mike_desk'){if(!desktopNearby()||gs().inBattle)return false;var opened=root.TechOpsCampaignNativeAct1.openWorkstation();if(opened)clearRouteMark('mike_desk');return opened;}
     if(!guard(station))return false;
+    if(station.id==='av_cart'){unlock();clearRouteMark(station.id);return openWorkplace('soundcheck');}
     if(station.id==='west_rack'){unlock();clearRouteMark(station.id);return openWorkplace('west');}
     if(station.caseId&&(!root.TechOpsDayCases.ids().includes(station.caseId)||(['laptop_dock_link','printer_queue_blocked'].includes(station.caseId)&&!(root.TechOpsDayWorkplace&&root.TechOpsDayWorkplace.tracksField(station.caseId)))))return openWorkplace('field',station.id);
     if(station.ticketId&&CANON[station.ticketId]){
@@ -444,10 +445,10 @@
 /* Desktop presentation; native campaign callbacks retain state authority. */
 (function(root){
   'use strict';
-  var serial=0,timer=null,current=null;
+  var serial=0,current=null,filmLoading=null;
   var apps=[['QUEUE','▤','Service queue'],['TEAMS','◉','Team messages'],['ALERTS','△','Event viewer'],['COMPANY','◈','Company intranet'],['MUSIC','♫','Music'],['PROMPT','›_','Command prompt']];
   function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  function release(){serial++;if(timer)root.clearTimeout(timer);timer=null;current=null;var d=root.document&&root.document.getElementById('dialogue');if(d)d.classList.remove('day-os-mode','day-film-mode');if(root.document)root.document.body.classList.remove('day-os-open');if(root.TechOpsDayAudio)root.TechOpsDayAudio.resume('opening-film');}
+  function release(){serial++;root.TechOpsDayFilm?.release();current=null;var d=root.document&&root.document.getElementById('dialogue');if(d)d.classList.remove('day-os-mode','day-film-mode');if(root.document)root.document.body.classList.remove('day-os-open');}
   function loadTheme(){
     var doc=root.document;
     if(!doc||!doc.head||doc.getElementById('day-doors-theme'))return;
@@ -520,22 +521,25 @@
     input.focus();
   }
   function startFilm(name,box,actions,token){
-    root.document.getElementById('dialogue').classList.add('day-film-mode');
-    var profile=name==='PEOPLE BEHIND THE FLIGHT',listening=name==='MORNING LISTENING';
-    var shots=profile?[
-      ['FIELD SYSTEMS','Every flight begins with people on the ground.','assets/campaign/workstation.corporate_aircraft_panel.png','wide'],
-      ['FELICIA / SECURITY RESEARCH','Aircraft systems. Antenna racks. A violin case beside the work.','assets/campaign/workstation.corporate_aircraft_panel.png','pan'],
-      ['PEOPLE BEHIND THE FLIGHT','Felicia Cruz · Violin','assets/campaign/workstation.felicia.video_frame.png','portrait'],
-      ['SIGNAL INTERRUPTION','ORPHEUS','assets/campaign/workstation.corporate_aircraft_panel.png','signal'],
-      ['PROFILE ENDS','Felicia Cruz · Systems Integrations','assets/campaign/workstation.felicia.video_frame.png','portrait']
-    ]:listening?[
-      ['RED IN THE MIRROR','Now playing','assets/campaign/workstation.corporate_aircraft_panel.png','wide']
-    ]:[['09:00 / NEW HAVEN','Outbound cartons are waiting on customs labels.','assets/campaign/shipping.dock_background.png','wide'],['DAY SHIFT','Plating is holding the next job.','assets/campaign/plating.line_background.png','pan']];
-    var content=box.querySelector('.os-content'),i=0;
-    if(profile&&root.TechOpsDayAudio)root.TechOpsDayAudio.duck('opening-film',.22);
-    var finish=Array.from(actions.querySelectorAll('button')).find(function(b){return b.textContent==='Finish video';});if(finish)finish.disabled=true;
-    function shot(){if(!valid(token))return;var s=shots[i];content.innerHTML='<div class="day-film-shot '+s[3]+'"><img src="'+s[2]+'" alt="'+esc(s[0])+'"><div class="day-film-shade"></div><div class="day-film-caption" aria-live="polite"><small>'+esc(s[0])+'</small><h2>'+esc(s[1])+'</h2></div><div class="day-film-progress">'+shots.map(function(_,n){return '<i class="'+(n<=i?'seen':'')+'"></i>';}).join('')+'</div></div>';if(i<shots.length-1)timer=root.setTimeout(function(){i++;shot();},s[3]==='signal'?650:4200);else{if(finish)finish.disabled=false;next.textContent='Replay scene';}}
-    var next=root.document.createElement('button');next.type='button';next.textContent='Next shot';next.onclick=function(){if(!valid(token))return;root.clearTimeout(timer);i=i<shots.length-1?i+1:0;shot();};actions.appendChild(next);shot();
+    var finish=Array.from(actions.querySelectorAll('button')).find(b=>b.textContent==='Finish video');
+    if(finish)finish.disabled=true;
+    function mount(){
+      if(!valid(token))return;
+      root.document.getElementById('dialogue').classList.add('day-film-mode');
+      root.TechOpsDayFilm.start(name,box,actions,()=>valid(token));
+    }
+    if(root.TechOpsDayFilm)return mount();
+    if(!filmLoading)filmLoading=new Promise((resolve,reject)=>{
+      var script=root.document.createElement('script');
+      script.src='runtime_day_film.js?v=20261212-sound';
+      script.onload=()=>root.TechOpsDayFilm?resolve():reject();
+      script.onerror=()=>{script.remove();reject();};
+      root.document.head.appendChild(script);
+    });
+    filmLoading.then(mount).catch(()=>{
+      filmLoading=null;
+      if(valid(token))root.document.getElementById('dialogue').classList.remove('day-film-mode');
+    });
   }
   root.TechOpsDayDesktop={present:present,release:release,loadTheme:loadTheme,active:function(){return current;}};
 })(typeof globalThis!=='undefined'?globalThis:this);

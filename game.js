@@ -633,7 +633,8 @@ const moveSpeed = () => {
 let AC = null;
 let sfxMuted = false;
 function sfx(kind) {
-  if (sfxMuted) return;
+  const volume = window.V67SET?.volSfx ?? 1;
+  if (sfxMuted || !volume) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === "suspended") AC.resume();
@@ -651,7 +652,7 @@ function sfx(kind) {
     for (const [f, d, dur, type] of notes) {
       const o = AC.createOscillator(), g = AC.createGain();
       o.type = type; o.frequency.value = f;
-      g.gain.setValueAtTime(.06, t0 + d);
+      g.gain.setValueAtTime(.06 * volume, t0 + d);
       g.gain.exponentialRampToValueAtTime(.001, t0 + d + dur);
       o.connect(g).connect(AC.destination);
       o.start(t0 + d); o.stop(t0 + d + dur);
@@ -1756,7 +1757,7 @@ function loop(t) {
   const nightFrame = !!(nightRuntime && nightRuntime.frame(dt));
   if (nightFrame) window.__nightRuntimeLastOk = Date.now();
   else {
-    step(dt);
+    if (!document.getElementById('v67-settings')?.classList.contains('day-mix')) step(dt);
     // Physical inspection owns the screen. Keep the office as a still
     // backdrop while its DOM controls and status animations remain live.
     const inspecting = S && S.inDialog && S.dayInteraction === "inspect" && !S.nightMode;
@@ -1767,6 +1768,7 @@ function loop(t) {
     }
   }
   if (nightFrame) inspectionBackdropWidth = inspectionBackdropHeight = 0;
+  window.techOpsDayMixFrame?.(S,nightFrame||panelOpen||eodOpen);
   if (window.TechOpsDayExperience) window.TechOpsDayExperience.syncHud();
   requestAnimationFrame(loop);
 }

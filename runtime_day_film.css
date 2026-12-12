@@ -1,0 +1,89 @@
+/* Doors media deck. Reserve a separate subtitle row so a face, the progress
+   indicator and the native workstation actions never cover one another. */
+.day-film-mode .os-window {
+  --deck: #0a1a28;
+  --glass: #93e8ef;
+  max-width: 1180px;
+  margin-inline: auto;
+  border-color: #4c7b91;
+  background: var(--deck);
+}
+.day-film-mode .os-content[data-film-paused] { min-width: 0; padding: 0; overflow: auto; overscroll-behavior: contain; }
+.day-film-mode .day-film-shot {
+  display: grid; grid-template-rows: minmax(48px, 1fr) auto 4px; height: 100%;
+  background: var(--deck); overflow: visible;
+}
+.day-film-picture {
+  position: relative; display: grid; place-items: center; isolation: isolate;
+  background: radial-gradient(ellipse at center, #14364c, #050f1a 74%);
+  color: #c3ddec; font: 600 14px/1.5 system-ui, sans-serif;
+  text-align: center; overflow: hidden;
+}
+.day-film-picture img { position: absolute; inset: 0; display: block; }
+.day-film-mode .day-film-shade { background: linear-gradient(#02091420, transparent 9% 91%, #02091440); }
+.day-film-mode .day-film-caption {
+  position: static; display: grid; gap: 5px 12px; grid-template-columns: 1fr auto;
+  padding: clamp(10px, 2vh, 24px) clamp(14px, 3vw, 38px); text-shadow: none;
+  border-block-start: 1px solid #2c4659;
+}
+.day-film-mode .day-film-caption small,
+.day-film-mode .day-film-caption span {
+  font: 600 12px/1.4 var(--doors-mono, monospace);
+  letter-spacing: .08em; color: var(--glass);
+}
+.day-film-mode .day-film-caption span { grid-area: 1 / 2; color: #b4cddb; white-space: nowrap; }
+.day-film-mode .day-film-caption h2 {
+  grid-column: 1 / -1; margin: 0; color: #f0f7ff;
+  font: 560 clamp(16px, 2vw, 24px)/1.25 system-ui, sans-serif; max-width: none;
+}
+.day-film-mode .signal { --glass: #d8baff; }
+.day-film-mode .day-film-progress { position: static; display: flex; gap: 4px; }
+.day-film-mode .day-film-progress i { height: 100%; background: #385267; }
+.day-film-mode .day-film-progress .seen,
+.day-film-mode .day-film-progress .playing::before { background: var(--glass); }
+.day-film-progress .playing::before {
+  content: ""; display: block; height: 100%; transform-origin: left;
+  animation: day-film-elapsed var(--shot-duration) linear both;
+}
+@keyframes day-film-elapsed { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.day-film-mode [data-film-paused=true] .day-film-shot img,
+.day-film-mode [data-film-paused=true] .day-film-progress i::before { animation-play-state: paused; }
+[data-film-paused=true] .day-film-picture::after {
+  content: "PAUSED"; position: absolute; top: 8px; left: 8px;
+  font: 700 12px/1.5 monospace; letter-spacing: .12em;
+  border: 1px solid #d5b880; border-radius: 3px; padding: 3px 9px;
+  background: #0b1b29f2; color: #ffda95;
+}
+.day-film-mode .os-desktop .os-actions {
+  align-items: center; gap: 8px; background: #10283b; border-top: 0;
+  flex-shrink: 0; padding: 12px clamp(10px, 3vw, 38px);
+}
+.day-film-mode .os-desktop .os-actions button { flex: none; min-width: 108px; }
+.day-film-mode .os-actions [data-film=next] { margin-right: auto; }
+.day-film-mode .os-actions [data-film=pause] {
+  color: #082330; background: var(--glass); border-color: var(--glass);
+}
+.day-film-mode .os-actions [data-film=pause]::before {
+  content: ""; display: inline-block; height: 11px; width: 3px;
+  border-inline: 3px solid currentColor; margin-right: 8px;
+}
+.day-film-mode [data-film-paused=true] + .os-actions [data-film=pause]::before {
+  height: 0; width: 0; border: 6px solid transparent; border-right: 0; border-left: 10px solid;
+}
+.day-film-mode .os-actions [data-film=pause]:enabled:hover { background: #c4fbff; }
+.day-film-mode .os-actions button:focus-visible { outline-offset: 0; }
+.day-film-mode .os-taskbar [data-os-exit] { margin-left: auto; }
+@media (max-width: 720px), (max-height: 500px) {
+  .day-film-mode .os-desktop .os-actions { gap: 6px; padding: 6px; }
+  .day-film-mode .os-desktop .os-actions button { min-width: 0; font-size: 13px; padding: 6px 8px; }
+  .day-film-mode .day-film-caption { gap: 3px 8px; padding: 8px 12px; }
+  .day-film-mode .day-film-caption small, .day-film-mode .day-film-caption span { font-size: 11px; }
+}
+@media (max-width: 520px) {
+  .day-film-mode .os-desktop .os-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .day-film-mode .os-actions [data-film=next] { margin-right: 0; }
+  .day-film-mode .os-taskbar [data-os-exit] { grid-column: 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-film-mode .day-film-progress .playing::before { animation: none; }
+}

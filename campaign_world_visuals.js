@@ -129,6 +129,15 @@ function paintDayTile(px, tile, tx, ty, district, station, now, map) {
     r("#59747a",0,26,32,2);r("#233846",0,28,32,2);
     return true;
   }
+  if (station==="av_cart") {
+    // Mobile display, lens, level meter, soundbar and locking casters.
+    r(ink,4,27,25,3);r(steel,13,16,6,12);r(lightMetal,14,18,2,9);
+    r(ink,1,3,30,16);r(lightMetal,2,3,28,1);r("#14394d",3,5,26,12);
+    r(ink,12,1,8,3);r(ice,15,1,2,2);r(ink,5,19,22,3);
+    r("#6a8392",7,20,18,1);r(signal,24,20,2,1);
+    for(var i=0;i<8;i++){var peak=2+(i*3+beat)%7;r(i===6?signal:ice,5+3*i,15-peak,2,peak);}
+    r(steel,6,30,4,2);r(steel,22,30,4,2);return true;
+  }
   if (station==="west_rack") {
     // Recessed cabinet with two rows of sockets, slack loops and link LEDs.
     r(ink,2,0,28,31); r(steel,3,1,26,28); r(lightMetal,3,1,26,2);
@@ -343,6 +352,12 @@ function drawDayFloorPolish(c,s,items,route,tm) {
       var item=items[i];
       if (!item.available) continue;
       var x=item.x*32+23,y=item.y*32+23;
+      if (item.id==="av_cart") {
+        var log=s.meta?.workplace?.soundcheck;
+        c.fillStyle=ink;c.fillRect(x,y,8,8);
+        c.fillStyle=log?.day===s.day&&log.events?.includes?.('confirm')?ice:signal;
+        c.fillRect(x+2,y+2,4,4);continue;
+      }
       if (item.id==="west_rack") {
         var status=root.TechOpsDayLink?.status?.(s);
         c.fillStyle="#072335";c.fillRect(x,y,8,8);

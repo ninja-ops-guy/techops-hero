@@ -33,6 +33,10 @@
   }
   const __origSfx66 = sfx;
   sfx = function (kind) {
+    if ((kind==="click" || kind==="blip") && window.TechOpsDaySound && typeof S!=="undefined" && S?.map && !S.inBattle && !S.nightMode && !S.meta?._standaloneMode) {
+      if(kind==="click")window.TechOpsDaySound.event("key");
+      return;
+    }
     if (EXTRA_NOTES[kind]) return playNotes(EXTRA_NOTES[kind]);
     return __origSfx66(kind);
   };

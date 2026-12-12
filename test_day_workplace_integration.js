@@ -351,4 +351,25 @@ test('workplace operations preserve canonical tickets, their save and existing d
   assert.equal(b.storage.getItem(b.C.SAVE_KEY||'techops_hero_campaign_v1'),b.canonical);assert.equal(b.ctx.S.ticketsDone,done);assert.equal(b.ctx.S.ticketsTotal,total);assert.equal(b.ctx.S.tickets[0].done,undefined);
 });
 
+test('AV service needs the cart, preserves free replays, rolls back on failure and can cover Cedar',async()=>{
+  const b=await boot();
+  assert(b.P.open('soundcheck'));
+  const before=b.state();
+  assert(!b.transact('probe_local'));assert.deepEqual(b.state(),before);
+  b.move('av_cart');assert(b.P.open('soundcheck'));
+  assert(b.click('probe_local'));assert(b.click('probe_return'));
+  const read=b.state();
+  assert(b.click('replay','return'));assert.deepEqual(b.state(),read);
+  assert(b.click('probe_fix','duplicate'));assert(b.click('probe_retest'));
+  const checked=b.state();
+  b.ctx.saveMode='false';assert(!b.click('probe_confirm'));assert.deepEqual(b.state(),checked);
+  b.ctx.saveMode='ok';assert(b.click('probe_confirm'));
+  assert.equal(b.ctx.S.xp,before.xp+15);assert.equal(b.ctx.S.clock,before.clock+11);
+  const confirmed=b.state();b.transact('probe_confirm');assert.deepEqual(b.state(),confirmed);
+  assert(b.P.open('west'));assert(b.click('west_receive'));assert(b.click('west_call'));
+  assert(b.click('probe_bridge'));assert.match(b.html(),/Using East cart/);
+  assert.equal(b.ctx.S.xp,confirmed.xp);
+  assert(!b.state().workplace.west.includes('meeting'));
+});
+
 (async()=>{let failures=0;for(const [name,run] of tests){try{await run();console.log('PASS '+name);}catch(error){failures++;console.error('FAIL '+name+'\n'+error.stack);}}console.log('Day workplace integration: '+(failures?'FAIL':'PASS')+' ('+(tests.length-failures)+'/'+tests.length+' scenarios; production UI, transactions, field authority and saved gameplay state)');if(failures)process.exitCode=1;})().catch(error=>{console.error(error);process.exitCode=1;});

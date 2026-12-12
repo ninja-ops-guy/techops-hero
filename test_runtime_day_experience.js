@@ -396,6 +396,8 @@ test('inspection freezes only the backdrop, repaints on resize, and resumes floo
   const game=fs.readFileSync(path.join(__dirname,'game.js'),'utf8');
   const loop=game.slice(game.indexOf('let last = 0;'),game.indexOf('// ---------- interaction ----------'));
   const r={S:{inDialog:true,dayInteraction:'inspect'},cv:{width:390,height:844},ticks:0,paint:0,hud:0};
+  const settings=new Set();
+  r.document={getElementById:id=>id==='v67-settings'?{classList:{contains:name=>settings.has(name)}}:null};
   r.window={TechOpsDayExperience:{syncHud(){r.hud++;}}};
   Object.assign(r,{requestAnimationFrame(){},step(){r.ticks++;},draw(){r.paint++;}});
   vm.runInNewContext(loop,r);
@@ -406,5 +408,9 @@ test('inspection freezes only the backdrop, repaints on resize, and resumes floo
   r.S.inDialog=false;r.loop(64);r.loop(80);
   assert.equal(r.paint,4);
   assert.equal(r.ticks,5);assert.equal(r.hud,5);
+  // Mixer owns the direction keys while a player adjusts a channel.
+  settings.add('day-mix');r.loop(96);
+  assert.equal(r.ticks,5);assert.equal(r.hud,6);
+  settings.delete('day-mix');r.loop(112);assert.equal(r.ticks,6);
 });
 console.log('Day experience integration: '+count+' tests passed');

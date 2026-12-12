@@ -7,11 +7,12 @@
     ['labels','Label desk','print','No jobs','6 printed','<path fill="#83a7ba" d="M4 11h36v18H4z"/><path fill="#d5edf4" d="M9 3h26v9H9zM4 12h36v3H4z"/><path fill="#173142" d="M8 21h28v7H8zM13 6h14v2H13z"/><path fill="currentColor" d="M32 17h4v2h-4zM12 24h20v10H12z"/><path fill="#152e40" d="M15 27h2v5h-2zM19 27h1v5h-1zM22 27h3v5h-3zM27 27h2v5h-2z"/>'],
     ['call','Cedar room','meeting','Call lost','Connected','<path fill="#91b6cb" d="M2 6h40v22H2zM19 28h6v4h-6zM10 32h24v2H10z"/><path fill="#173245" d="M5 9h34v16H5zM17 2h10v5H17z"/><path fill="currentColor" d="M21 3h2v2h-2zM10 13h14v8H10zM26 15h3v-2h3v8h-3v-2h-3z"/>']
   ];
-  function overview(a){
+  function overview(a,bridge){
     const has=id=>a.includes(id), up=has('test');
     const devices=services.map(([id,title,check,down,ok,art],index)=>{
       const live=has(check),known=id==='receive'||has('receive');
       let state=live?ok:!known?'—':!has(id)?'Calling…':!up?down:'Check due';
+      if(bridge&&!up&&id==='call')state='Using East cart';
       if(up&&!live&&id==='receive')state=has('reconcile')?'6 receipts':has('sync')?'1 overlap':'6 queued';
       if(up&&!live&&id==='labels')state=has('scan')?'6 queued':'On hold';
       return '<div data-tone="'+(live?'good':known?'wait':'')+'"><svg viewBox="0 0 44 36" shape-rendering="crispEdges" aria-hidden="true">'+art+'</svg><strong>'+(known?title:'Line '+(index+1))+'</strong><span>'+state+'</span></div>';
@@ -40,7 +41,7 @@
     const btn=id=>has(id)?'':button(steps[id].label+' · '+steps[id].minutes+' min','west_'+id);
     const rack=ctx.atRack&&has('link')&&!has('test');
     const complete=state.complete;
-    let visual=rack?root.TechOpsPatchBay.html(state):overview(a);
+    let visual=rack?root.TechOpsPatchBay.html(state):overview(a,owner.probe?.bridge);
     let prompt='',intro='',actions='';
     if(!has('receive')){
       prompt='“Did I just receive these twice?”';
@@ -85,6 +86,9 @@
       if(!has('scan'))intro='The label desk needs a confirmed order.'+(has('meeting')?'':' Cedar can rejoin independently.');
       if(has('print'))intro='The cartons are on their way. Cedar still needs to verify the call from their room.';
       actions=btn('meeting')+(!has('sync')?btn('sync'):!has('reconcile')?btn('reconcile')+btn('resend'):!has('scan')?btn('scan'):btn('print'));
+    }
+    if(has('call')&&!has('test')&&owner.probe?.done&&!owner.probe.bridge){
+      actions+=button('Move Cedar to the East cart · 1 min','probe_bridge');
     }
     const progress=complete?'Resolved':has('test')?'Callbacks':has('seat')?'Link up':has('link')?'Field repair':has('receive')?'Investigating':'Incoming call';
     const latest=a[a.length-1], feedback=owner.notice||steps[latest]?.message;

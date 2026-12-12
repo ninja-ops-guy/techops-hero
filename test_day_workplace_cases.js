@@ -134,7 +134,7 @@ for (let seed = 1; seed <= 24; seed++) {
   const campaignBefore = JSON.stringify(campaign);
   check(world.ensureWorld(), 'Procedural seed ' + seed + ': expanded field can be placed');
   const stations = world.stations();
-  check(stations.length === 21 && new Set(stations.map(s => s.x + ',' + s.y)).size === 21, 'Procedural seed ' + seed + ': original and expanded equipment have distinct positions');
+  check(stations.length === 22 && new Set(stations.map(s => s.x + ',' + s.y)).size === 22, 'Procedural seed ' + seed + ': original and expanded equipment have distinct positions');
   for (const station of stations) {
     check(station.available, 'Procedural seed ' + seed + ': ' + station.id + ' is reachable');
     assert.equal(originalMap[station.y][station.x], 0, station.id + ' must not replace a wall or existing equipment');

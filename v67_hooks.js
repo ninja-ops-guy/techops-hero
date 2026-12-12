@@ -36,7 +36,7 @@
         <div class="v67-note">Accessibility settings save automatically.</div>
       </div>`;
     $("game-wrap").appendChild(d);
-    $("v67-set-x").onclick = () => d.classList.add("hidden");
+    $("v67-set-x").onclick = () => { d.classList.add("hidden");window.TechOpsDayMixer?.unmount(d); };
     const bind = (id, key, isCheck) => {
       const el = $(id);
       if (isCheck) el.checked = SET[key]; else el.value = SET[key];
@@ -45,7 +45,13 @@
     bind("v67s-shake", "shake", true); bind("v67s-part", "particles"); bind("v67s-text", "textSpeed");
     bind("v67s-sfx", "volSfx"); bind("v67s-mus", "volMusic"); bind("v67s-cb", "colorblind", true);
   }
-  function openSettings() { buildSettings(); $("v67-settings").classList.remove("hidden"); }
+  function openSettings() {
+    buildSettings();
+    const panel=$("v67-settings");panel.classList.remove("hidden");
+    if(typeof keys!=="undefined")for(const key of Object.keys(keys))keys[key]=false;
+    if(typeof joy!=="undefined")joy.x=joy.y=0;
+    if(window.TechOpsDaySound && typeof S!=="undefined" && S&&!S.nightMode&&!S.meta?._standaloneMode)window.TechOpsDayMixer?.mount(panel);
+  }
   const gear = document.createElement("button");
   gear.id = "v67-gear"; gear.className = "hud-btn"; gear.textContent = "⚙️";
   gear.title = "Settings";
@@ -102,67 +108,35 @@
     return __origDrawExtra67(key, tx, ty, size);
   };
 
-  // ================= ambient audio zones =================
-  let _ambAC = null, _ambNodes = null, _ambZone = null, _ambTimer = null;
-  function ambEnsure() {
-    if (_ambAC) return true;
-    try {
-      _ambAC = new (window.AudioContext || window.webkitAudioContext)();
-      if (_ambAC.state === "suspended") _ambAC.resume();
-      const master = _ambAC.createGain(); master.gain.value = 0; master.connect(_ambAC.destination);
-      const noiseBuf = _ambAC.createBuffer(1, _ambAC.sampleRate * 2, _ambAC.sampleRate);
-      const ch = noiseBuf.getChannelData(0);
-      let last = 0;
-      for (let i = 0; i < ch.length; i++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; ch[i] = last * 3.5; }
-      const mk = (freq, type, g) => {
-        const src = _ambAC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
-        const f = _ambAC.createBiquadFilter(); f.type = type; f.frequency.value = freq;
-        const gn = _ambAC.createGain(); gn.gain.value = g;
-        src.connect(f).connect(gn).connect(master); src.start();
-        return gn;
-      };
-      _ambNodes = {
-        master,
-        factory: mk(120, "lowpass", .5),   // low machine rumble
-        server: mk(300, "bandpass", .35),  // fan hum
-        office: mk(800, "highpass", .08),  // HVAC air
-      };
-      // periodic life: server beeps, factory clanks, office keyboard clacks
-      _ambTimer = setInterval(() => {
-        if (!_ambZone || sfxMuted) return;
-        const t = _ambAC.currentTime;
-        const blip = (f0, dur, type, g0) => {
-          const o = _ambAC.createOscillator(), g = _ambAC.createGain();
-          o.type = type; o.frequency.value = f0;
-          g.gain.setValueAtTime(g0, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-          o.connect(g).connect(_ambNodes.master); o.start(t); o.stop(t + dur);
-        };
-        if (_ambZone === "server" && Math.random() < .3) blip(1800 + Math.random() * 600, .06, "square", .012);
-        if (_ambZone === "factory" && Math.random() < .25) blip(90 + Math.random() * 40, .18, "sawtooth", .05);
-        if (_ambZone === "office" && Math.random() < .5) blip(2400 + Math.random() * 1200, .02, "square", .006);
-      }, 700);
-      return true;
-    } catch (e) { return false; }
+  // Load the Day mix on entering a shift. The game frame owns movement,
+  // suspension and scene transitions. No polling or second audio context.
+  function zoneOf(x,y) {
+    if(typeof zoneAt==="function")return zoneAt(x,y);
+    return "office";
   }
-  function zoneOf(x, y) {
-    if (typeof SRV !== "undefined" && x >= SRV.x0 && x <= SRV.x1 && y >= SRV.y0 && y <= SRV.y1) return "server";
-    if (typeof IT_ROOM !== "undefined" && x >= IT_ROOM.x0 && x <= IT_ROOM.x1 && y >= IT_ROOM.y0 && y <= IT_ROOM.y1) return "office";
-    return "factory";
-  }
-  function ambTick() {
-    if (typeof S === "undefined" || !S || S.nightMode || sfxMuted) { if (_ambNodes) _ambNodes.master.gain.value = 0; return; }
-    if (!_ambAC && !ambEnsure()) return;
-    const z = zoneOf(S.px ?? S.x, S.py ?? S.y);
-    _ambZone = z;
-    const v = SET.volSfx * .14;
-    const t = _ambAC.currentTime;
-    _ambNodes.master.gain.setTargetAtTime(v, t, .4);
-    for (const k of ["factory", "server", "office"]) {
-      const target = k === z ? 1 : .12;
-      _ambNodes[k].gain.setTargetAtTime(target * (k === "factory" ? .5 : k === "server" ? .35 : .08), t, .5);
+  let startMix=false;
+  function loadMix(){
+    if(startMix)return;
+    startMix=true;
+    for(const name of ["mixer","film"]){
+      const style=document.createElement("link");
+      style.rel="stylesheet";style.href="runtime_day_"+name+".css?v=20261212-sound";
+      document.head.appendChild(style);
+    }
+    for(const name of ["foley","ambience","sound","mixer"]){
+      const script=document.createElement("script");
+      script.src="runtime_day_"+name+".js?v=20261212-sound";
+      script.onload=()=>{
+        const dialog=$("v67-settings");
+        if(dialog&&!dialog.classList.contains("hidden")&&window.TechOpsDaySound)window.TechOpsDayMixer?.mount(dialog);
+      };
+      document.head.appendChild(script);
     }
   }
-  setInterval(ambTick, 800);
+  window.techOpsDayMixFrame=function(s,blocked){
+    if(!startMix&&s?.map&&!s.nightMode&&!s.meta?._standaloneMode&&!window.__productionDesiredMode)loadMix();
+    window.TechOpsDaySound?.frame(s,blocked);
+  };
 
   // ================= adaptive battle music =================
   const MUS = { ac: null, timer: null, step: 0, active: false };

@@ -25,6 +25,7 @@
     { id: "industrial_scanner_vlan", caseId: "industrial_scanner_vlan", label: "Traceability scanner", kind: "device", deviceType: "industrial_scanner", roomId: "factory", zoneId: "factory", surface: "both", art: 6, x: 34, y: 26 },
     { id: "access_point_poe", caseId: "access_point_poe", label: "Engineering wireless AP", kind: "device", deviceType: "access_point", roomId: "eng", zoneId: "eng", surface: "both", art: 21, x: 8, y: 12 },
     { id: "west_rack", label: "West Wing patch rack", kind: "device", deviceType: "rack", roomId: "office", zoneId: "office", surface: "physical", art: 3, x: 34, y: 9 },
+    { id: "av_cart", label: "Training bay AV cart", kind: "device", deviceType: "meeting_room", roomId: "office", zoneId: "office", surface: "physical", art: 2, x: 28, y: 18 },
     { id: "timeclock_time_sync", caseId: "timeclock_time_sync", label: "HR time clock", kind: "device", deviceType: "time_clock", roomId: "office", zoneId: "hr", surface: "both", art: 21, x: 24, y: 10 }
   ];
   var ROOM_NAMES = { office: "IT / OPERATIONS", factory: "PRODUCTION FLOOR", eng: "ENGINEERING LAB", finance: "FINANCE ROW", lobby: "RECEPTION", hr: "HR CORNER", server: "DATA CENTER", exec: "EXECUTIVE SUITE", sales: "SALES FLOOR" };
