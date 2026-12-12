@@ -58,3 +58,78 @@ export async function enterLocalHiddenBay(page, moveDogTo) {
     throw error;
   }
 }
+
+// Hold exactly the wrapper under test. The title can disable its button
+// before the Good Dogs authority arrives. Both scripts use async=false and
+// the authority may be behind this request in the browser's execution queue.
+export async function openCoopTitle(page, base, mode, evidence) {
+  const local = mode === 'local';
+  const pattern = /\/production_wrapper_guard\.js(?:\?.*)?$/;
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  evidence.heldRequests = 0;
+  const held = [];
+  const intercept = route => {
+    evidence.heldRequests++;
+    const pending = gate.then(() => route.continue());
+    held.push(pending);
+    return pending;
+  };
+  if (local) await page.route(pattern, intercept);
+  try {
+    // bg_noc.js begins the production stack at DOMContentLoaded. Loading the
+    // parser scripts must not use the ten-second gameplay action deadline.
+    evidence.phase = 'navigation';
+    await page.goto(base, {waitUntil: 'domcontentloaded', timeout: 60000});
+    if (local) {
+      evidence.phase = 'disabled title';
+      const pending = await page.waitForFunction(() => !!(
+        document.querySelector('script[data-production-bootstrap="production_wrapper_guard.js"]') &&
+        document.querySelector('#btn-v736')?.disabled === true &&
+        window.__productionTitleReadiness?.ready === false
+      ), null, {timeout: 20000});
+      await pending.dispose();
+      await page.evaluate(() => document.querySelector('#btn-v736').click());
+      await page.waitForTimeout(150);
+      if (!evidence.heldRequests) throw Error('Wrapper hold never intercepted a request');
+      if (await page.evaluate(() => !!document.querySelector('#gd-mode-solo') || !!window.NM?._v736))
+        throw Error('Early title input entered campaign before production readiness');
+      evidence.earlyInputRejected = true;
+    }
+  } finally {
+    release();
+    // Removing an in-flight route can make Playwright release it twice.
+    // Drain the actual continuations before removing the handler.
+    if (local) {
+      try { await Promise.all(held); }
+      finally { await page.unroute(pattern, intercept); }
+    }
+  }
+  evidence.phase = 'production readiness';
+  const ready = await page.waitForFunction(() => !!(
+    window.TechOpsGoodBoysButtonHardFix?.VERSION >= 16 &&
+    window.TechOpsGoodBoysButtonHardFix.depsReady() &&
+    window.__productionTitleReadiness?.ready === true &&
+    document.querySelector('#btn-v736')?.disabled === false
+  ), null, {timeout: 20000});
+  await ready.dispose();
+  evidence.phase = 'ready';
+}
+
+// Mission metadata can appear while the home scene still owns input.
+// Keep one trusted edge per player and observe the real displacement before
+// releasing it. The caller independently checks both dogs for cross-talk.
+export async function moveLocalPlayer(page, player, origin) {
+  const key = player === 2 ? 'KeyD' : 'ArrowRight';
+  await page.keyboard.down(key);
+  try {
+    const moved = await page.waitForFunction(({player, origin}) => {
+      const n = window.NM;
+      const x = player === 2 ? n?._v736?.partner?.x : n?.x;
+      return Number.isFinite(x) && x - origin >= 25;
+    }, {player, origin}, {timeout: 1500});
+    await moved.dispose();
+  } finally {
+    await page.keyboard.up(key);
+  }
+}

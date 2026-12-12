@@ -4,43 +4,28 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {chromium,webkit,devices} from 'playwright';
 import {beginRuntimeEvidence} from './runtime_evidence_capture.mjs';
-import {enterLocalHiddenBay} from './good_dogs_coop_exit.mjs';
+import {enterLocalHiddenBay,openCoopTitle,moveLocalPlayer} from './good_dogs_coop_exit.mjs';
 import {clickGoodDogsLaunch,moveDogTo,driveMissionOne,mountFreshProperty,clearMissionTwoWithInput} from './good_dogs_route_driver.mjs';
 const base=process.env.BOT_BASE_URL||'http://127.0.0.1:4173/',out=process.env.BOT_OUT_DIR||'runtime-bot-artifacts';fs.mkdirSync(out,{recursive:true});
 const names=new Set((process.env.BOT_BROWSERS||'chromium,webkit').split(',')),results=[];
 for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  if(!names.has(name))continue;
- const browser=await type.launch({headless:true,...(name==='chromium'&&process.env.BOT_CHROMIUM_CHANNEL?{channel:process.env.BOT_CHROMIUM_CHANNEL}:{})});
+ const executable=process.env.BOT_CHROMIUM_EXECUTABLE||process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+ const browser=await type.launch({headless:true,...(name==='chromium'&&executable?{executablePath:executable}:name==='chromium'&&process.env.BOT_CHROMIUM_CHANNEL?{channel:process.env.BOT_CHROMIUM_CHANNEL}:{})});
  try{for(const mode of ['local','solo']){
   const context=await browser.newContext(mode==='solo'?{...devices['iPhone 13']}:{viewport:{width:1280,height:800}}),errors=[];
   // WebKit's desktop device emulation can omit maxTouchPoints. Declare the
   // capability explicitly so this fixture tests the product boundary, not UA.
   if(mode==='solo')await context.addInitScript(()=>{try{Object.defineProperty(Navigator.prototype,'maxTouchPoints',{configurable:true,get:()=>5});}catch{}});
   const page=await context.newPage();
-  let releaseBootstrap=()=>{};
-  if(mode==='local'){const gate=new Promise(resolve=>{releaseBootstrap=resolve;});await page.route('**/production_wrapper_guard.js?*',async route=>{await gate;await route.continue();});}
+  const title={};
   const snap=async label=>page.screenshot({path:path.join(out,`coop-${name}-${mode}-${label}.png`)});
   page.on('pageerror',e=>errors.push(String(e)));page.setDefaultTimeout(10000);
   let capture=null,jumpEvidence=null,exitEvidence=null;
   try{
    capture=await beginRuntimeEvidence(context,page,{out,prefix:`coop-${name}-${mode}`});
-   await page.goto(base,{waitUntil:'domcontentloaded'});
-   if(mode==='local'){
-    // Hold one production dependency and prove the title fails closed. Release
-    // it before using Playwright's trusted click; waiting on a disabled button
-    // would make the readiness test circular.
-    await page.waitForFunction(()=>window.TechOpsGoodBoysButtonHardFix?.VERSION>=16&&document.querySelector('script[data-production-bootstrap="production_wrapper_guard.js"]'),null,{timeout:20000});
-    await page.waitForFunction(()=>document.querySelector('#btn-v736')?.disabled===true&&window.__productionTitleReadiness?.ready===false);
-    await page.evaluate(()=>document.querySelector('#btn-v736')?.click());
-    await page.waitForTimeout(150);
-    if(await page.evaluate(()=>!!document.querySelector('#gd-mode-solo')||!!window.NM?._v736))throw Error('Early title input entered campaign before production readiness');
-    releaseBootstrap();
-    await page.waitForFunction(()=>window.TechOpsGoodBoysButtonHardFix?.depsReady()&&window.__productionTitleReadiness?.ready===true&&!document.querySelector('#btn-v736')?.disabled,null,{timeout:20000});
-    await clickGoodDogsLaunch(page);
-   }else{
-    await page.waitForFunction(()=>window.TechOpsGoodBoysButtonHardFix?.depsReady(),null,{timeout:20000});
-    await clickGoodDogsLaunch(page);
-   }
+   await openCoopTitle(page,base,mode,title);
+   await clickGoodDogsLaunch(page);
 	   await page.locator('#gd-mode-solo').waitFor();
 	   if(!await page.evaluate(()=>window.__productionBootstrapReady&&window.__techopsWrapperGuardInstalled&&window.__goodBoysShipFlightInstalled))throw Error('Selector appeared before required runtime dependencies');
 	   const localCapability=await page.evaluate(()=>({disabled:!!document.querySelector('#gd-mode-local')?.disabled,note:document.querySelector('#gd-local-device-note')?.textContent||'',available:window.TechOpsGoodDogsHomeScene?.localAvailable()}));
@@ -54,12 +39,13 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
    }else{
     await page.locator('#gd-mode-local').click();
     for(let i=1;i<=3;i++){await page.waitForFunction(shot=>window.__goodDogsHomeScene?.shot===shot,i);await snap('home-'+i);await page.locator('#gd-home-next').click();}
-    await page.waitForFunction(()=>window.NM?._v736?.m===1&&!window.S.inDialog);
+    await page.waitForFunction(()=>window.NM?._v736?.m===1&&window.S?.meta?._v736?.m===1&&
+      !window.S.inDialog&&window.TechOpsGoodDogsCoop?.active()&&!window.TechOpsGoodDogsCoop.blocked());
     const original=await page.evaluate(()=>({a:NM.x,b:NM._v736.partner.x}));
-    await page.keyboard.down('KeyD');await page.waitForTimeout(350);await page.keyboard.up('KeyD');
+    await moveLocalPlayer(page,2,original.b);
     const p2=await page.evaluate(()=>({a:NM.x,b:NM._v736.partner.x}));
     if(Math.abs(original.a-p2.a)>5||p2.b-original.b<25)throw Error('P2 input moved P1 or failed to move P2: '+JSON.stringify({original,p2}));
-    await page.keyboard.down('ArrowRight');await page.waitForTimeout(350);await page.keyboard.up('ArrowRight');
+    await moveLocalPlayer(page,1,p2.a);
     await page.waitForTimeout(150);const p1=await page.evaluate(()=>({a:NM.x,b:NM._v736.partner.x}));
     if(p1.a-p2.a<25||Math.abs(p1.b-p2.b)>10)throw Error('P1 input moved P2: '+JSON.stringify({p1,p2}));
     // Traverse together so the shared camera never abandons a player.
@@ -101,7 +87,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
    results.push({browser:name,mode,pass:true,controls:'real keyboard',m2CombatFixture:mode==='local',jumpEvidence,exitEvidence,evidence:await page.evaluate(()=>({mode:TechOpsGoodDogsCoop.mode(),mission:NM._v736.m,puzzles:S.meta._v736.pairPuzzles,home:__goodDogsHomeSceneExit}))});
   }catch(e){results.push({browser:name,mode,pass:false,error:String(e.stack||e),errors,jumpEvidence,exitEvidence:exitEvidence||e.exitEvidence||null,state:await page.evaluate(()=>({phase:window.__goodBoysOpeningPhase,error:window.__goodBoysOpeningErrorDetail,step:window.__err736p,x:window.NM?.x,p:window.NM?._v736?.partner,puzzle:window.NM?._v736?.pairPuzzle,meta:window.S?.meta?._v736,dialog:window.S?.inDialog,nightMode:window.S?.nightMode,mission:window.NM?._v736?.m,resolving:window.NM?._v736?.resolving,ending:window.NM?._v736?.ending,coopBlocked:!!window.TechOpsGoodDogsCoop?.blocked(),coopVersion:window.TechOpsGoodDogsCoop?.VERSION,wrapper:window.TechOpsProductionWrapperGuard?.health()})).catch(()=>null)});await snap('error').catch(()=>{});}
   finally{
-   releaseBootstrap();
+   results.at(-1).title=title;
    try{results.at(-1).artifacts=capture?await capture.finish():{trace:null,runtime:null,captureErrors:['Capture did not start']};}
    catch(error){results.at(-1).artifacts={trace:null,runtime:null,captureErrors:[String(error)]};}
    console.log(JSON.stringify(results.at(-1)));fs.writeFileSync(path.join(out,'coop.json'),JSON.stringify(results,null,2));await context.close();

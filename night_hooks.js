@@ -349,6 +349,7 @@ function nmCarMenu() {
   if(typeof window!=="undefined"&&window.TechOpsCombatAudio)opts.push({t:"Combat sound & captions",f:()=>window.TechOpsCombatAudio.openSettings(nmCarMenu)});
   opts.push({ t: "Back to the street.", f: closeDlg });
   dlg("🚗 THE CHARGER — where to?", `The engine idles. New Haven glows wet and neon.<br><small>Cleared districts stay cleared tonight. Pay scales with danger.</small>`, opts);
+  globalThis.TechOpsRide?.menu(NM);
 }
 
 function nmNextStage() {
@@ -470,7 +471,8 @@ function stepNM(dt) {
   const f = dt * 60, now = performance.now();
   // drive transition: frozen street, the car rolls
   if (NM.drive) {
-    NM.drive.t += dt * 1000;
+    if (NM.drive.ride && window.TechOpsRide) window.TechOpsRide.advance(NM,dt);
+    else NM.drive.t += dt * 1000;
     if (NM.drive.t >= NM.drive.dur) { const to = NM.drive.to; NM.drive = null; nmLoadDistrict(to); }
     return;
   }

@@ -89,8 +89,12 @@
     }
     return context;
   }
-  function unlock() {
-    if (!enabled()) {silence();return false;}
+  function engine() {
+    const ac = typeof AC !== 'undefined' ? AC : context;
+    return ac?.state==='running' && masterVolume()>0 && !globallyMuted() && !hidden() ? ac : null;
+  }
+  function unlock(streetGesture=false) {
+    if (!enabled() && !(streetGesture===true && masterVolume()>0 && !globallyMuted() && !hidden())) {silence();return false;}
     try {
       const ac = acquireContext(); if (!ac) return false;
       if (ac.state === 'suspended' && !resumePending) {
@@ -198,12 +202,15 @@
       {t:'Back',f:typeof back==='function'?back:()=>{if(typeof root.closeDlg==='function')root.closeDlg();}}
     ]); return true;
   }
-  function gesture() { if (allowed(world())) unlock(); }
+  function gesture() {
+    const n=world();
+    if (allowed(n) || (street(n)&&n.drive)) unlock(true);
+  }
   if (root.document && root.document.addEventListener) {
     root.document.addEventListener('pointerdown',gesture,{passive:true,capture:true});
     root.document.addEventListener('keydown',gesture,{passive:true,capture:true});
     root.document.addEventListener('visibilitychange',()=>{if(hidden())silence();});
   }
-  root.TechOpsCombatAudio = { VERSION:2, KEY, MAX_VOICES, CUES, emit, unlock, silence, configure, settings, caption, openSettings,
+  root.TechOpsCombatAudio = { VERSION:2, KEY, MAX_VOICES, CUES, emit, unlock, engine, silence, configure, settings, caption, openSettings,
     diagnostics:()=>({played:stats.played,dropped:stats.dropped,unavailable:stats.unavailable,voices:voices.length,contextState:context?context.state:'not-created'}) };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

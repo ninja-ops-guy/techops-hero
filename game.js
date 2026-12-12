@@ -430,7 +430,7 @@ const save = () => {
       return false;
     }
     const saveRevision = Math.max(Date.now(), Number(S._saveRevision || 0) + 1);
-    S._saveRevision = saveRevision;
+    // Only publish the new generation in memory after its bytes verify.
     const payload = JSON.stringify({ _profileSchemaVersion: PROFILE_SAVE_SCHEMA_VERSION, day: S.day, clock: S.clock, xp: S.xp, budget: S.budget, stress: S.stress, hp: S.hp, maxHp: S.maxHp, certs: S.certs, inv: S.inv, journal: S.journal, stats: S.stats, soft: S.soft, rep: S.rep, meta: S.meta, ach: S.ach, books: S.books, lab: S.lab, stressResist: S.stressResist, diff: S.diff, ngPlus: S.ngPlus, shadowDone: S.shadowDone, staff: S.staff, audited: S.audited, infra: S.infra, certDiscount: S.certDiscount || 0, _saveRevision: saveRevision });
     const standaloneMode = S.meta && S.meta._standaloneMode;
     const standaloneNight = standaloneMode === "nightcrawler";
@@ -456,25 +456,36 @@ const save = () => {
         let previousValid = false;
         try {
           const previous = JSON.parse(previousRaw);
-          previousValid = !!previous && typeof previous === "object" && !Array.isArray(previous);
+          previousValid = !!previous && typeof previous === "object" && !Array.isArray(previous)
+            && Number.isSafeInteger(previous.day) && previous.day > 0
+            && (previous._profileSchemaVersion === undefined ||
+                (Number.isInteger(previous._profileSchemaVersion) && previous._profileSchemaVersion >= 0 &&
+                 previous._profileSchemaVersion <= PROFILE_SAVE_SCHEMA_VERSION));
         } catch (e) { }
         writeVerified(previousValid ? "techops_save_bak" : "techops_save_corrupt_v1", previousRaw);
       }
     }
 
     writeVerified(targetKey, payload);
+    S._saveRevision = saveRevision;
 
     // The profile save remains backwards-compatible while a separate, plain-
     // data checkpoint makes CONTINUE resume the actual workday scene.
     if (!standaloneNight && !standaloneGoodDogs && S.map && !S.nightMode && !S.inBattle && !S.gameOver) {
       try {
         const snapshot = JSON.parse(JSON.stringify(S));
+        snapshot.dayInteraction = null; snapshot.paused = false;
         snapshot.inDialog = false; snapshot.inBattle = false; snapshot.moving = false;
         const checkpointPayload = JSON.stringify({ version: 2, day: S.day, savedAt: saveRevision, state: snapshot });
         writeVerified(DAY_CHECKPOINT_KEY, checkpointPayload);
         window.__techopsCheckpointError = null;
+        window.__techopsPartialNotified = false;
       } catch (checkpointError) {
         window.__techopsCheckpointError = String(checkpointError && checkpointError.stack || checkpointError);
+        if (!window.__techopsPartialNotified && !window.document?.hidden && typeof toast === "function") {
+          window.__techopsPartialNotified = true;
+          toast("Profile saved. Your exact position could not be saved. Free up browser storage before leaving.", 5800);
+        }
       }
     }
     window.__techopsSaveError = null;
@@ -482,7 +493,7 @@ const save = () => {
     return true;
   } catch (e) {
     window.__techopsSaveError = String(e && e.stack || e);
-    if (!window.__techopsSaveFailureNotified && typeof toast === "function") {
+    if (!window.__techopsSaveFailureNotified && !window.document?.hidden && typeof toast === "function") {
       window.__techopsSaveFailureNotified = true;
       toast("⚠️ Save unavailable — progress is still in memory. Check browser storage before closing the game.");
     }
@@ -491,7 +502,10 @@ const save = () => {
 };
 const normalizeLoadedProfile = d => {
   if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("invalid profile save envelope");
-  const fromVersion = Number.isInteger(d._profileSchemaVersion) ? d._profileSchemaVersion : 0;
+  if (!Number.isSafeInteger(d.day) || d.day < 1 || (d._profileSchemaVersion !== undefined && !Number.isInteger(d._profileSchemaVersion))) {
+    throw new Error("invalid Day profile header");
+  }
+  const fromVersion = d._profileSchemaVersion ?? 0;
   if (fromVersion < 0 || fromVersion > PROFILE_SAVE_SCHEMA_VERSION) {
     throw new Error(`unsupported profile save schema ${fromVersion}`);
   }
@@ -587,7 +601,9 @@ function loadDayCheckpoint(profile) {
     const raw = localStorage.getItem(DAY_CHECKPOINT_KEY), envelope = raw && JSON.parse(raw);
     const state = envelope && (envelope.version === 1 || envelope.version === 2) && envelope.state;
     if (!state || !state.map || !Array.isArray(state.npcs) || !Array.isArray(state.tickets) || Number(state.day) !== Number(profile && profile.day)) return null;
-    if (state.nightMode || state.inBattle || state.gameOver) return null;
+    if (state.nightMode || state.inBattle || state.gameOver || state.meta?._standaloneMode) return null;
+    if (!Array.isArray(state.map) || !state.map.length || !Number.isInteger(state.px) || !Number.isInteger(state.py) ||
+        !Array.isArray(state.map[state.py]) || state.px < 0 || state.px >= state.map[state.py].length) return null;
     // Continue loads the profile first, which may have rolled back to a backup.
     // A later scene from the same day must not replace that recovered state.
     const revision = profile._saveRevision;
@@ -611,7 +627,7 @@ function loadDayCheckpoint(profile) {
       Object.assign(npc, ticket);
       return npc;
     });
-    state.inDialog = false; state.inBattle = false; state.moving = false;
+    state.inDialog = false; state.inBattle = false; state.moving = false; state.paused = false; state.dayInteraction = null;
     return state;
   } catch (e) {
     window.__techopsCheckpointLoadError = String(e && e.stack || e);
@@ -1769,6 +1785,7 @@ function loop(t) {
   }
   if (nightFrame) inspectionBackdropWidth = inspectionBackdropHeight = 0;
   window.techOpsDayMixFrame?.(S,nightFrame||panelOpen||eodOpen);
+  window.TechOpsNightAmbience?.frame(S,S?.nightMode,!nightFrame||S?.nightMode?._nightwalker||nightRuntime?.blocked());
   if (window.TechOpsDayExperience) window.TechOpsDayExperience.syncHud();
   requestAnimationFrame(loop);
 }

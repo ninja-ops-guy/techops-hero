@@ -171,6 +171,7 @@
     const c = car733(), worst = c ? c[worstPart733()] : 100;
     dlg("🚗 THE CHARGER — where to?", `The engine idles. New Haven glows wet and neon.<br><small>Cleared districts stay cleared tonight. Pay scales with danger.` +
       (worst < 40 ? ` <b style="color:#ffb347">The ${worstPart733()} ${worst < 25 ? "is shot" : "is worn"} (${worst}%) — Waldo can fix that.</b>` : "") + `</small>`, opts);
+    window.TechOpsRide?.menu(NM);
   };
 
   // ---------- district load: scene setup + greeting ----------

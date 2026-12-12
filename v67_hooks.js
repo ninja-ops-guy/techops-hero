@@ -118,6 +118,9 @@
   function loadMix(){
     if(startMix)return;
     startMix=true;
+    const guard=document.createElement("script");
+    guard.src="runtime_shift_guard.js?v=20261212-night-drive";
+    document.head.appendChild(guard);
     for(const name of ["mixer","film"]){
       const style=document.createElement("link");
       style.rel="stylesheet";style.href="runtime_day_"+name+".css?v=20261212-sound";

@@ -61,6 +61,19 @@ restored.npcs[0].done = true;
 assert.strictEqual(restored.tickets[0].done, true, "ticket tracking must see interaction mutations after resume");
 assert.strictEqual(restored.inDialog, false, "blocking overlays never resume stale callbacks");
 assert.strictEqual(restored.moving, false, "held movement never replays after reload");
+const cleanScene=data.get(context.DAY_CHECKPOINT_KEY);
+for (const bad of [{px:-1},{py:8},{px:NaN},{map:[]},{map:"invalid"},{meta:{_standaloneMode:"nightcrawler"}}]) {
+  const damaged=JSON.parse(cleanScene);
+  Object.assign(damaged.state,bad);
+  data.set(context.DAY_CHECKPOINT_KEY,JSON.stringify(damaged));
+  assert.strictEqual(context.loadCheckpoint(profile),null,"Invalid positions and alternate modes cannot become a Day scene");
+}
+const heldModal=JSON.parse(cleanScene);
+heldModal.state.paused=true;heldModal.state.dayInteraction="inspect";
+data.set(context.DAY_CHECKPOINT_KEY,JSON.stringify(heldModal));
+assert.strictEqual(context.loadCheckpoint(profile).paused,false);
+assert.strictEqual(context.loadCheckpoint(profile).dayInteraction,null);
+data.set(context.DAY_CHECKPOINT_KEY,cleanScene);
 
 context.panelOpen = true;
 context.S.budget = 123;
@@ -94,6 +107,7 @@ localStorage.setItem = function(key, value) {
 context.S.budget = 124;
 assert.strictEqual(context.saveShift(), false, "quota failure while preserving rollback must block primary overwrite");
 assert.strictEqual(data.get("techops_save"), stablePrimary, "failed rollback preservation cannot destroy the last readable primary");
+assert.strictEqual(context.S._saveRevision,JSON.parse(stablePrimary)._saveRevision,"A rejected write keeps its original generation for retry");
 assert.match(context.window.__techopsSaveError, /QuotaExceededError/);
 localStorage.setItem = originalSetItem;
 
