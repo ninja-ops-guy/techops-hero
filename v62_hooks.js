@@ -45,11 +45,12 @@ workflowAction = function (a) {
 // ---------- 2. troubleshooting session guide (phase banner) ----------
 function v62Phase() {
   if (!B) return null;
-  if (B.verified) return { n: 5, name: "DOCUMENT & CLOSE", hint: "record the verified outcome before closing" };
-  if (B.stabilized || B.hp <= 0) return { n: 4, name: "VERIFY", hint: "confirm the technical state and the user’s real task" };
-  if (B.hyp) return { n: 3, name: "RESOLVE", hint: "execute the fix — hypothesis locked, damage +50%" };
-  if (B.uncertainty > 50) return { n: 1, name: "GATHER EVIDENCE", hint: "ask & inspect until uncertainty ≤ 50%" };
-  return { n: 2, name: "HYPOTHESIZE", hint: "name the root cause from the surviving branches" };
+  if (B.verified) return { n: 5, hint: "Record the verified outcome to close the ticket." };
+  if (B.stabilized || B.hp <= 0) return { n: 4, hint: "Check the repair and the caller’s original task." };
+  if (B.hyp) return { n: 3, hint: "Apply the fix supported by your evidence." };
+  if (B.hypFailed) return { n: 3, hint: "Choose a repair using your observations." };
+  if (B.confidence < 60) return { n: 1, hint: "Ask or inspect to reach 60% confidence." };
+  return { n: 2, hint: "Which cause fits the evidence?" };
 }
 const __origRenderBattleV62 = renderBattle;
 renderBattle = function () {
@@ -61,15 +62,13 @@ renderBattle = function () {
   if (!el) {
     el = document.createElement("div");
     el.id = "v62-phase";
-    el.style.cssText = "font-size:11px;letter-spacing:1px;color:#9fb7d9;background:#0d1420cc;border:1px solid #2a4a6a;border-radius:8px;padding:5px 12px;text-align:center;max-width:92%";
+    el.setAttribute("role", "status");
     scene.insertBefore(el, scene.firstChild);
   }
   const p = v62Phase();
   const steps = ["GATHER", "HYPOTHESIZE", "RESOLVE", "VERIFY", "DOCUMENT"];
-  el.innerHTML = steps.map((s2, i) =>
-    `<span style="color:${i + 1 === p.n ? "#ffd24a" : i + 1 < p.n ? "#4ade80" : "#4a5a6a"}">${i + 1 < p.n ? "✓" : i + 1 === p.n ? "▶" : "·"} ${s2}</span>`
-  ).join(' <span style="color:#2a4a6a">→</span> ') +
-  `<br><small style="color:#7fa0c0">${p.hint}</small>`;
+  const prompt = `<strong>${steps[p.n - 1]}</strong> ${p.hint}`;
+  if (el.innerHTML !== prompt) el.innerHTML = prompt;
 };
 
 // ---------- 3. south exit: clearly marked on the map ----------

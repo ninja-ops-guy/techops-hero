@@ -683,3 +683,24 @@ html body.good-boys-controls #good-dogs-touch button[data-utility]{transform:non
   html body #game-wrap #v55-nmbtns[data-night-combat-input="active"]{right:max(102px,calc(env(safe-area-inset-right) + 102px))!important;gap:1px!important}
   html body #game-wrap #v55-nmbtns[data-night-combat-input="active"]>.v55-nbtn{width:44px!important;min-width:44px!important}
 }
+
+/* Day investigations: show the current decision, keep prior reasoning in reach. */
+.ticket-interview-notes,.day-console .day-case-notes{margin-top:12px;font-size:14px;line-height:1.45;text-align:left}
+.ticket-interview-notes summary,.day-console .day-case-notes summary{display:list-item;min-height:44px;padding:10px 4px;color:#99e8d5;cursor:pointer;font-weight:600}
+.ticket-interview-notes summary:focus-visible,.day-console .day-case-notes summary:focus-visible{outline:2px solid #ffd47f;outline-offset:2px}
+.ticket-interview-notes ol,.ticket-interview-notes ul,.day-case-notes ol{margin:4px 0 10px;padding-left:24px}
+.ticket-interview-notes li,.day-case-notes li{margin-bottom:8px;overflow-wrap:anywhere}
+.ticket-interview-notes li p{margin:2px 0}
+.ticket-observation,.day-console .day-latest{border-left:3px solid #71d5b0;margin:8px 0 12px;padding:6px 10px;background:#10332f;color:#e7faf5}
+#battle-interview{width:min(100%,420px);color:#e6f5f6}
+#battle-interview .ticket-interview-notes{margin:0;background:#112129;border-radius:5px;padding:0 8px}
+#battle-interview details[open]{max-height:min(24vh,180px);overflow:auto}
+.day-console .day-pilot{min-width:0;color:inherit}
+.day-console .day-question{margin:0 0 10px;font-size:clamp(17px,2vw,22px);line-height:1.25}
+.day-console .day-pilot-actions{display:grid;gap:8px;min-width:0}
+.day-console .day-pilot-actions button{min-height:44px;white-space:normal;text-align:left}
+.day-console .doors-pane .day-case-notes summary{color:#17574d}
+.day-console .day-latest button{display:inline-block;min-height:44px;margin:0;padding:5px 2px;border:0;background:transparent;color:#a5efdd;text-decoration:underline;text-underline-offset:3px}
+.day-console .day-latest button:hover{background:transparent;color:#fff}
+#v62-phase{width:min(100%,420px);padding:7px 12px;background:#112129;color:#e6f5f6;border-radius:5px;text-align:left;font-size:13px;line-height:1.35}
+#v62-phase strong{margin-right:8px;color:#ffe08d}
