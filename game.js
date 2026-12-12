@@ -3149,10 +3149,12 @@ function initMusic(userInitiated = false) {
   };
   connect();
 }
-function setMusic(on) {
+function setMusic(on, options) {
   musicRequested = !!on;
   musicOn = musicRequested;
-  sfxMuted = !musicRequested; // one toggle rules all audio
+  // The HUD is the master toggle. A workstation track skip preserves the
+  // current effects preference, including an explicit mute.
+  if (!options?.musicOnly) sfxMuted = !musicRequested;
   $("btn-music").textContent = musicRequested ? "🔊" : "🔇";
   applyMusicRequest();
 }

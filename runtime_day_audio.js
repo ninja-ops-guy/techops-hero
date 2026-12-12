@@ -249,6 +249,8 @@
             const list = Array.isArray(sounds) ? sounds : [], index = list.findIndex(trackMatches);
             if (index < 0) return finish('not-found');
             selected = list[index];
+            // A late playlist response can arrive after a music-only skip.
+            if ((typeof musicRequested !== 'undefined' ? musicRequested : root.musicRequested) === false) return finish('muted');
             if (hidden() || !dayActive() || globallyMuted() || master('volMusic') <= 0) return finish('muted');
             try {
               playingWidget.setVolume(0);

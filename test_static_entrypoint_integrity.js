@@ -18,12 +18,13 @@ for(const src of ["good_boys_bible_world.js","good_boys_access_core_authority.js
 for(const src of ["v64_hooks.js","v70_hooks.js","v73_hooks.js","v74_hooks.js","v726_hooks.js","v727_hooks.js","v729_hooks.js","v730_hooks.js","campaign_act1.js"]){assert.strictEqual(refFor(src),src+"?v=20260920-revision-r1");}
 for(const src of ["good_boys_progression_authority.js","katrin_manchez.atlas.js"]){assert.strictEqual(refFor(src),src+"?v=20260912-local-coop-r3");}
 for(const src of ["v66_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20260928-day-field-r3");
-for(const src of ["game.js","v67_hooks.js","v76_hooks.js","campaign_world_visuals.js","runtime_day.js","runtime_day_world.js","runtime_day_audio.js"])assert.strictEqual(refFor(src),src+"?v=20261212-living-shift");
+for(const src of ["v67_hooks.js","v76_hooks.js","campaign_world_visuals.js","runtime_day.js","runtime_day_world.js"])assert.strictEqual(refFor(src),src+"?v=20261212-living-shift");
 assert.ok(html.includes('href="runtime_day_feedback.css?v=20261212-living-shift"'));
 for(const src of ["v68_hooks.js","v713_hooks.js","v715_hooks.js","sprite_hooks.js","runtime_day_cases.js"])assert.strictEqual(refFor(src),src+"?v=20261212-service-floor");
 for(const src of ["v54_hooks.js","v63_hooks.js","v72_hooks.js","v733_hooks.js","office_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261212-service-floor");
 for(const src of ["v62_hooks.js","v714_hooks.js","v718_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261207-ticket-flow");
-for(const src of ["campaign_native_act1.js","v55_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
+for(const src of ["game.js","runtime_day_audio.js","campaign_native_act1.js"])assert.strictEqual(refFor(src),src+"?v=20261212-shift-audio");
+for(const src of ["v55_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
 assert.ok(html.includes('href="runtime_day.css?v=20261212-service-floor"'));
 for(const [asset,version] of [["runtime_day_doors.js","20261212-service-floor"],["runtime_day_doors.css","20261212-service-floor"]]){
   const url=asset+"?v="+version;
