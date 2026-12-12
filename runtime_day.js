@@ -94,7 +94,7 @@
         else if(action==='authorize'){api.authorize(copy);feedback=def.authorization;}
         else if(action==='repair'){api.remediate(copy);feedback=def.remediation;sound='repair';}
         else if(action==='technical'){api.verifyTechnical(copy);feedback=def.technicalCheck;sound='verify';}
-        else if(action==='requester'){api.verifyRequester(copy);feedback=def.requesterCheck;sound='verify';}
+        else if(action==='requester'){api.verifyRequester(copy);feedback=def.requesterCheck;sound='restored';}
         if(root.TechOpsDayWorkplace&&root.TechOpsDayWorkplace.tracksField(station.caseId))root.TechOpsDayWorkplace.commitField(station.caseId,action,rec,copy);
         else{
           var old=gs().meta.dayCases[station.caseId];gs().meta.dayCases[station.caseId]=copy;
@@ -102,6 +102,7 @@
         }
       }
       if(action==='hypothesis'&&pilot(station)&&root.TechOpsDayDoors)feedback=root.TechOpsDayDoors.reason(station,rec,value,data.canonical?result:result2);
+      if(action==='observe'&&value==='printer_self_test')active.feed=true;
       active.notice=feedback||'Observation recorded.';active.error=false;cue(sound);if(refresh)render();return true;
     }catch(e){active.notice=e.message||String(e);active.error=true;cue('reject');if(refresh)render();return false;}
   }
@@ -111,7 +112,7 @@
     if(root[symbol])return Promise.resolve(root[symbol]);
     if(lazyScripts[file])return lazyScripts[file];
     lazyScripts[file]=new Promise(function(resolve,reject){
-      var script=root.document.createElement('script');script.src=file+'?v=20261212-service-floor';
+      var script=root.document.createElement('script');script.src=file+'?v=20261212-living-shift';
       script.onload=function(){if(root[symbol])resolve(root[symbol]);else failed();};
       function failed(){delete lazyScripts[file];script.remove();reject(new Error('Could not load '+file+'. Retry when the connection is available.'));}
       script.onerror=failed;root.document.head.appendChild(script);
@@ -131,7 +132,7 @@
     });return true;
   }
   function diagram(kind,repaired,id,evidence){
-    if(root.TechOpsDayDiagrams)return root.TechOpsDayDiagrams.render(kind,repaired,id,evidence);
+    if(root.TechOpsDayDiagrams){var feed=active.feed;active.feed=false;return root.TechOpsDayDiagrams.render(kind,repaired,id,evidence,feed);}
     if(!root.document||!root.document.head)return '<p>Equipment inspection</p>';
     var owner=active;
     if(!owner.diagramLoading&&!owner.diagramFailed){
@@ -258,6 +259,7 @@
     station=stationById(typeof station==='string'?station:station&&station.id);
     if(station&&station.id==='mike_desk'){if(!desktopNearby()||gs().inBattle)return false;var opened=root.TechOpsCampaignNativeAct1.openWorkstation();if(opened)clearRouteMark('mike_desk');return opened;}
     if(!guard(station))return false;
+    if(station.id==='west_rack'){unlock();clearRouteMark(station.id);return openWorkplace('west');}
     if(station.caseId&&(!root.TechOpsDayCases.ids().includes(station.caseId)||(['laptop_dock_link','printer_queue_blocked'].includes(station.caseId)&&!(root.TechOpsDayWorkplace&&root.TechOpsDayWorkplace.tracksField(station.caseId)))))return openWorkplace('field',station.id);
     if(station.ticketId&&CANON[station.ticketId]){
       var state=campaign(),followup=state.flags.tuesday_morning_reached&&root.TechOpsCampaign.workdayHandoff(state).find(function(item){return item.ticketId===station.ticketId;});
@@ -283,7 +285,7 @@
     var I=root.TechOpsCampaignInvestigations,rec=I&&I.getRecord(C,ticketId);
     if(rec&&(rec.phase==='workaround_verify'||rec.technicalCheckPassed)){
       var shown=I.fieldVerification(ticketId,data.requester,rec,function(){return owner===targetMenuOwner&&requesterNearby(ticketId)&&gs().inDialog;},function(){
-        clearRouteMark(contactKey);cue('verify');
+        clearRouteMark(contactKey);cue(rec.technicalCheckPassed?'restored':'verify');
       });
       var owner=targetMenuOwner;return shown;
     }
@@ -403,6 +405,7 @@
   }
   function openBoard(){
     var s=gs();if(!isDay()||s.inDialog||s.inBattle)return;
+    unlock();
     returnFocus=root.document.activeElement;
     root.dlg('FIELD SERVICE BOARD','<p role="status">Opening the shift queue…</p>',[{t:'Back to floor',f:exit}]);
     var owner=++workplaceLoadOwner;
@@ -430,6 +433,11 @@
     if(e.target.tagName==='INPUT'||/^(Arrow| |Enter$|[wasdemv]$)/i.test(e.key))e.stopPropagation();
   }
   if(root.document)root.document.addEventListener('keydown',keydown,true);
+  root.TechOpsDayLink={status(s){
+    const a=s?.meta?.workplace?.west;
+    if(!Array.isArray(a)||!a.length)return 'idle';
+    return a.includes('meeting')&&a.includes('print')?'complete':a.includes('test')?'restored':a.includes('seat')?'carrier':'reported';
+  }};
   root.TechOpsDayExperience={VERSION:2,targetResolution:targetResolution,loadWorkplace:loadWorkplace,openWorkplace:openWorkplace,standupScene:standupScene,sideDeskNearby:sideDeskNearby,openDevice:openDevice,talk:talk,interact:interact,routeTo:routeTo,clearRoute:clearRouteMark,requireDesk:requireDesk,desktopNearby:desktopNearby,release:release,exit:exit,render:render,syncHud:syncHud,workstationSkin:workstationSkin,transact:transact,active:function(){return active;},openBoard:openBoard};
 })(typeof globalThis!=='undefined'?globalThis:this);
 

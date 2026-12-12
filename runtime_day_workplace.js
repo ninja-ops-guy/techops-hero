@@ -20,12 +20,12 @@
     (s.tickets||[]).forEach(function(ticket){if(!ticket.done&&!ticket.ambient&&ticket.critical)priority=1;});
     var room=null;
     Object.keys(model().ROOMS).forEach(function(id){if(!s.room&&root.TechOpsDayWorld.at(model().ROOMS[id].stationId))room=id;});
-    return {day:s.day,clock:s.clock,budget:s.budget,fieldCases:s.meta.dayCases||{},urgentLocalPriority:priority,atDesk:field().desktopNearby(),atRoom:room};
+    return {day:s.day,clock:s.clock,budget:s.budget,fieldCases:s.meta.dayCases||{},urgentLocalPriority:priority,atDesk:field().desktopNearby(),atRack:!s.room&&root.TechOpsDayWorld.at("west_rack"),atRoom:room};
   }
   function loadScript(file,symbol){
     if(root[symbol])return Promise.resolve(root[symbol]);
     return new Promise(function(resolve,reject){
-      var script=root.document.createElement('script');script.src=file+'?v=20261212-service-floor';
+      var script=root.document.createElement('script');script.src=file+'?v=20261212-living-shift';
       script.onload=function(){if(root[symbol])resolve(root[symbol]);else fail();};
       function fail(){script.remove();reject(new Error('Workplace tools could not load. Retry the board.'));}
       script.onerror=fail;root.document.head.appendChild(script);
@@ -33,7 +33,8 @@
   }
   function load(){
     if(loading)return loading;
-    loading=Promise.all([loadScript('runtime_day_workplace_cases.js','TechOpsDayWorkplaceCases'),loadScript('runtime_day_workplace_model.js','TechOpsDayWorkplaceModel')]).then(function(){
+    loading=Promise.all([loadScript('runtime_day_workplace_cases.js','TechOpsDayWorkplaceCases'),loadScript('runtime_day_workplace_model.js','TechOpsDayWorkplaceModel'),
+      loadScript('runtime_day_west.js','TechOpsWestView'),loadScript('runtime_day_patchbay.js','TechOpsPatchBay')]).then(function(){
       root.TechOpsDayCases.register(root.TechOpsDayWorkplaceCases.CASES);
       root.TechOpsDayWorld.registerStations(root.TechOpsDayWorkplaceCases.STATIONS);
       return root.TechOpsDayWorkplace;
@@ -41,8 +42,13 @@
     return loading;
   }
   function theme(){
-    var doc=root.document;if(doc.getElementById('day-workplace-theme'))return;
-    var link=doc.createElement('link');link.id='day-workplace-theme';link.rel='stylesheet';link.href='runtime_day_workplace.css?v=20261212-service-floor';
+    var doc=root.document;
+    if(!doc.getElementById('day-patchbay-theme')){
+      var sheet=doc.createElement('link');sheet.id='day-patchbay-theme';sheet.rel='stylesheet';sheet.href='runtime_day_patchbay.css?v=20261212-living-shift';
+      sheet.onerror=()=>sheet.remove();doc.head.appendChild(sheet);
+    }
+    if(doc.getElementById('day-workplace-theme'))return;
+    var link=doc.createElement('link');link.id='day-workplace-theme';link.rel='stylesheet';link.href='runtime_day_workplace.css?v=20261212-living-shift';
     link.onerror=function(){link.remove();};doc.head.appendChild(link);
   }
   function valid(owner){var s=gs();return !!(owner&&current===owner&&owner.token===serial&&s===owner.state&&s.day===owner.day&&s.map===owner.map&&s.inDialog&&unlocked());}
@@ -215,7 +221,7 @@
   }
   function reportView(data,ctx){
     var pending=data.remote.filter(function(r){return r.status!=='complete';});
-    return header('Shift report and handoff','')+releaseSummary(data.release)+
+    return header('Shift report and handoff','')+root.TechOpsWestView.summary(record().west,button)+releaseSummary(data.release)+
       '<div class="workplace-metrics">'+metric('remote restored',data.remoteResolved)+metric('handed off',data.remoteHandedOff)+metric('room checks',data.stats.roomChecks)+metric('procurement spent','$'+data.stats.spent)+'</div>'+
       '<h3>Room coverage today</h3><ul>'+data.rooms.map(function(r){return '<li>'+esc(r.label+' · '+(r.ready?'verified with remote office':r.checks.length+'/'+r.total+' checks'))+'</li>';}).join('')+'</ul>'+
       '<h3>Remaining remote work</h3>'+(pending.length?'<ul>'+pending.map(function(r){return '<li><b>'+esc(r.definition.requester)+'</b> — '+esc(r.status)+'<br>'+esc(r.disposition?r.disposition.owner+': '+r.disposition.reason:'Owner: Mike. Next step: '+r.phase+'.')+'</li>';}).join('')+'</ul>':'<p>Every remote requester has confirmed their task.</p>')+
@@ -228,7 +234,10 @@
     var content='',data,ctx;
     try{
       ctx=context();data=model().summary(record(),ctx);owner.revision=data.revision;
-      if(owner.tab==='release')content=releaseView(data.release,ctx);
+      if(owner.tab==='west'){
+        owner.west=model().westState(record().west||[]);
+        content=root.TechOpsWestView.html(owner.west,ctx,owner,button,esc);
+      }else if(owner.tab==='release')content=releaseView(data.release,ctx);
       else if(owner.tab==='inventory')content=inventoryView(data);
       else if(owner.tab==='asset')content=assetView(data);
       else if(owner.tab==='procurement')content=procurementView(data);
@@ -239,12 +248,19 @@
       else if(owner.tab==='report')content=reportView(data,ctx);
       else content=overview(data,ctx);
     }catch(error){content=header('Saved workplace record needs attention',error.message)+'<p>The existing save has been preserved.</p>';}
-    var tabs=[['overview','Overview'],['release','Linked reports'],['field','Field calls'],['rooms','Rooms'],['inventory','Assets'],['remote','Remote'],['report','Handoff']];
+    var tabs=[['overview','Overview'],['west','West Wing'],['release','Drawings'],['field','Field calls'],['rooms','Rooms'],['inventory','Assets'],['remote','Remote'],['report','Handoff']];
     box.onclick=null;
-    box.innerHTML='<section class="workplace-shell" data-section="'+esc(owner.tab)+'" aria-label="Workplace operations"><header class="workplace-top"><div><small>DAY '+esc(gs().day)+' · '+time(gs().clock)+' · $'+esc(gs().budget)+'</small><strong>WORKPLACE OPERATIONS</strong></div>'+button('Return to floor','close')+'</header><nav class="workplace-tabs" aria-label="Workplace sections">'+tabs.map(function(tab){return button(tab[1],'tab',tab[0],' aria-current="'+(owner.tab===tab[0]?'page':'false')+'"');}).join('')+'</nav><main class="workplace-content">'+(owner.notice&&owner.tab!=='release'?'<p class="workplace-feedback" role="status" data-error="'+owner.error+'">'+esc(owner.notice)+'</p>':'')+content+'</main></section>';
+    box.innerHTML='<section class="workplace-shell" data-section="'+esc(owner.tab)+'" aria-label="Workplace operations"><header class="workplace-top"><div><small>DAY '+esc(gs().day)+' · '+time(gs().clock)+' · $'+esc(gs().budget)+'</small><strong>WORKPLACE OPERATIONS</strong></div>'+button('Return to floor','close')+'</header><nav class="workplace-tabs" aria-label="Workplace sections">'+tabs.map(function(tab){return button(tab[1],'tab',tab[0],' aria-current="'+(owner.tab===tab[0]?'page':'false')+'"');}).join('')+'</nav><main class="workplace-content">'+(owner.notice&&owner.tab!=='release'&&owner.tab!=='west'?'<p class="workplace-feedback" role="status" data-error="'+owner.error+'">'+esc(owner.notice)+'</p>':'')+content+'</main></section>';
     var view=owner.view=(owner.view||0)+1;
     box.querySelectorAll('[data-workplace-action]').forEach(function(el){el.onclick=function(){if(!valid(owner)||owner.view!==view||el.isConnected===false||el.disabled)return false;return handle(el.dataset.workplaceAction,el.dataset.value,owner);};});
-    var pane=box.querySelector('.workplace-content');if(pane)pane.scrollTop=owner.tab==='release'?0:scrollTop;
+    var pane=box.querySelector('.workplace-content');if(pane)pane.scrollTop=owner.tab==='release'||owner.tab==='west'?0:scrollTop;
+    if(owner.tab==='west'&&owner.west){
+      root.TechOpsPatchBay.bind(box,owner.west,function(action){
+        if(valid(owner)&&view===owner.view)return handle('west_'+action,null,owner);
+      });
+      root.TechOpsWestView.focus(box,pane,owner);
+      return true;
+    }
     var buttons=Array.from(box.querySelectorAll('[data-workplace-action]'));
     var same=buttons.find(function(b){return !b.disabled&&b.dataset.workplaceAction===oldAction&&b.dataset.value===oldValue;});
     var focus=same||box.querySelector('[data-workplace-heading]');if(focus)focus.focus({preventScroll:true});
@@ -301,6 +317,7 @@
     owner=owner||current;if(!valid(owner))return false;
     try{
       if(ASSET_ACTIONS.includes(action)&&!field().desktopNearby())throw new Error('Use Mike’s workstation to change stock, inspect returns or receive equipment.');
+      if(action.startsWith('west_')&&owner.tab!=='west')throw new Error('Reopen the West Wing incident first.');
       var next=copy(record()),result=model().apply(next,action,payload,context());
       if(result.changed)checkpoint(next,result);
       owner.notice=result.message||'This step is already recorded.';owner.error=false;
@@ -310,7 +327,7 @@
         if(action==='release_observe')sound='clue';
         if(action==='release_repair')sound='repair';
         if(action==='release_assembly'&&next.release.assemblyStale)sound='inspect';
-        root.TechOpsDayAudio.emit(sound);
+        root.TechOpsDayAudio.emit(result.sound||sound);
       }
       render();return true;
     }catch(error){owner.notice=error.message;owner.error=true;if(root.TechOpsDayAudio)root.TechOpsDayAudio.emit('reject');render();return false;}
@@ -345,7 +362,7 @@
   function reportHTML(){
     var s=gs();if(!s||!s.meta.workplace)return '';
     if(!model())return '<br><br><b>Workplace operations</b><br><small>Workplace progress is saved. Reopen the workplace board for the detailed handoff.</small>';
-    try{var data=model().summary(s.meta.workplace,context());return '<br><br><b>Workplace operations</b><br><small>Rooms ready today: '+data.rooms.filter(function(r){return r.ready;}).length+'/2 · Field jobs verified: '+data.fieldCompleted+' · Remote restored: '+data.remoteResolved+' · Remote open: '+data.remoteOpen+' · Handed off: '+data.remoteHandedOff+'<br>Assets available: '+data.assets.filter(function(a){return a.status==='available';}).length+' · Pending deliveries: '+data.orders.filter(function(o){return o.status==='ordered';}).length+'</small>';}catch(_){return '<br><small>Workplace report unavailable; the saved record has been preserved.</small>';}
+    try{var data=model().summary(s.meta.workplace,context());return '<br><br><b>Workplace operations</b><br><small>'+(s.meta.workplace.west?'West Wing · '+model().westState(s.meta.workplace.west).verified+'/3 workflows verified<br>':'')+'Rooms ready today: '+data.rooms.filter(function(r){return r.ready;}).length+'/2 · Field jobs verified: '+data.fieldCompleted+' · Remote restored: '+data.remoteResolved+' · Remote open: '+data.remoteOpen+' · Handed off: '+data.remoteHandedOff+'<br>Assets available: '+data.assets.filter(function(a){return a.status==='available';}).length+' · Pending deliveries: '+data.orders.filter(function(o){return o.status==='ordered';}).length+'</small>';}catch(_){return '<br><small>Workplace report unavailable; the saved record has been preserved.</small>';}
   }
   root.TechOpsDayWorkplace={VERSION:1,load:load,open:open,release:release,close:close,active:function(){return current;},render:render,transact:transact,tracksField:tracksField,commitField:commitField,reportHTML:reportHTML};
 })(typeof globalThis!=='undefined'?globalThis:this);

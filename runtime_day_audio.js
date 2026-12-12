@@ -6,13 +6,20 @@
   'use strict';
   if (!root || root.TechOpsDayAudio) return;
   const KEY = 'techops_hero_day_audio_v1';
+  // [Hz, offset, length, optional end Hz, peak]. Short triangular
+  // sweeps give the key, ferrule and latch different attack transients.
   const CUES = Object.freeze({
-    inspect: [[440, .00, .055], [660, .04, .06]],
-    clue: [[587, .00, .08], [880, .07, .12]],
-    reject: [[196, .00, .08], [165, .075, .1]],
-    repair: [[330, .00, .05], [440, .055, .06], [554, .115, .08]],
-    verify: [[523, .00, .08], [659, .085, .09], [784, .17, .15]],
-    transition: [[220, .00, .09], [330, .065, .13]]
+    inspect: [[940,0,.024,330,.058], [410,.015,.032,235,.035]],
+    trace: [[622,0,.074,880], [932,.088,.078,1244,.048]],
+    clue: [[587,0,.084], [880,.064,.14]],
+    reject: [[220,0,.09,174], [164,.08,.105,138]],
+    seat: [[430,0,.058,132,.09], [2170,.043,.019,850], [720,.05,.04,235]],
+    repair: [[860,0,.035,320], [330,.045,.075], [494,.103,.095]],
+    linkup: [[330,0,.12,659], [988,.093,.17]],
+    callback: [[659,0,.115], [784,.035,.09,0,.029], [659,.144,.13]],
+    verify: [[523,0,.09], [784,.065,.15]],
+    restored: [[392,0,.14], [523,.05,.17], [659,.11,.2], [1046,.18,.275,0,.05]],
+    transition: [[220,0,.09], [330,.065,.13]]
   });
   let preferences = { volume: .5 };
   try {
@@ -99,10 +106,12 @@
         const osc = context.createOscillator(); voice.nodes.push(osc);
         const gain = context.createGain(); voice.nodes.push(gain);
         const start = t + note[1], end = start + note[2];
-        osc.type = type === 'reject' ? 'triangle' : 'sine';
+        const sweep = note[3];
+        osc.type = sweep ? 'triangle' : 'sine';
         osc.frequency.setValueAtTime(note[0], start);
+        if (sweep) osc.frequency.exponentialRampToValueAtTime(sweep, end);
         gain.gain.setValueAtTime(.0001, start);
-        gain.gain.linearRampToValueAtTime(.075, start + .008);
+        gain.gain.linearRampToValueAtTime(note[4] || .065, start + (sweep ? .0015 : .007));
         gain.gain.exponentialRampToValueAtTime(.0001, end);
         osc.connect(gain); gain.connect(bus);
         if (index === notes.length - 1) { voice.end = end + .005; osc.onended = () => dispose(voice); }

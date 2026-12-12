@@ -99,6 +99,86 @@ async function boot(options={}){
   return {ctx,C,get P(){return ctx.TechOpsDayWorkplace;},W,X,get M(){return ctx.TechOpsDayWorkplaceModel;},F,storage,canonical,move,control,click,input,transact,state,surface,prepareField,openRequest,diagnoseRemote,html:()=>ctx.document.getElementById('dlg-text').innerHTML};
 }
 
+async function diagnoseWest(){
+  const b=await boot();
+  assert(b.P.open('west'));
+  for(const step of ['receive','labels','call','compare','link'])assert(b.click('west_'+step));
+  return b;
+}
+test('West Wing work rechecks the open incident, physical rack and change approval at each step',async()=>{
+  const b=await diagnoseWest(),before=b.state();
+  assert.equal(b.transact('west_trace'),false);
+  assert.deepEqual(b.state(),before);
+  b.move('west_rack');
+  assert(b.P.open('report'));
+  assert.equal(b.transact('west_trace'),false);
+  assert.deepEqual(b.state(),before);
+  assert(b.P.open('west'));
+  assert(b.transact('west_trace'));
+  assert(b.transact('west_inspect'));
+  const inspected=b.state(),authorization=b.control('west_authorize');
+  assert.equal(b.transact('west_seat'),false);
+  assert.equal(authorization.onclick(),false,'A control from the previous view must stay inert');
+  assert.deepEqual(b.state(),inspected);
+  assert(b.click('west_authorize'));
+  b.move('mike_desk');
+  const authorized=b.state(),writes=b.ctx.saveCalls;
+  assert.equal(b.transact('west_seat'),false,'A saved approval does not put Mike at the rack');
+  assert.deepEqual(b.state(),authorized);
+  assert.equal(b.ctx.saveCalls,writes);
+});
+test('West Wing callbacks resume mid-incident and commit the final reward, promotion and aging exactly once',async()=>{
+  const original=await diagnoseWest();
+  original.move('west_rack');
+  assert(original.P.open('west'));
+  assert(original.transact('west_trace'));
+  assert(original.transact('west_inspect'));
+  assert(original.click('west_authorize'));
+  assert(original.transact('west_seat'));
+  assert(original.click('west_test'));
+  assert(original.click('west_meeting'));
+  const b=await boot({restored:JSON.parse(original.ctx.persisted)});
+  assert(b.P.open('west'));
+  assert.deepEqual(b.state(),original.state());
+  assert.equal(b.P.active().west.verified,1);
+  assert.equal(b.ctx.S.xp,0);
+  assert.equal(b.ctx.saveCalls,0);
+  for(const step of ['sync','reconcile','scan'])assert(b.click('west_'+step));
+  const before=b.state(),checkpoint=b.ctx.persisted;
+  assert.equal(b.P.active().west.verified,2);
+  assert.equal(before.xp,0);
+  assert.equal(before.clock,565);
+  assert.deepEqual(before.tickets.map(t=>t.age),[32,25,9,4]);
+  for(const failure of ['false','throw']){
+    b.ctx.saveMode=failure;
+    const writes=b.ctx.saveCalls;
+    assert.equal(b.click('west_print'),false);
+    assert.equal(b.ctx.saveCalls,writes+1,'The final action reached the checkpoint sink');
+    assert.equal(b.ctx.persisted,checkpoint);
+    assert.deepEqual(b.state(),before);
+    assert.equal(b.P.active().west.verified,2);
+  }
+  b.ctx.saveMode='ok';
+  const finalButton=b.control('west_print');
+  assert(finalButton.onclick());
+  const after=b.state(),writes=b.ctx.saveCalls;
+  assert.equal(b.P.active().west.complete,true);
+  assert.equal(after.xp,30);
+  assert.equal(after.rep.Engineering,2);
+  assert.equal(after.pendingPromo,'Senior Technician');
+  assert.equal(after.clock,567);
+  assert.deepEqual(after.tickets.map(t=>t.age),[34,27,9,4]);
+  assert.equal(finalButton.onclick(),false);
+  assert.deepEqual(b.state(),after);
+  assert.equal(b.ctx.saveCalls,writes);
+  const restored=await boot({restored:JSON.parse(b.ctx.persisted)});
+  assert(restored.P.open('west'));
+  assert.deepEqual(restored.state(),after);
+  restored.transact('west_print');
+  assert.deepEqual(restored.state(),after);
+  assert.equal(restored.ctx.saveCalls,0);
+  assert.equal(b.storage.getItem(b.C.SAVE_KEY||'techops_hero_campaign_v1'),b.canonical);
+});
 test('inventory actions require the physical desk and save one budget/time transaction',async()=>{
   const b=await boot();assert(!b.X.desktopNearby());assert(b.P.open('procurement'));
   const before=b.state();assert.equal(b.transact('order',{catalogId:'keyboard'}),false);assert.deepEqual(b.state(),before);assert.equal(b.ctx.saveCalls,0);

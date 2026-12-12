@@ -223,9 +223,61 @@
     Object.keys(REMOTE_DEFINITIONS).forEach(function(id){remote[id]={id:id,openedDay:day,openedClock:OPEN,phase:'queued',status:'open',consent:false,evidence:[],ruledOut:[],hypothesis:null,authorized:false,fixApplied:false,technicalVerified:false,requesterVerified:false,disposition:null,completedDay:null};});
     return {version:VERSION,revision:0,day:day,nextOrder:1,assets:assets,orders:[],rooms:{harbor_meet:roomState(day),orchard_teams:roomState(day)},roomAssets:{harbor_meet:'OPS-MEET-001',orchard_teams:'OPS-TEAMS-001'},roomAwards:{harbor_meet:0,orchard_teams:0},remote:remote,release:newRelease(),fieldAwards:{},ledger:[],stats:{assetMoves:0,remoteResolved:0,remoteHandedOff:0,roomChecks:0,roomsReady:0,spent:0}};
   }
+  // INC-307 is a saved sequence of decisions. Replaying the sequence derives
+  // every light, piece of evidence and work outcome, including after Continue.
+  function step(label,minutes,requires,message,sound,physical){
+    return {label,minutes,requires:requires?requires.split(' '):[],message,sound,physical:!!physical};
+  }
+  const WEST=freeze({
+    receive:step('Ask what happened after the beep',2,'','Receiving · “The beep was good. Then the circle spun. I have six cartons here and no receipt.”','callback'),
+    labels:step('Check the label desk',2,'receive','Label desk · “It still prints a test page. My last carton was 615. There’s nothing new in the list.”','callback'),
+    call:step('Call Cedar room by phone',2,'receive','Cedar room · “The whole call dropped. We rang them back from East and got straight through.”','callback'),
+    compare:step('Compare the two wings',2,'labels call','East can reach Receiving and the call service. West still has power. All three feeds stopped when SW-2 lost carrier on port 7.','clue'),
+    app:step('Receiving service is down',2,'compare','An outage there would affect both wings. It also wouldn’t account for the call dropping.','reject'),
+    power:step('The West Wing lost power',2,'compare','The scanner and printer still work locally. The floor switch is on backup power and its local ports are up.','reject'),
+    link:step('One shared uplink is down',2,'compare','The wiring register maps the West Wing uplink to W-07. Inspect the path before requesting a change.','clue'),
+    trace:step('Trace W-07',1,'link','W-07 runs to SW-2 port 7. The other three circuits have carrier.','trace',true),
+    inspect:step('Inspect the connector',1,'trace','The plug sits short of the latch. The lead is intact. The port has no carrier.','inspect',true),
+    authorize:step('Get clearance from Network Ops',1,'inspect','Network Ops confirms the maintenance crew is clear and approves reseating W-07 only. Receiving will hold new scans.','callback',true),
+    seat:step('Seat the loose lead',2,'authorize','The latch clicks. Port 7 lights up. Keep the batch on hold until you check both directions.','seat',true),
+    test:step('Verify the path in both directions',2,'seat','Carrier steady. The West test station reached the service and received its reply. Three callbacks are still open.','linkup'),
+    meeting:step('Rejoin from Cedar room',2,'test','Cedar room · “We’re back in our own room. They can see the sample and hear us.”','callback'),
+    sync:step('Read the pending scanner batch',2,'test','Six pending scans, but the server has a receipt for carton 616. The acknowledgement was lost when the link dropped.','clue'),
+    resend:step('Replay all six scans',2,'sync','Preview stopped. Carton 616 is already on the order. Sending all six would count it twice.','reject'),
+    reconcile:step('Match 616 and send only 617–621',2,'sync','Receipt matched to 616. Five new receipts returned. Nothing remains in the retry queue.','repair'),
+    scan:step('Confirm the count with Receiving',2,'reconcile','Receiving · “Six on the pallet, six on the order. I’ve released them to the label desk.”','callback'),
+    print:step('Check the six printed labels',2,'scan','Label desk · “Six labels. I checked them against the cartons. One of each.”','callback')
+  });
+  function westAllowed(a,id){
+    return own(WEST,id)&&!a.includes(id)&&WEST[id].requires.every(x=>a.includes(x))&&
+      !(['app','power'].includes(id)&&a.includes('link'))&&!(id==='resend'&&a.includes('reconcile'));
+  }
+  function westState(a){
+    assert(Array.isArray(a)&&a.length<=Object.keys(WEST).length,'Invalid West Wing history.');
+    const seen=[];
+    for(const id of a){
+      assert(typeof id==='string'&&westAllowed(seen,id),'Invalid West Wing sequence. The existing save is unchanged.');
+      seen.push(id);
+    }
+    const has=id=>seen.includes(id);
+    const verified=['meeting','scan','print'].filter(has).length;
+    return {events:seen,verified,complete:verified===3,traced:has('trace'),inspected:has('inspect'),authorized:has('authorize'),fixed:has('seat')};
+  }
+  function applyWest(next,id,context,result){
+    const a=next.west||(next.west=[]);
+    assert(own(WEST,id),'Unknown West Wing action.');
+    const task=WEST[id];
+    if(task.physical)assert(context.atRack===true,'Return to the West Wing patch rack for this step.');
+    if(a.includes(id)){result.message=task.message;return;}
+    assert(westAllowed(a,id),'Check the current work order before taking this action.');
+    a.push(id);
+    const done=westState(a).complete;
+    Object.assign(result,{changed:true,minutes:task.minutes,message:task.message,xp:done?30:0,rep:done?1:0,sound:done?'restored':task.sound});
+  }
   function validate(record){
     assert(plain(record)&&record.version===VERSION,'Unsupported workplace record.');
     assert(integer(record.revision)&&integer(record.day,1)&&integer(record.nextOrder,1),'Malformed workplace revision or day.');
+    if(own(record,'west'))westState(record.west);
     if(own(record,'release'))validateRelease(record.release,record.day);
     assert(Array.isArray(record.assets)&&record.assets.length<=40&&Array.isArray(record.orders)&&record.orders.length<=17,'Malformed asset or purchase register.');
     var tags=new Set(),serials=new Set();
@@ -302,6 +354,9 @@
     var req=record.remote[requestId];assert(req,'Unknown remote request.');
     var p=priority(req,context),local=context.urgentLocalPriority;
     if(req.status==='complete'||req.status==='handed_off')return {allowed:false,priority:p,reason:req.status==='complete'?'The requester already verified this task.':'The receiving team owns the physical handoff.'};
+    if(req.phase==='queued'&&p>1&&record.west?.includes('link')&&!record.west.includes('test')){
+      return {allowed:false,priority:p,reason:'Three West Wing teams are offline. Verify the uplink before starting lower-priority support.'};
+    }
     if(Number.isFinite(local)&&local<p)return {allowed:false,priority:p,reason:'A higher-priority office incident needs attention first. Defer or hand off this request with an owner.'};
     if(context.clock+remainingMinutes(req)>CLOSE)return {allowed:false,priority:p,reason:'There is not enough shift time for the remaining support and verification. Record a handoff.'};
     return {allowed:true,priority:p,reason:'Support can proceed within the remaining shift.'};
@@ -442,6 +497,7 @@
         var req=remote(payload.requestId);assert(['deferred','escalated'].includes(req.status),'Only a deferred or escalated request can be resumed here.');var allowed=admission(next,req.id,context);assert(allowed.allowed&&context.clock+remainingMinutes(req)+1<=CLOSE,allowed.allowed?'There is not enough shift time to resume and verify this request.':allowed.reason);req.status='open';req.disposition=null;changed('Support resumed at the last verified step; requester consent and observations are retained.',1);break;
       }
       default:
+        if(typeof action==='string'&&action.startsWith('west_')){applyWest(next,action.slice(5),context,result);break;}
         assert(typeof action==='string'&&own(RELEASE.steps,action),'Unknown workplace action.');
         applyRelease(next,action,payload,context,result);
     }
@@ -450,5 +506,5 @@
     next.revision=record.revision+1;next.ledger.push({revision:next.revision,day:context.day,action:action,message:result.message});next.ledger=next.ledger.slice(-80);validate(next);
     Object.keys(record).forEach(function(key){delete record[key];});Object.keys(next).forEach(function(key){record[key]=next[key];});return result;
   }
-  return freeze({VERSION:VERSION,CATALOG:CATALOG,REPAIR:REPAIR,ROOMS:ROOMS,RELEASE:RELEASE,REMOTE_DEFINITIONS:REMOTE_DEFINITIONS,FIELD_IDS:FIELD_IDS,create:create,validate:validate,apply:apply,summary:summary,priority:priority,admission:admission,available:available});
+  return freeze({VERSION:VERSION,CATALOG:CATALOG,REPAIR:REPAIR,ROOMS:ROOMS,RELEASE:RELEASE,WEST,westState,REMOTE_DEFINITIONS:REMOTE_DEFINITIONS,FIELD_IDS:FIELD_IDS,create:create,validate:validate,apply:apply,summary:summary,priority:priority,admission:admission,available:available});
 });

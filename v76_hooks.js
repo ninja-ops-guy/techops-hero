@@ -3,7 +3,7 @@
 // on the existing UI-animations setting (V67SET.anims).
 //   P0-1 time-of-day color grading (+ storm ramp days 7→10, incident pulse)
 //   P0-2 real-time pixel lighting (multiply light map: monitors, racks, portals,
-//        player light, outage/night flashlight cone, FPS-adaptive LOD)
+//        player light, night flashlight cone, FPS-adaptive LOD)
 //   P0-3 camera lag + look-ahead (never static)
 //   P0-4 living title screen (rain + skyline push-in, self-terminating)
 //   P1-3 material pass (procedural floor texture — kills flat colors)
@@ -77,8 +77,7 @@
     return c;
   }
   function ambientRGB(s) {
-    const outage = s.chaos && s.chaos.id === "outage";
-    if (s.nightMode || outage) return [56, 60, 86];
+    if (s.nightMode) return [56, 60, 86];
     const h = s.clock / 60;
     if (h < 10) return [226, 218, 202];
     if (h < 15) return [248, 245, 240];
@@ -99,7 +98,7 @@
     lx.fillStyle = `rgb(${r},${g},${b})`; lx.fillRect(0, 0, W, H);
     lx.globalCompositeOperation = "destination-out";
     const toS = (wx, wy) => [(wx * TILE + TILE / 2 - camX) * sc * lightScale, (wy * TILE + TILE / 2 - camY) * sc * lightScale];
-    const dark = s.nightMode || (s.chaos && s.chaos.id === "outage");
+    const dark = s.nightMode;
     // coffee machines — warm pools
     for (const c of s.coffeeMachines) { const [x, y] = toS(c.x, c.y); punch(W, H, x, y, 50 * lightScale, .55); }
     // server racks — cyan breathing

@@ -1692,7 +1692,8 @@ function step(dt) {
     if (amb.length) {
       const n = pick(amb), [wdx, wdy] = pick([[1, 0], [-1, 0], [0, 1], [0, -1]]);
       const wx = n.x + wdx, wy = n.y + wdy;
-      if (s.map[wy] && s.map[wy][wx] === 0 && !npcAt(wx, wy) && !(wx === s.px && wy === s.py)) { n.x = wx; n.y = wy; }
+      if (s.map[wy] && s.map[wy][wx] === 0 && !npcAt(wx, wy) && !(wx === s.px && wy === s.py)
+          && !globalThis.TechOpsDayWorld?.onMarkedPath?.(wx, wy)) { n.x = wx; n.y = wy; }
     }
   }
   let dx = (keys.a || keys.arrowleft ? -1 : 0) + (keys.d || keys.arrowright ? 1 : 0) + joy.x;

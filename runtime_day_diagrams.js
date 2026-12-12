@@ -62,8 +62,10 @@
     +line('M16 36V16H36M564 16H584V36M16 264V284H36M564 284H584V264',edge,3)
     +repeat(9,i=>rect(208+i*23,280,14,3,i===4?edge:steel));
 
-  function printer(labelPrinter, paper) {
+  function printer(labelPrinter, paper, feed) {
     let s = shadow(94,430)+rect(122,231,54,17,ink)+rect(397,231,54,17,ink);
+    // The prior result stays in the tray on subsequent workstation visits.
+    const sheet = '<g class="day-paper" data-feed="'+(feed===true)+'">';
     if (labelPrinter) {
       // Exposed thermal roll, recessed feed gate and tear bar.
       s += plate(161,27,241,55,edge,mid,steel)+rect(195,32,170,46,white)
@@ -82,10 +84,10 @@
         +plate(400,164,30,30,deep,edge,ink)+path('M410 174h12l-6 9Z',pale)
         +rect(125,211,242,10,edge)+rect(404,87,30,9,gold);
       if (paper) {
-        s += path('M174 157H332L361 227H203Z',steel)
+        s += sheet+path('M174 157H332L361 227H203Z',steel)
           +path('M174 157H332L347 227H189Z',white)
           +path('M174 157H332L336 173H177Z',pale)
-          +barcode(227,183)+rect(228,209,54,5,steel);
+          +barcode(227,183)+rect(228,209,54,5,steel)+'</g>';
       }
     } else {
       s += plate(125,28,309,84,edge,mid,deep)+rect(157,15,238,68,white)
@@ -102,11 +104,11 @@
         +rect(101,198,368,30,edge)+rect(102,201,366,6,pale)
         +rect(205,207,134,15,deep)+vent(418,151,8,33);
       if (paper) {
-        s += path('M150 163H350L388 241H183Z',deep)
+        s += sheet+path('M150 163H350L388 241H183Z',deep)
           +path('M150 163H350L369 240H154Z',white)
           +path('M150 163H350L354 178H152Z',pale)
           +repeat(3,i=>rect(196,183+i*11,114-i*12,5,steel))
-          +repeat(3,i=>rect(197+i*32,220,27,7,[blue,rust,ink][i]));
+          +repeat(3,i=>rect(197+i*32,220,27,7,[blue,rust,ink][i]))+'</g>';
       }
     }
     if (labelPrinter) {
@@ -341,12 +343,12 @@
       +screw(72,159)+screw(72,213)+screw(522,159)+screw(522,213);
   }
 
-  function diagram(kind, fixed, station, evidence) {
+  function diagram(kind, fixed, station, evidence, feed) {
     const seen = id => Array.isArray(evidence) && evidence.includes(id);
     let s;
     switch (kind) {
       case 'printer': case 'label_printer':
-        s = printer(kind==='label_printer'||station==='shipping_printer', seen('printer_self_test')); break;
+        s = printer(kind==='label_printer'||station==='shipping_printer', seen('printer_self_test'), feed); break;
       case 'laptop': case 'apple_laptop': s = laptop(kind==='apple_laptop', fixed); break;
       case 'mini_pc': s = display(fixed, false); break;
       case 'meeting_room': s = meeting(fixed,station,seen); break;

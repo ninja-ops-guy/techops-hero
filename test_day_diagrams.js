@@ -24,7 +24,12 @@ const batch = render('printer', false, 'printer_queue_blocked', []);
 assert.notEqual(label, batch);
 for (const id of ['shipping_printer','printer_queue_blocked']) {
   const emptyTray = render('printer', false, id, []);
-  assert.notEqual(emptyTray, render('printer', false, id, ['printer_self_test']));
+  const saved = render('printer', false, id, ['printer_self_test']);
+  const fresh = render('printer', false, id, ['printer_self_test'], true);
+  assert.equal(emptyTray, render('printer', false, id, [], true), 'the feed cannot create a result');
+  assert.doesNotMatch(emptyTray, /day-paper/);
+  assert.match(saved, /<g class="day-paper" data-feed="false">/);
+  assert.equal(fresh, saved.replace('data-feed="false"', 'data-feed="true"'));
   assert.equal(emptyTray, render('printer', true, id, ['queue_trace']), 'a queue fix does not imply a self-test');
 }
 const panel = (...evidence)=>render('desktop', false, 'shared_display_input', evidence);

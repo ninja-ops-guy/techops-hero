@@ -129,6 +129,24 @@ function paintDayTile(px, tile, tx, ty, district, station, now, map) {
     r("#59747a",0,26,32,2);r("#233846",0,28,32,2);
     return true;
   }
+  if (station==="west_rack") {
+    // Recessed cabinet with two rows of sockets, slack loops and link LEDs.
+    r(ink,2,0,28,31); r(steel,3,1,26,28); r(lightMetal,3,1,26,2);
+    r("#091f2f",5,4,22,24); r("#9cb1b8",6,5,20,5);r(steel,6,17,20,6);
+    for(var port=0;port<5;port++) {
+      r(ink,7+4*port,7,3,2);r(ink,7+4*port,19,3,2);
+      r((beat+port)%3?ice:"#377586",7+4*port,17,2,1);
+    }
+    var wire=function(color,top,bottom,row) {
+      r(color,top,8,2,row-7);r(color,Math.min(top,bottom),row,Math.abs(top-bottom)+2,2);
+      r(color,bottom,row+1,2,20-row);
+    };
+    wire("#4c9cdd",7,11,14); wire(signal,15,7,11);
+    wire("#69cab6",19,23,12);wire("#e2755b",23,19,15);
+    r("#667f90",6,24,20,3);r("#f5e9bc",8,25,7,1);
+    for(var slit=0;slit<3;slit++) r(ink,17+2*slit,24,1,3);
+    return true;
+  }
   if (station==="shipping_printer" || station==="printer_queue_blocked") {
     // The two queues have different physical equipment. The administration
     // laptop is part of Finance's station, never a second point of interaction.
@@ -300,10 +318,23 @@ function drawFloorPath(c, route, tm) {
   c.fillStyle=ice;c.fillRect(end.x*32+14,end.y*32+14,4,4);
 }
 
+// Load only on an actual Day floor. A missing visual layer cannot block work.
+var lifeLoading=false, lifeRetryAt=0;
+function dayLife(tm) {
+  if(!root.TechOpsDayLife && !lifeLoading && tm>=lifeRetryAt && root.document?.head) {
+    var script=root.document.createElement('script');
+    lifeLoading=true;
+    script.src='runtime_day_life.js?v=20261212-living-shift';
+    script.onerror=function(){ lifeLoading=false;lifeRetryAt=tm+30000;script.remove(); };
+    root.document.head.appendChild(script);
+  }
+  return root.TechOpsDayLife;
+}
 function drawDayFloorPolish(c,s,items,route,tm) {
   if (!dayFloor(s)) return false;
   c.save();
   try {
+    dayLife(tm)?.render(c,s,items,route,tm,dayMotion());
     drawFloorPath(c,route,dayMotion()?tm:0);
     // Small service tabs identify actionable devices among the scenery.
     // The check requires the requester's verified outcome.
@@ -312,6 +343,13 @@ function drawDayFloorPolish(c,s,items,route,tm) {
       var item=items[i];
       if (!item.available) continue;
       var x=item.x*32+23,y=item.y*32+23;
+      if (item.id==="west_rack") {
+        var status=root.TechOpsDayLink?.status?.(s);
+        c.fillStyle="#072335";c.fillRect(x,y,8,8);
+        c.fillStyle=status==="complete"||status==="restored"||status==="carrier"?ice:signal;
+        c.fillRect(x+2,y+2,4,4);
+        continue;
+      }
       var rec=records && item.caseId && records[item.caseId];
       c.fillStyle="#072335";c.fillRect(x,y,9,8);
       if (rec && rec.phase==="complete" && rec.requesterVerified && rec.technicalVerified) {
@@ -471,6 +509,7 @@ function installDrawPolish(){try{if(typeof draw!=="function"||draw.__productionW
   if(dayFloor(S) && experience && experience.targetResolution && world) {
     if(!S.inDialog && !S.inBattle) {
       var resolution=experience.targetResolution(), route=world.currentRoute();
+      root.TechOpsDayLife?.remark(ctx,S,cv,worldToScreen,route,resolution);
       drawFloorFocus(ctx,S,route,resolution);
     }
   } else if(!S.inDialog && !S.room) drawInteractionCue(tm);}}catch(e){}return result;};draw.__productionWorldPolish=true;return true;}catch(e){return false;}}

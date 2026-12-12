@@ -24,6 +24,7 @@
     { id: "plc_hmi_dependency", caseId: "plc_hmi_dependency", label: "Packaging cell HMI", kind: "device", deviceType: "plc_hmi", roomId: "factory", zoneId: "factory", surface: "both", art: 6, x: 25, y: 26 },
     { id: "industrial_scanner_vlan", caseId: "industrial_scanner_vlan", label: "Traceability scanner", kind: "device", deviceType: "industrial_scanner", roomId: "factory", zoneId: "factory", surface: "both", art: 6, x: 34, y: 26 },
     { id: "access_point_poe", caseId: "access_point_poe", label: "Engineering wireless AP", kind: "device", deviceType: "access_point", roomId: "eng", zoneId: "eng", surface: "both", art: 21, x: 8, y: 12 },
+    { id: "west_rack", label: "West Wing patch rack", kind: "device", deviceType: "rack", roomId: "office", zoneId: "office", surface: "physical", art: 3, x: 34, y: 9 },
     { id: "timeclock_time_sync", caseId: "timeclock_time_sync", label: "HR time clock", kind: "device", deviceType: "time_clock", roomId: "office", zoneId: "hr", surface: "both", art: 21, x: 24, y: 10 }
   ];
   var ROOM_NAMES = { office: "IT / OPERATIONS", factory: "PRODUCTION FLOOR", eng: "ENGINEERING LAB", finance: "FINANCE ROW", lobby: "RECEPTION", hr: "HR CORNER", server: "DATA CENTER", exec: "EXECUTIVE SUITE", sales: "SALES FLOOR" };
@@ -250,6 +251,12 @@
     if (!routeCache || routeCache.signature !== signature) routeCache = { signature: signature, result: plan(d.routeTarget) };
     return routeCache.result;
   }
+  // Both legacy movement passes can run between a route draw and the next
+  // footstep. Keep their wander targets outside the currently marked aisle.
+  function onMarkedPath(x, y) {
+    var route = currentRoute();
+    return !!(route && route.ok && route.path.some(function (p) { return p.x === x && p.y === y; }));
+  }
   function followsFloorRoute(previousX, previousY) {
     var s = state(), d = data(), id = d && d.routeTarget;
     if (!active() || !id || id === "standup" || id === "mike_desk") return false;
@@ -348,5 +355,5 @@
     return !!(visuals && visuals.drawDayFloorPolish &&
       visuals.drawDayFloorPolish(ctx, state(), d.items, currentRoute(), Number(now) || 0));
   }
-  return { VERSION: VERSION, registerStations: registerStations, ensureWorld: ensureWorld, stations: stations, nearby: nearby, at: at, deskNearby: deskNearby, route: route, currentRoute: currentRoute, followsFloorRoute: followsFloorRoute, nextObjective: nextObjective, ticketObjective: ticketObjective, markBriefed: markBriefed, render: render, contact: contact, contactSpot: contactSpot };
+  return { VERSION: VERSION, registerStations: registerStations, ensureWorld: ensureWorld, stations: stations, nearby: nearby, at: at, deskNearby: deskNearby, route: route, currentRoute: currentRoute, onMarkedPath: onMarkedPath, followsFloorRoute: followsFloorRoute, nextObjective: nextObjective, ticketObjective: ticketObjective, markBriefed: markBriefed, render: render, contact: contact, contactSpot: contactSpot };
 });
