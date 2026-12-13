@@ -1767,6 +1767,11 @@ function loop(t) {
     }
   }
   if (nightFrame) inspectionBackdropWidth = inspectionBackdropHeight = 0;
+  if (window.TechOpsNightAmbience || window.TechOpsRideRadio) {
+    const quiet = !nightFrame || S?.nightMode?._nightwalker || nightRuntime?.blocked();
+    window.TechOpsNightAmbience?.frame(S,S?.nightMode,quiet);
+    window.TechOpsRideRadio?.frame(S,S?.nightMode,quiet);
+  }
   if (window.TechOpsDayExperience) window.TechOpsDayExperience.syncHud();
   requestAnimationFrame(loop);
 }

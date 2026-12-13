@@ -7,7 +7,10 @@
   if(!root||root.TechOpsNightRuntime)return;
   const MINUTE_SECONDS=5,HOME_X=1500,FLOOR=430;
   let installed=false,transition=null,observed=null,chapterAge=0,chapterKey='',ui=null,tokenSerial=0;
-  const CHECKPOINT_KEY='techops_nightcrawler_session_v1',CHECKPOINT_VERSION=2;
+  const CHECKPOINT_KEY='techops_nightcrawler_session_v1',CHECKPOINT_VERSION=2,CHECKPOINT_LIMIT=2000000;
+  // The bytes associated with a mounted run stay private to this page. Reading
+  // the title status must never give an older tab ownership of a newer save.
+  const checkpointOwners=new WeakMap(),pendingExit=new WeakSet();
   let checkpointAge=5,checkpointMark='',checkpointError=null;
   const state=()=>{try{return typeof S!=='undefined'?S:root.S;}catch(_){return root.S;}};
   const world=()=>{const s=state();return s&&s.nightMode||null;};
@@ -60,21 +63,25 @@
     if(!Array.isArray(n.enemies)||n.enemies.length>100||n.enemies.some(e=>!e||!finite(e.x,-300,2100)||!finite(e.y,-2000,900)||!finite(e.w,1,200)||!finite(e.h,1,200)||!finite(e.hp,-100000,100000)||!finite(e.maxHp,1,100000)||e.hp>e.maxHp||typeof e.alive!=='boolean'||e.alive!==(e.hp>0)||!finite(e.dmg,0,10000)||!finite(e.spd,0,100)||!Array.isArray(e.cash)||e.cash.length!==2||!e.cash.every(v=>finite(v,0,100000))))return false;
     if(n._nightCombat!==undefined&&!validCombatState(n._nightCombat))return false;
     if(n.enemies.some(e=>e._nightCombat!==undefined&&!validEnemyCombat(e._nightCombat)))return false;
-    if(n._nightLifecycle&&!finite(n._nightLifecycle.seconds,0,MINUTE_SECONDS))return false;
+    if(n._nightLifecycle&&(!finite(n._nightLifecycle.seconds,0,MINUTE_SECONDS)||n._nightLifecycle.exitCommitted))return false;
     if(n.drive&&(![...districts,'waldo'].includes(n.drive.to)||!finite(n.drive.t,0,10000)||!finite(n.drive.dur,1,10000)||n.drive.t>n.drive.dur))return false;
     return ['certs','inv','journal','ach','books','lab','staff','infra'].every(key=>Array.isArray(s[key]))&&['stats','soft','rep'].every(key=>s[key]&&typeof s[key]==='object');
   }
-  function checkpointStatus(){
+  function readCheckpoint(){
     try{
       const raw=root.localStorage&&root.localStorage.getItem(CHECKPOINT_KEY);
       if(!root.localStorage)return {status:'unavailable',message:'Storage is unavailable. This Night cannot survive a reload.'};
       if(!raw)return {status:'empty'};
-      if(raw.length>2000000)return {status:'invalid',message:'The saved Night is too large to restore safely.'};
+      if(raw.length>CHECKPOINT_LIMIT)return {status:'invalid',message:'The saved Night is too large to restore safely.'};
       const record=JSON.parse(raw);
       if(record&&record.version===CHECKPOINT_VERSION&&record.mode==='nightcrawler'&&record.status==='complete')return {status:'empty'};
-      if(!record||record.version!==CHECKPOINT_VERSION||record.mode!=='nightcrawler'||!finite(record.savedAt,1,Number.MAX_SAFE_INTEGER)||!validCheckpoint(record.state))return {status:'invalid',message:'The saved Night has no valid world checkpoint. Start a new Night explicitly to replace it.'};
-      return {status:'ready',state:record.state,savedAt:record.savedAt};
+      if(!record||record.version!==CHECKPOINT_VERSION||record.mode!=='nightcrawler'||(record.status!==undefined&&record.status!=='active')||!finite(record.savedAt,1,Number.MAX_SAFE_INTEGER)||!validCheckpoint(record.state))return {status:'invalid',message:'The saved Night has no valid world checkpoint. Start a new Night explicitly to replace it.'};
+      return {status:'ready',state:record.state,savedAt:record.savedAt,raw};
     }catch(e){return {status:'invalid',message:'The saved Night could not be read. Your other campaigns are unchanged.'};}
+  }
+  function checkpointStatus(){
+    const {raw,...record}=readCheckpoint();
+    return record;
   }
   function normalizedSnapshot(s){
     // Combat targets are object references. Persist the world once, clear queued
@@ -88,21 +95,60 @@
     for(const e of n.enemies){if(e._nightCombat)e._nightCombat.held=false;}
     return snapshot;
   }
-  function writeCheckpoint(record){
-    try{if(!root.localStorage)throw new Error('Storage unavailable');root.localStorage.setItem(CHECKPOINT_KEY,JSON.stringify(record));checkpointError=null;root.__nightCheckpointError=null;return true;}
-    catch(e){checkpointError='Night progress is not saved. Storage is full or unavailable; keep this tab open and retry.';root.__nightCheckpointError=String(e&&e.message||e);return false;}
+  function checkpointFailure(reason,message){
+    checkpointError=message||'Night progress is not saved. Check browser storage, keep this tab open and retry.';
+    root.__nightCheckpointError=String(reason&&reason.message||reason);
+    return false;
   }
-  function completeCheckpoint(s){return writeCheckpoint({version:CHECKPOINT_VERSION,mode:'nightcrawler',status:'complete',savedAt:Date.now(),profile:{day:s.day,clock:s.clock,budget:s.budget,diff:s.diff}});}
+  function writeCheckpoint(s,record){
+    if(s!==state()||!standalone(s))return false;
+    try{
+      const raw=JSON.stringify(record);
+      if(raw.length>CHECKPOINT_LIMIT)return checkpointFailure('oversize-night-world','Night progress is not saved. This run exceeds the checkpoint size limit.');
+      const storage=root.localStorage,previous=storage.getItem(CHECKPOINT_KEY);
+      let owner=checkpointOwners.get(s);
+      if(!owner){owner={expected:previous};checkpointOwners.set(s,owner);}
+      // A tab that already observed a different checkpoint (including a
+      // completion marker) must not overwrite it on pagehide or during retry.
+      if(previous!==owner.expected&&previous!==owner.pending)
+        return checkpointFailure('night-slot-changed','The saved Night changed elsewhere. This tab has stopped saving to protect the newer run.');
+      // Keep the attempted bytes for a retry if reading after setItem throws.
+      // A successful return alone is insufficient in restricted WebViews.
+      owner.pending=raw;
+      storage.setItem(CHECKPOINT_KEY,raw);
+      const stored=storage.getItem(CHECKPOINT_KEY);
+      if(stored!==raw){
+        // Web Storage is atomic. Also handle adapters that silently truncate
+        // a write. Never replace an unrelated value with our prior snapshot.
+        if(previous!==null&&stored!==previous&&typeof stored==='string'&&raw.startsWith(stored)&&storage.getItem(CHECKPOINT_KEY)===stored){
+          storage.setItem(CHECKPOINT_KEY,previous);
+          if(storage.getItem(CHECKPOINT_KEY)!==previous)throw new Error('night-rollback-unverified');
+        }
+        return checkpointFailure('night-write-unverified');
+      }
+      owner.expected=raw;delete owner.pending;
+      checkpointError=null;root.__nightCheckpointError=null;
+      return true;
+    }catch(e){return checkpointFailure(e);}
+  }
+  function completeCheckpoint(s){return writeCheckpoint(s,{version:CHECKPOINT_VERSION,mode:'nightcrawler',status:'complete',savedAt:Date.now(),profile:{day:s.day,clock:s.clock,budget:s.budget,diff:s.diff}});}
   function saveCheckpoint(s){
-    s=s||state();if(!standalone(s))return false;
+    s=s||state();if(s!==state()||!standalone(s))return false;
     if(!s.nightMode){if(s.meta.nightVisit&&s.meta.nightVisit.active===false)return completeCheckpoint(s);return false;}
-    if(!validCheckpoint(s)){checkpointError='Night progress could not be checkpointed safely. Keep this tab open.';root.__nightCheckpointError='invalid-night-world';return false;}
-    try{return writeCheckpoint({version:CHECKPOINT_VERSION,mode:'nightcrawler',status:'active',savedAt:Date.now(),state:normalizedSnapshot(s)});}
-    catch(e){checkpointError='Night progress could not be checkpointed safely. Keep this tab open.';root.__nightCheckpointError=String(e&&e.message||e);return false;}
+    // The after-hours menu can hold the street object after its checkpoint
+    // has retired. A visibility event here must never revive the paid route.
+    if(s.nightMode._nightLifecycle?.exitCommitted||pendingExit.has(s.nightMode))return false;
+    try{
+      if(!validCheckpoint(s))throw new Error('invalid-night-world');
+      const snapshot=normalizedSnapshot(s);
+      if(!validCheckpoint(snapshot))throw new Error('invalid-night-snapshot');
+      return writeCheckpoint(s,{version:CHECKPOINT_VERSION,mode:'nightcrawler',status:'active',savedAt:Date.now(),state:snapshot});
+    }catch(e){return checkpointFailure(e,'Night progress could not be checkpointed safely. Keep this tab open.');}
   }
   function resumeCheckpoint(){
-    const record=checkpointStatus();if(record.status!=='ready'||!root.TechOpsRestoreNightState)return false;
+    const record=readCheckpoint();if(record.status!=='ready'||!root.TechOpsRestoreNightState)return false;
     const restored=normalizedSnapshot(record.state),s=root.TechOpsRestoreNightState(restored);if(!s)return false;
+    checkpointOwners.set(s,{expected:record.raw});
     const n=s.nightMode;try{if(typeof NM!=='undefined')NM=n;}catch(_){}try{root.NM=n;}catch(_){}
     if(root.TechOpsModeShell)root.TechOpsModeShell.enterNight(s);
     n.msgT=(root.performance?root.performance.now():0)+3600;observed=n;chapterKey='';checkpointAge=0;checkpointMark='';resetInput();
@@ -112,13 +158,34 @@
   function checkpointFrame(dt){
     const s=state(),n=world();if(!standalone(s)||!checkpointEligible(n)||n._sector04||n._nightwalker||blocked())return;
     checkpointAge+=Math.min(.1,Math.max(0,Number(dt)||0));
-    const mark=[n.district,n.street,n.cash,n.kills,Object.keys(n.done||{}).join(','),n.drive&&n.drive.to||''].join('|');
+    const mark=[n.district,n.street,n.cash,n.kills,Object.keys(n.done||{}).join(','),n.drive&&n.drive.to||'',n.drive?.roam?.next,n.drive?.roam?.goal].join('|');
     if(checkpointAge>=5||mark!==checkpointMark){saveCheckpoint(s);checkpointAge=0;checkpointMark=mark;}
   }
-  function saveAndReturn(){
-    if(!saveCheckpoint())return dialog('NIGHT NOT SAVED',checkpointError,[{t:'Retry saving and return',f:saveAndReturn},{t:'Keep playing',f:root.closeDlg}]);
+  function returnToTitle(){
+    // Closing a menu can unpause physics before the browser delivers
+    // pagehide. Preserve the exact checkpoint the player just confirmed.
+    const n=world();
+    if(!n||typeof root.location?.reload!=='function')return false;
+    pendingExit.add(n);
     if(root.closeDlg)root.closeDlg();clearNightSelection();root.__techopsAlternateStartMode=null;
-    if(root.location&&root.location.reload)root.location.reload();return true;
+    root.location.reload();return true;
+  }
+  function saveFailureDialog(title,options){
+    const s=state(),n=world();
+    let open=true;
+    dialog(title,checkpointError,options.map(option=>({t:option.t,f:()=>{
+      if(!open||state()!==s||world()!==n)return false;
+      open=false;return option.f();
+    }})));
+    return false;
+  }
+  function saveAndReturn(){
+    const s=state(),n=world();
+    if(!standalone(s)||!n||pendingExit.has(n)||n._nightLifecycle?.exitCommitted)return false;
+    if(!saveCheckpoint())return saveFailureDialog('NIGHT NOT SAVED',[
+      {t:'Retry saving and return',f:saveAndReturn},{t:'Keep playing',f:root.closeDlg}
+    ]);
+    return returnToTitle();
   }
   function saveGame(){try{if(typeof save==='function')return save();if(root.save)return root.save();}catch(e){root.__nightSaveError=String(e);}return false;}
   function clockLabel(minutes){const m=((Math.floor(Number(minutes)||0)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
@@ -129,6 +196,7 @@
   }
   function beforeEnter(s){
     if(!s||s.nightMode||root.__productionDesiredMode==='goodboys')return;
+    prepareRoad();
     s.meta=s.meta||{};
     if(!s.meta.nightVisit||!s.meta.nightVisit.active||s.meta.nightVisit.day!==s.day)
       s.meta.nightVisit={active:true,day:s.day,returnClock:s.meta._char==='nightcrawler'?540:s.clock,clock:Math.max(1080,s.clock||0),weather:s.weather};
@@ -136,6 +204,13 @@
   }
   function onEntered(s,n){
     if(!s||!active(n))return;
+    if(standalone(s)&&!checkpointOwners.has(s)){
+      // A fresh, explicit title launch can replace the slot visible at entry.
+      // A failed first read must not grant permission to replace unknown data.
+      let expected=null;
+      try{expected=root.localStorage.getItem(CHECKPOINT_KEY);}catch(e){checkpointFailure(e);}
+      checkpointOwners.set(s,{expected});
+    }
     const visit=s.meta&&s.meta.nightVisit;
     if(visit&&visit.active&&visit.day===s.day)s.clock=Math.max(s.clock||1080,Number(visit.clock)||1080);
     n._nightLifecycle={seconds:0,weather:'rain',exitCommitted:false};
@@ -151,9 +226,35 @@
     return true;
   }
   function visible(id){const item=el(id);if(!item||item.hidden||item.classList.contains('hidden'))return false;const st=root.getComputedStyle?root.getComputedStyle(item):item.style;return !st||(st.display!=='none'&&st.visibility!=='hidden');}
+  // Load the road and street mix only for ordinary Night travel. Keep
+  // existing instant routes playable if any optional resource fails.
+  let loadingRoad=false,roadReady=false;
+  function prepareRoad(){
+    if(loadingRoad||!root.document?.head?.appendChild||!root.document.createElement)return;
+    loadingRoad=true;
+    const essential=['runtime_ride.css','runtime_ride_art.js','runtime_ride.js'];
+    const files=[...essential,'runtime_ride_roam.js','runtime_ride_map.js','runtime_ride_map.css','runtime_ride_radio.js','runtime_night_ambience.js'];
+    let pending=essential.length+1,failed=false;
+    function ready(){
+      roadReady=true;
+      if(failed||!root.TechOpsRide||!root.TechOpsRideArt)root.__rideUnavailable=true;
+    }
+    for(const file of files){
+      const css=file.endsWith('.css');
+      const tag=root.document.createElement(css?'link':'script');
+      const url=file+'?v=20261212-radio-roam';
+      if(css){tag.rel='stylesheet';tag.href=url;}else tag.src=url;
+      if(essential.includes(file)||file==='runtime_ride_roam.js'){
+        tag.onload=()=>{if(!--pending)ready();};
+        tag.onerror=()=>{if(essential.includes(file))failed=true;if(!--pending)ready();};
+      }
+      root.document.head.appendChild(tag);
+    }
+    if(root.setTimeout)root.setTimeout(()=>{if(!roadReady){failed=true;ready();}},8000);
+  }
   function blocked(){
     const s=state();
-    return !s||!!(s.inDialog||s.inBattle||s.paused||s.gameOver||transition||root.document&&root.document.hidden||['panel','eod','v67-settings'].some(visible)||root.TechOpsPresentationDirector&&root.TechOpsPresentationDirector.isBlocking());
+    return !s||!!(root.TechOpsRide?.paused(s.nightMode)||s.inDialog||s.inBattle||s.paused||s.gameOver||transition||root.document&&root.document.hidden||['panel','eod','v67-settings'].some(visible)||root.TechOpsPresentationDirector&&root.TechOpsPresentationDirector.isBlocking());
   }
   function tick(dt){
     const s=state(),n=world();if(!s||!active(n)||blocked())return false;
@@ -381,6 +482,19 @@
   }
   function frame(dt){
     const s=state(),n=world();
+    if(root.__productionDesiredMode==='nightcrawler'||(active(n)&&!n._nightwalker&&!n._sector04))prepareRoad();
+    if((n?.drive?.ride||n?.drive?.roam!==undefined)&&active(n)){
+      if(loadingRoad&&!roadReady)return true;
+      if(root.__rideUnavailable||!root.TechOpsRide?.valid(n.drive)){
+        // Broken free-roam data may point through a cleared district.
+        // Retain the street we actually entered instead of reopening it.
+        if(n.drive.roam!==undefined){
+          n.drive=null;resetInput();
+          root.toast?.('Drive unavailable. Returned to your parked Charger.',4300);
+        }else n.drive={to:n.drive.to,t:0,dur:1500};
+      }
+    }
+    if(!n?.drive?.ride||s.inDialog||!active(n))root.TechOpsRide?.release();
     if(transition&&(transition.state!==s||transition.night!==n))transition.finish();
     if(transition&&transition.renderer)syncTransitionControls(transition);
     if(!s||!active(n)){if(standalone(s)&&checkpointEligible(n))checkpointFrame(dt);if(ui)ui.host.hidden=true;if(s&&s.meta&&s.meta.nightVisit&&visible('eod')){if(root.draw)root.draw();return true;}return false;}
@@ -391,9 +505,11 @@
     if(tick(dt)&&root.stepNM)root.stepNM(dt);
     if(active(world())){
       ensureUI(); // Resolve safe-area padding before the first canvas HUD draw.
-      if(root.drawNM)root.drawNM();
+      const driving=world()?.drive?.ride&&!s.inDialog&&root.TechOpsRide?.present(s,world());
+      if(!driving&&root.drawNM)root.drawNM();
       checkpointFrame(dt);
-      presentation(dt);
+      if(driving){if(ui)ui.host.hidden=true;}
+      else presentation(dt);
       // The recovery compositor may step only when this authoritative frame
       // heartbeat is stale. Stamp after a successful Night render.
       root.__nightRuntimeLastOk=Date.now?Date.now():0;
@@ -410,10 +526,26 @@
       n._nightLifecycle=n._nightLifecycle||{};if(n._nightLifecycle.exitCommitted)return false;
       // Retire the recovery snapshot before reward settlement. If storage fails,
       // no completed-run claim is made and a reload cannot pay the same run twice.
-      if(standalone(state())&&!completeCheckpoint(state())){const homeSafe=arguments[0];dialog('NIGHT RESULT NOT SAVED',checkpointError,[{t:'Retry saving this result',f:()=>{if(root.closeDlg)root.closeDlg();root.exitNight(homeSafe);}}]);return false;}
+      const s=state();
+      if(standalone(s)){
+        if(pendingExit.has(n))return false;
+        pendingExit.add(n);
+        if(!completeCheckpoint(s)){
+          const homeSafe=arguments[0];
+          return saveFailureDialog('NIGHT RESULT NOT SAVED',[
+            {t:'Retry saving this result',f:()=>{
+              pendingExit.delete(n);
+              if(root.closeDlg)root.closeDlg();
+              return root.exitNight(homeSafe);
+            }},
+            {t:'Return to title without this result',f:returnToTitle}
+          ]);
+        }
+        pendingExit.delete(n);
+      }
       n._nightLifecycle.exitCommitted=true;clearNightSelection();return oldExit.apply(this,arguments);
     };
-    const oldCar=root.nmCarMenu;if(oldCar)root.nmCarMenu=function(){const result=oldCar.apply(this,arguments),options=el('dlg-options');if(active(world())&&!world()._sector04&&!world()._nightwalker&&options&&!el('night-campaign-route')){const b=root.document.createElement('button');b.id='night-campaign-route';b.textContent='CAMPAIGN — After Hours / Sector 04';b.onclick=openCampaign;options.prepend(b);}return result;};
+    const oldCar=root.nmCarMenu;if(oldCar)root.nmCarMenu=function(){const result=oldCar.apply(this,arguments),options=el('dlg-options');if(active(world())&&!world()._sector04&&!world()._nightwalker&&options&&!el('night-campaign-route')){const b=root.document.createElement('button');b.id='night-campaign-route';b.textContent=standalone(state())?'Run menu · Save or view reports':'CAMPAIGN — After Hours / Sector 04';b.onclick=openCampaign;options.prepend(b);}return result;};
     if(root.document)root.document.addEventListener('keydown',e=>{if(!active(world()))return;if(transition&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(root.v725)root.v725.skip();return;}if(blocked())return;if(e.key.toLowerCase()==='c'){e.preventDefault();e.stopImmediatePropagation();openCampaign();}else if(atHome()&&e.key.toLowerCase()==='e'){e.preventDefault();e.stopImmediatePropagation();openHome();}},true);
     if(root.addEventListener)root.addEventListener('pagehide',()=>{if(standalone(state())&&checkpointEligible(world()))saveCheckpoint();});
     if(root.document)root.document.addEventListener('visibilitychange',()=>{if(root.document.hidden&&standalone(state())&&checkpointEligible(world()))saveCheckpoint();});

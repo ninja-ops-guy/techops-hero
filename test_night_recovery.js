@@ -13,7 +13,7 @@ function fixture(){
     localStorage:{getItem:k=>data.get(k)||null,setItem(k,v){if(c.quota)throw new Error('QuotaExceededError');data.set(k,String(v));},removeItem:k=>data.delete(k)},
     addEventListener:(key,fn)=>{events[key]=fn;},stepNM(){},drawNM(){},draw(){},
     closeDlg(){if(c.S)c.S.inDialog=false;},dlg(title,body,options){c.dialog={title,body,options};c.S.inDialog=true;},
-    exitNight(){if(!c.S.nightMode)return false;c.exits++;c.S.budget+=c.NM.cash;c.S.nightMode=null;c.NM=null;c.TechOpsNightRuntime.endVisit(c.S);return true;},
+    exitNight(){if(!c.S.nightMode)return false;if(c.deferSettlement){c.S.inDialog=true;return true;}c.exits++;c.S.budget+=c.NM.cash;c.S.nightMode=null;c.NM=null;c.TechOpsNightRuntime.endVisit(c.S);return true;},
     location:{reload(){c.reloads++;}},TechOpsStateValidator:{assertBeforeSave:()=>true},
     newState:()=>({}),$:id=>elements[id],showTouchUI(){},initMusic(){},updateHUD(){},
     DAY_CHECKPOINT_KEY:'techops_day_checkpoint_v1',NIGHT_CRAWLER_SAVE_KEY:'techops_nightcrawler_session_v1',GOOD_DOGS_SAVE_KEY:'techops_good_dogs_session_v1'
@@ -70,6 +70,14 @@ test('all street districts, final clear states and active drive checkpoints are 
     assert.equal(api.saveCheckpoint(),true,district);assert.equal(api.checkpointStatus().status,'ready',district);
   }
   c.NM.drive={to:'downtown',t:0,dur:1500};assert.equal(api.saveCheckpoint(),true);
+});
+test('a mid-drive Night checkpoint retains the nested ride progress and destination',()=>{
+  const {c,api,events,start}=fixture();start();
+  const drive={to:'longwharf',t:3780,dur:9000,ride:{progress:.42,speed:37,station:'local'}};
+  c.NM.drive=plain(drive);events.pagehide();c.S=null;c.NM=null;
+  assert.equal(api.resumeCheckpoint(),true);
+  assert.deepEqual(plain(c.NM.drive),drive);
+  assert.equal(api.saveCheckpoint(),true);
 });
 test("Waldo travel, property activity, departure and once-only rewards survive a complete reload loop",()=>{
   const {c,api,data,events,startWaldo}=fixture();startWaldo();const otherSlots=new Map(data);
@@ -192,11 +200,103 @@ test('quota failure preserves the previous snapshot and reports failure until re
   c.NM.x=888;c.quota=true;assert.equal(c.saveFromGame(),false);assert.equal(data.get(api.CHECKPOINT_KEY),original);assert.match(api.health().checkpointError,/not saved/);assert.ok(c.__techopsSaveError);
   c.quota=false;assert.equal(c.saveFromGame(),true);assert.equal(api.checkpointStatus().state.nightMode.x,888);assert.equal(api.health().checkpointError,null);assert.equal(c.__techopsSaveError,null);
 });
+test('silent writes and truncated writes keep the previous run and stop title reload until a verified retry',()=>{
+  for(const failure of ['ignored','truncated']){
+    const {c,api,data,start}=fixture();start();assert(api.saveCheckpoint());
+    const key=api.CHECKPOINT_KEY,previous=data.get(key),put=c.localStorage.setItem;
+    c.NM.x=923;
+    c.localStorage.setItem=(k,v)=>{
+      if(k!==key||v===previous)return put(k,v);
+      if(failure==='truncated')put(k,v.slice(0,-8));
+    };
+    assert.equal(api.saveAndReturn(),false);assert.match(c.dialog.title,/NOT SAVED/);
+    assert.equal(c.reloads,0);assert.equal(data.get(key),previous);assert.equal(api.checkpointStatus().state.nightMode.x,777);
+    assert.equal(c.__nightCheckpointError,'night-write-unverified');
+    const retry=c.dialog.options[0].f;
+    c.localStorage.setItem=put;
+    assert(retry());assert.equal(c.reloads,1);assert.equal(api.checkpointStatus().state.nightMode.x,923);
+    assert.equal(api.health().checkpointError,null);
+    assert.equal(retry(),false);assert.equal(c.reloads,1,'a detached retry cannot reload twice');
+  }
+});
+test('oversized or lossy JSON snapshots cannot replace the last usable Night',()=>{
+  const {c,api,data,start}=fixture();start();assert(api.saveCheckpoint());const prior=data.get(api.CHECKPOINT_KEY);
+  c.S.journal.push('x'.repeat(2000000));assert.equal(api.saveCheckpoint(),false);
+  assert.match(api.health().checkpointError,/size limit/);assert.equal(data.get(api.CHECKPOINT_KEY),prior);
+  c.S.journal.pop();c.NM.enemies[0].toJSON=()=>null;
+  assert.equal(api.saveCheckpoint(),false);assert.equal(data.get(api.CHECKPOINT_KEY),prior);
+  delete c.NM.enemies[0].toJSON;assert(api.saveCheckpoint());assert.equal(api.health().checkpointError,null);
+});
+test('the active checkpoint reader rejects retired worlds and unknown record states',()=>{
+  const {c,api,data,start}=fixture();start();assert(api.saveCheckpoint());
+  const saved=data.get(api.CHECKPOINT_KEY),live=c.S;
+  for(const alter of [r=>r.status='retry',r=>r.state.nightMode._nightLifecycle.exitCommitted=true]){
+    const record=JSON.parse(saved);alter(record);const raw=JSON.stringify(record);data.set(api.CHECKPOINT_KEY,raw);
+    assert.equal(api.checkpointStatus().status,'invalid');assert.equal(api.resumeCheckpoint(),false);
+    assert.equal(data.get(api.CHECKPOINT_KEY),raw);assert.equal(c.S,live);
+  }
+  const legacy=JSON.parse(saved);delete legacy.status;data.set(api.CHECKPOINT_KEY,JSON.stringify(legacy));
+  assert.equal(api.checkpointStatus().status,'ready','support early version 2 envelopes without a status');
+});
+test('a withheld result cannot settle on a silent write, pagehide or a stale retry',()=>{
+  const {c,api,data,events,start}=fixture();start();assert(api.saveCheckpoint());
+  const saved=data.get(api.CHECKPOINT_KEY),put=c.localStorage.setItem;
+  c.localStorage.setItem=()=>{};
+  assert.equal(c.exitNight(true),false);const retry=c.dialog.options[0].f;assert.equal(retry(),false);
+  assert.equal(c.exits,0);assert.equal(c.S.budget,80);assert.equal(data.get(api.CHECKPOINT_KEY),saved);
+  c.localStorage.setItem=put;events.pagehide();
+  assert.equal(data.get(api.CHECKPOINT_KEY),saved);assert.equal(retry(),false);assert.equal(c.exits,0);
+  c.dialog.options[0].f();assert.equal(c.exits,1);assert.equal(c.S.budget,295);assert.equal(api.checkpointStatus().status,'empty');
+});
+test('a readback exception on a written result permits one verified retry without resurrecting the world',()=>{
+  const {c,api,data,events,start}=fixture();start();assert(api.saveCheckpoint());
+  const storage=c.localStorage,put=storage.setItem,get=storage.getItem;
+  let unreadable=false;
+  storage.setItem=(k,v)=>{put(k,v);unreadable=true;};
+  storage.getItem=k=>{if(unreadable)throw new Error('Read blocked');return get(k);};
+  assert.equal(c.exitNight(true),false);assert.equal(c.exits,0);
+  const tombstone=data.get(api.CHECKPOINT_KEY);
+  assert.equal(JSON.parse(tombstone).status,'complete');
+  storage.setItem=put;storage.getItem=get;events.pagehide();
+  assert.equal(data.get(api.CHECKPOINT_KEY),tombstone);assert.equal(api.resumeCheckpoint(),false);
+  const retry=c.dialog.options[0].f;retry();retry();assert.equal(c.exits,1);assert.equal(c.S.budget,295);
+  assert.equal(api.health().checkpointError,null);
+});
+test('after-hours choices never write an already retired street back on pagehide',()=>{
+  const {c,api,data,events,start}=fixture();start();assert(api.saveCheckpoint());
+  c.deferSettlement=true;assert(c.exitNight(true));assert(c.S.nightMode._nightLifecycle.exitCommitted);
+  const saved=data.get(api.CHECKPOINT_KEY);assert.equal(JSON.parse(saved).status,'complete');
+  events.pagehide();assert.equal(api.saveCheckpoint(),false);assert.equal(data.get(api.CHECKPOINT_KEY),saved);
+  assert.equal(api.resumeCheckpoint(),false);assert.equal(api.checkpointStatus().status,'empty');
+});
+test('a stale tab cannot overwrite another tab’s progress or resurrect its completed run',()=>{
+  const a=fixture(),b=fixture();a.start();assert(a.api.saveCheckpoint());
+  b.c.localStorage=a.c.localStorage;assert(b.api.resumeCheckpoint());
+  a.c.NM.x=927;assert(a.api.saveCheckpoint());
+  assert.equal(b.api.checkpointStatus().state.nightMode.x,927);
+  b.events.pagehide();assert.equal(b.c.__nightCheckpointError,'night-slot-changed');
+  assert.equal(a.api.checkpointStatus().state.nightMode.x,927);
+  assert(a.c.exitNight(true));const saved=a.data.get(a.api.CHECKPOINT_KEY);
+  b.events.pagehide();assert.equal(b.c.exitNight(true),false);assert.equal(b.c.exits,0);
+  const [retry,leave]=b.c.dialog.options;
+  assert.equal(leave.f(),true);b.events.pagehide();assert.equal(retry.f(),false);assert.equal(b.c.reloads,1);
+  assert.equal(a.data.get(a.api.CHECKPOINT_KEY),saved);assert.equal(a.api.resumeCheckpoint(),false);
+  const stale=b.c.S;b.start();assert.equal(b.api.saveCheckpoint(stale),false);
+  b.api.onEntered(b.c.S,b.c.NM);assert(b.api.saveCheckpoint(),'a fresh explicit run can start after a completed one');
+  assert.equal(b.api.checkpointStatus().status,'ready');
+});
 test('frame checkpoints and pagehide retain real progress without a second simulation timer',()=>{
   const {c,api,events,start}=fixture();start();api.frame(.05);assert.equal(api.checkpointStatus().status,'ready');
   c.NM.x=912;for(let i=0;i<105;i++)api.frame(.05);assert.equal(api.checkpointStatus().state.nightMode.x,912);
   c.NM.cash=240;api.frame(.05);assert.equal(api.checkpointStatus().state.nightMode.cash,240);
   c.NM.x=1024;c.S.inDialog=true;events.pagehide();assert.equal(api.checkpointStatus().state.nightMode.x,1024);assert.equal(api.checkpointStatus().state.inDialog,false);
+});
+test('late pagehide keeps the exact verified checkpoint after choosing Save Night and return',()=>{
+  const {api,c,data,start,events}=fixture();start();assert(api.saveAndReturn());
+  const saved=data.get(api.CHECKPOINT_KEY);assert.equal(c.reloads,1);
+  c.NM.x+=.66;events.pagehide();assert.equal(data.get(api.CHECKPOINT_KEY),saved);
+  assert.equal(api.checkpointStatus().state.nightMode.x,777);
+  assert.equal(api.saveAndReturn(),false);assert.equal(c.reloads,1);
 });
 test('fractional minute rollover remains a valid checkpoint and autosaves the next minute',()=>{
   const {c,api,start}=fixture();start();c.NM._nightLifecycle.seconds=0;c.S.clock=1199;
