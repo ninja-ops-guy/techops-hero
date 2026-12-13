@@ -457,81 +457,80 @@ draw = function () {
   __origDrawV51.apply(this, arguments);
   const s = S;
   if (!s || s.nightMode || !s.map) return;
-  const tm = performance.now();
-  const inRect = (r, x, y) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
-  // only spend cycles when a room is on screen
-  const vis = (X, Y) => X > camX - 96 && X < camX + cv.width + 96 && Y > camY - 96 && Y < camY + cv.height + 96;
-  // the base draw restores its camera transform — re-enter world space
-  const ts = cv.height / 14, sc = ts / TILE;
-  ctx.save(); ctx.scale(sc, sc); ctx.translate(-camX, -camY);
-  ctx.textBaseline = "middle";
-  if (vis(IT_ROOM.x0 * TILE, IT_ROOM.y0 * TILE) || vis(IT_ROOM.x1 * TILE, IT_ROOM.y1 * TILE)) {
-    // dim the whole room — the IT dept runs on monitor light
-    ctx.fillStyle = "rgba(8,10,26,0.42)";
-    ctx.fillRect(IT_ROOM.x0 * TILE, IT_ROOM.y0 * TILE, (IT_ROOM.x1 - IT_ROOM.x0 + 1) * TILE, (IT_ROOM.y1 - IT_ROOM.y0 + 1) * TILE);
-    // glowing screens on every desk
-    const desks = COWORKERS.map(c => c.desk).concat([MIKE_DESK]);
-    desks.forEach((d, i) => {
-      const flick = .55 + .35 * Math.sin(tm / 300 + i * 1.7);
-      ctx.fillStyle = `rgba(64,220,255,${flick})`;
-      ctx.fillRect(d.x * TILE + 11, d.y * TILE + 4, 10, 7);
-      ctx.fillStyle = `rgba(64,220,255,${flick * .25})`;
-      ctx.fillRect(d.x * TILE + 6, d.y * TILE, 20, 16);
-    });
-    // wall sign
-    ctx.font = "bold 11px monospace"; ctx.textAlign = "left";
-    ctx.fillStyle = "#0a0c18"; ctx.fillRect(30 * TILE - 2, 10 * TILE + 2, 90, 13);
-    ctx.fillStyle = "#3fd2ff"; ctx.fillText("IT DEPARTMENT", 30 * TILE, 10 * TILE + 12);
-    // ticket dashboard — live little wall chart
-    const dx = 33 * TILE, dy = 10 * TILE;
-    ctx.fillStyle = "#0d1226"; ctx.fillRect(dx, dy + 2, 88, 26);
-    ctx.strokeStyle = "#3fd2ff"; ctx.strokeRect(dx + .5, dy + 2.5, 87, 25);
-    const open = s.tickets ? s.tickets.filter(t => !t.done).length : 0;
-    ctx.fillStyle = "#ff5a6a"; ctx.font = "bold 9px monospace";
-    ctx.fillText(`TICKETS: ${open}`, dx + 4, dy + 12);
-    for (let i = 0; i < 6; i++) {
-      const h = 3 + ((Math.floor(tm / 800) + i * 3) % 9);
-      ctx.fillStyle = i < 3 ? "#3fd2ff" : "#7CFC00";
-      ctx.fillRect(dx + 62 + i * 4, dy + 24 - h, 3, h);
-    }
-    // KEEP CALM poster
-    ctx.font = "8px monospace"; ctx.fillStyle = "#9adfff";
-    ctx.fillText("KEEP CALM", 37.2 * TILE, 10 * TILE + 9);
-    ctx.fillText("& REBOOT", 37.2 * TILE, 10 * TILE + 18);
-    // the crew + nameplates
-    ctx.textAlign = "center";
-    for (const c of COWORKERS) {
-      ctx.font = "22px serif"; ctx.fillText(c.face, c.x * TILE + 16, c.y * TILE + 22);
-      ctx.font = "bold 7px monospace"; ctx.fillStyle = "#3fd2ff";
-      ctx.fillText(c.name, c.x * TILE + 16, c.y * TILE + 31);
-    }
-    ctx.font = "22px serif"; ctx.fillText("🖥️", MIKE_DESK.x * TILE + 16, MIKE_DESK.y * TILE + 17);
-    ctx.font = "bold 7px monospace"; ctx.fillStyle = "#8ab8ff";
-    ctx.fillText("MIKE (YOU)", MIKE_DESK.x * TILE + 16, MIKE_DESK.y * TILE + 31);
-    ctx.textAlign = "left";
+  const visuals = window.TechOpsCampaignWorldVisuals;
+  const tm = visuals && !visuals.dayMotion() ? 0 : performance.now();
+  const sc = cv.height / 14 / TILE;
+  const vis = (x,y,w=1,h=1) => x*TILE < camX + cv.width/sc && (x+w)*TILE > camX &&
+    y*TILE < camY + cv.height/sc && (y+h)*TILE > camY;
+  const atlas = window.v713?.crewAtlas;
+  const nearMike = (x,y) => Math.abs(s.px-x)<1 && Math.abs(s.py-y)<1;
+  function plaque(label,x,y,color) {
+    ctx.font="bold 7px monospace";ctx.textAlign="center";
+    const w=Math.ceil(ctx.measureText(label).width)+8;
+    ctx.fillStyle="#061929";ctx.fillRect(x-Math.floor(w/2),y-5,w,10);
+    ctx.fillStyle=color;ctx.fillText(label,x,y+.5);
   }
-  // server-room terminal marker
-  if (vis(TERMINAL.x * TILE, TERMINAL.y * TILE)) {
-    ctx.font = "20px serif"; ctx.textAlign = "center";
-    ctx.fillText("🖥️", TERMINAL.x * TILE + 16, TERMINAL.y * TILE + 20);
-    if (Math.floor(tm / 600) % 2) { ctx.font = "9px monospace"; ctx.fillStyle = "#7CFC00"; ctx.fillText("$", TERMINAL.x * TILE + 26, TERMINAL.y * TILE + 8); }
-    ctx.textAlign = "left";
+  function crew(person,color) {
+    const x=person.x*TILE+16, y=person.y*TILE;
+    if (nearMike(person.x,person.y)) return;
+    if (s.dayStandupSpeaker === person.name) {
+      color="#ffe39b";
+      ctx.fillStyle=color;ctx.fillRect(x-4,y-10,8,2);ctx.fillRect(x-2,y-8,4,2);
+    }
+    // Same fixed cells used by the side-view IT room. Never recolor the crew.
+    if (atlas?.naturalWidth && window.npcIdx) {
+      const role=person===MAYA?{name:person.name,dept:"Marketing"}:person;
+      const cell=window.npcIdx(role);
+      ctx.fillStyle="#03182366";ctx.beginPath();ctx.ellipse(x,y+30,10,3,0,0,Math.PI*2);ctx.fill();
+      ctx.drawImage(atlas,cell*128,0,128,128,x-20,y-5,40,40);
+    }
+    if (!nearMike(person.x,person.y+1)) plaque(person.name,x,y+34,color);
   }
-  // marketing corner dressing
-  if (vis(MKT_ROOM.x0 * TILE, MKT_ROOM.y0 * TILE) || vis(MKT_ROOM.x1 * TILE, MKT_ROOM.y1 * TILE)) {
-    ctx.font = "bold 10px monospace";
-    ctx.fillStyle = "#2a0f1c"; ctx.fillRect(3 * TILE, 16 * TILE - 4, 78, 12);
-    ctx.fillStyle = "#ff9ad5"; ctx.fillText("MARKETING", 3 * TILE + 3, 16 * TILE + 5);
-    ctx.textAlign = "center";
-    ctx.font = "22px serif"; ctx.fillText(MAYA.face, MAYA.x * TILE + 16, MAYA.y * TILE + 22);
-    ctx.font = "bold 7px monospace"; ctx.fillStyle = "#ff9ad5"; ctx.fillText(MAYA.name, MAYA.x * TILE + 16, MAYA.y * TILE + 31);
-    ctx.font = "16px serif"; ctx.fillText("🎁", MKT_KIOSK.x * TILE + 16, MKT_KIOSK.y * TILE + 10);
-    ctx.textAlign = "left";
+  ctx.save();ctx.scale(sc,sc);ctx.translate(-camX,-camY);
+  ctx.imageSmoothingEnabled=false;ctx.textBaseline="middle";
+  if (vis(IT_ROOM.x0,IT_ROOM.y0,14,8)) {
+    ctx.fillStyle="#07213929";
+    ctx.fillRect(IT_ROOM.x0*TILE,IT_ROOM.y0*TILE,14*TILE,8*TILE);
+    for(const person of COWORKERS) {
+      const d=person.desk;
+      ctx.fillStyle="#7dddea22";ctx.fillRect(d.x*TILE+6,d.y*TILE+4,20,12);
+      crew(person,"#90f0fc");
+    }
+    if (!nearMike(MIKE_DESK.x,MIKE_DESK.y+1)) plaque("MIKE",MIKE_DESK.x*TILE+16,MIKE_DESK.y*TILE+33,"#afedff");
+    const x=30*TILE,y=10*TILE+2;
+    ctx.fillStyle="#091b2b";ctx.fillRect(x-3,y,181,26);
+    ctx.fillStyle="#4fcbde";ctx.fillRect(x-3,y,181,1);
+    ctx.textAlign="left";ctx.fillStyle="#c0fbfe";ctx.font="bold 10px monospace";
+    ctx.fillText("IT DEPARTMENT",x+2,y+8);
+    // Each segment represents one current ticket. Amber marks open work.
+    const tickets=s.tickets||[], open=tickets.filter(t=>!t.done).length;
+    ctx.fillStyle="#ffd191";ctx.font="bold 9px monospace";ctx.fillText("OPEN  "+open,x+100,y+8);
+    for(let i=0;i<Math.min(14,tickets.length);i++) {
+      ctx.fillStyle=i<open?"#f7b85c":"#59c3c7";ctx.fillRect(x+101+i*5,y+16,4,5);
+    }
+    plaque("KEEP CALM",38*TILE,y+7,"#ffe6bd");plaque("& REBOOT",38*TILE,y+17,"#ffe6bd");
+  }
+  if (vis(TERMINAL.x,TERMINAL.y)&&!nearMike(TERMINAL.x,TERMINAL.y)) {
+    const x=TERMINAL.x*TILE,y=TERMINAL.y*TILE;
+    ctx.fillStyle="#071623";ctx.fillRect(x+2,y+4,28,21);ctx.fillRect(x+5,y+26,22,3);
+    ctx.fillStyle="#23505f";ctx.fillRect(x+4,y+6,24,17);
+    ctx.fillStyle="#b1f8c8";ctx.font="bold 10px monospace";ctx.textAlign="left";ctx.fillText(">$",x+6,y+14);
+    if (Math.floor(tm/800)%2===0) ctx.fillRect(x+19,y+17,5,1);
+  }
+  if(vis(MKT_ROOM.x0,MKT_ROOM.y0,13,8)) {
+    plaque("MARKETING",4*TILE,16*TILE+5,"#ffcede");crew(MAYA,"#ffcede");
+    if(!nearMike(MKT_KIOSK.x,MKT_KIOSK.y)) {
+      const x=MKT_KIOSK.x*TILE,y=MKT_KIOSK.y*TILE;
+      ctx.fillStyle="#192337";ctx.fillRect(x+6,y+1,20,14);
+      ctx.fillStyle="#a94558";ctx.fillRect(x+7,y+2,18,12);
+      ctx.fillStyle="#f0bc6c";ctx.fillRect(x+14,y,4,14);ctx.fillRect(x+6,y+4,20,2);
+    }
   }
   // equipped cosmetics ride on the player
   const o = s.meta.outfit;
   if (o) {
-    const X = s.px * TILE + 16, Y = s.py * TILE;
+    const glide = visuals?.dayFloor(s) && visuals.dayMotion() && s.moving && Number.isFinite(s.rx) && Number.isFinite(s.ry);
+    const X = (glide?s.rx:s.px) * TILE + 16, Y = (glide?s.ry:s.py) * TILE;
     ctx.textAlign = "center";
     const item = id => MKT_ITEMS.find(i => i.id === id);
     if (o.hat && item(o.hat)) { ctx.font = "16px serif"; ctx.fillText(item(o.hat).icon, X, Y - 4); }

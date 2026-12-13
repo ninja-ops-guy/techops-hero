@@ -7,6 +7,15 @@ const gameSource = fs.readFileSync(require.resolve("./game.js"), "utf8");
 const mapSource = gameSource.slice(gameSource.indexOf("const SRV ="), gameSource.indexOf("function freeSpot("));
 // Exercise the legacy step wrapper that used to let the standup board wander.
 const legacyHooks = fs.readFileSync(require.resolve("./v67_hooks.js"), "utf8");
+// An internet outage must leave the building power and lighting intact.
+const lightHooks = fs.readFileSync(require.resolve("./v76_hooks.js"), "utf8");
+const ambientRGB = vm.runInNewContext('('+lightHooks.slice(lightHooks.indexOf("function ambientRGB"),lightHooks.indexOf("function punch"))+')');
+for (const clock of [510,720,940]) {
+  const normal = ambientRGB({clock});
+  assert.deepStrictEqual(ambientRGB({clock,chaos:{id:"outage"}}),normal);
+  assert.notDeepStrictEqual(ambientRGB({clock,nightMode:true}),normal);
+}
+assert.doesNotMatch(legacyHooks.slice(legacyHooks.indexOf("const __origDraw67"),legacyHooks.indexOf("// sparks at factory machinery")),/chaos.*outage/);
 const wanderHook = legacyHooks.slice(legacyHooks.indexOf("  // ambient NPC wander"), legacyHooks.indexOf("  // ================= night parallax depth"));
 const board = { x: 34, y: 12, ambient: true, campaignAct1: "campaign_standup" };
 const ambient = { x: 25, y: 12, ambient: true };
@@ -20,6 +29,21 @@ const wanderContext = vm.createContext({
 vm.runInContext("Math.random = () => 0.1;\n" + wanderHook + "\nstep(0);", wanderContext);
 assert.deepStrictEqual([board.x, board.y], [34, 12]);
 assert.deepStrictEqual([ambient.x, ambient.y], [24, 13]);
+
+// Force each wander pass toward the next marked tile and toward Mike.
+const ambientStep = gameSource.slice(gameSource.indexOf('  // ambient NPCs wander the office'), gameSource.indexOf('  let dx = (keys.a'));
+for (const [px, marked, expectedX] of [[18,true,25],[26,false,25],[18,false,26]]) {
+  for (const legacy of [false,true]) {
+    const n = {x:25,y:12,ambient:true};
+    const ctx = vm.createContext({
+      S:{map:wanderContext.S.map,px,py:12,npcs:[n]}, step(){}, performance:{now:()=>3000},
+      pick:items=>items[0], R:(()=>{const offsets=[1,0];return ()=>offsets.shift();})(), npcAt:()=>false,
+      TechOpsDayWorld:{onMarkedPath:(x,y)=>marked && x===26 && y===12}
+    });
+    vm.runInContext('Math.random=()=>0; const s=S;\n'+(legacy?wanderHook+'\nstep(0);':ambientStep),ctx);
+    assert.deepStrictEqual([n.x,n.y],[expectedX,12], 'walking staff yield to Mike and marked routes');
+  }
+}
 
 let campaign = { flags: {}, tickets: {}, investigations: {}, evidence: {} };
 global.TechOpsCampaign = { load() { return campaign; } };
@@ -59,8 +83,8 @@ for (let seed = 1; seed <= 24; seed++) {
   const s = setup(seed), start = { x: s.px, y: s.py }, canon = JSON.stringify(campaign), before = s.map.map(row => row.slice());
   assert(world.ensureWorld());
   const stations = world.stations();
-  assert.strictEqual(stations.length, 13);
-  assert.strictEqual(new Set(stations.map(a => `${a.x},${a.y}`)).size, 13);
+  assert.strictEqual(stations.length, 14);
+  assert.strictEqual(new Set(stations.map(a => `${a.x},${a.y}`)).size, 14);
   stations.forEach(item => {
     assert(item.available, `${seed}: ${item.id} unavailable`);
     assert.strictEqual(before[item.y][item.x], 0, "must not overwrite a wall or production equipment");
@@ -78,6 +102,11 @@ s.px = s.meta.campaignAct1Native.standup.x; s.py = s.meta.campaignAct1Native.sta
 assert(!world.deskNearby(), "standup cannot double as Mike's computer");
 assert(!world.at("shipping_workstation"));
 let route = world.route("mike_desk"); assertPath(route);
+for (const p of route.path) assert(world.onMarkedPath(p.x,p.y));
+assert(!world.onMarkedPath(-1,-1));
+world.route(null);
+assert(!world.onMarkedPath(route.path[1].x,route.path[1].y));
+world.route("mike_desk");
 let end = route.path[route.path.length - 1]; s.px = end.x; s.py = end.y;
 assert(world.deskNearby());
 assert(world.nearby().some(a => a.id === "mike_desk"));
@@ -339,7 +368,7 @@ for (let seed = 1; seed <= 60; seed++) {
   assert(w.ensureWorld());
   initiallyReachable.forEach(id => assert(w.route(id).ok, `native seed ${seed}: station placement blocked ${id}`));
   const placed = w.stations();
-  assert.strictEqual(placed.length, 13);
+  assert.strictEqual(placed.length, 14);
   placed.forEach(item => {
     assert(item.available, `native seed ${seed}: missing ${item.id}`);
     assert.strictEqual(game.map[item.approach.y][item.approach.x], 0, "stored approach must survive all later placements");
@@ -389,7 +418,7 @@ s=setup(41);world.ensureWorld();world.route('laptop_dock_link');
 const beforeExpansion=world.stations(),baseSnapshot=JSON.parse(JSON.stringify(s));
 const extra={id:'registry_fixture',caseId:'registry_fixture',label:'Registry service station',kind:'device',deviceType:'laptop',roomId:'eng',zoneId:'eng',surface:'both',art:2,x:4,y:9};
 assert.equal(world.registerStations([extra]),1);assert(world.ensureWorld());
-assert.equal(world.stations().length,14);
+assert.equal(world.stations().length,15);
 for(const prior of beforeExpansion){
   const now=world.stations().find(item=>item.id===prior.id);
   assert.deepEqual([now.x,now.y,now.approach],[prior.x,prior.y,prior.approach],'Existing service position and approach survive catalog additions');
@@ -401,7 +430,7 @@ const expansionSnapshot=JSON.stringify(s),catalogSnapshot=JSON.stringify(s.meta.
 assert.equal(world.registerStations([JSON.parse(JSON.stringify(extra))]),0);assert(world.ensureWorld());assert.equal(JSON.stringify(s.meta.dayStations),catalogSnapshot);
 assert.throws(()=>world.registerStations([Object.assign({},extra,{label:'Changed'})]),/Cannot replace/);
 assert.throws(()=>world.registerStations([Object.assign({},extra,{id:'registry_second',caseId:'registry_second'}),Object.assign({},extra,{id:'__proto__',caseId:'__proto__'})]),/Invalid/);
-assert(world.ensureWorld());assert.equal(world.stations().length,14,'An invalid batch leaves no partial station registration');
+assert(world.ensureWorld());assert.equal(world.stations().length,15,'An invalid batch leaves no partial station registration');
 
 const lazyContext=vm.createContext({S:JSON.parse(expansionSnapshot),TechOpsCampaign:global.TechOpsCampaign});
 vm.runInContext(fs.readFileSync(require.resolve('./runtime_day_world.js'),'utf8'),lazyContext);
@@ -412,5 +441,5 @@ assert.equal(lazyWorld.registerStations([extra]),1);assert(lazyWorld.ensureWorld
 lazyContext.S=JSON.parse(JSON.stringify(baseSnapshot));lazyContext.S.meta.dayStations.version=3;delete lazyContext.S.meta.dayStations.catalog;
 assert(lazyWorld.ensureWorld());
 for(const prior of beforeExpansion){const now=lazyWorld.stations().find(item=>item.id===prior.id);assert.equal(now.x,prior.x);assert.equal(now.y,prior.y);}
-assert.equal(lazyWorld.stations().length,14,'Version 3 checkpoints gain expansion stations once');
+assert.equal(lazyWorld.stations().length,15,'Version 3 checkpoints gain expansion stations once');
 console.log('PASS atomic station registry, stable positions/routes, lazy-catalog reload and v3 expansion migration');

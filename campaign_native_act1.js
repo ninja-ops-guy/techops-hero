@@ -551,7 +551,7 @@
     if(!requireDesk())return false;
     // Use the existing global audio owner: it pauses an already-playing widget
     // and makes any delayed playlist callback observe the user's mute choice.
-    if(typeof root.setMusic==="function")root.setMusic(false);
+    if(typeof root.setMusic==="function")root.setMusic(false,{musicOnly:true});
     if(root.TechOpsDayAudio&&typeof root.TechOpsDayAudio.silence==="function")root.TechOpsDayAudio.silence();
     return commitMorningListening(true);
   }
