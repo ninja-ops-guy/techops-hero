@@ -14,7 +14,8 @@
     "test:browser:act4": "node scripts/act4_acceptance_browser.mjs",
     "release:assess": "node scripts/quality_release_receipt.mjs",
     "release:r1:assess": "node scripts/quality_release_receipt.mjs",
-    "runtime-bot": "node --check scripts/runtime_bot_v13.mjs && node scripts/runtime_bot_v13.mjs"
+    "runtime-bot": "node --check scripts/runtime_bot_v13.mjs && node scripts/runtime_bot_v13.mjs",
+    "test:browser:practice": "node scripts/combat_lab_browser.mjs && node scripts/combat_drills_browser.mjs && node scripts/night_character_skills_browser.mjs && node scripts/felicia_specials_browser.mjs && node scripts/night_progression_browser.mjs"
   },
   "devDependencies": {
     "playwright": "1.55.1"

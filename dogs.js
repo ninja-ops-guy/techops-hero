@@ -120,7 +120,7 @@ window.TO_DOGS = (function(){ try { return window.__GK_DOGS || undefined; } catc
   if(!root.document)return;
   function loadLinked(){
     try{root.TechOpsLinkedSaveCore.install();}catch(error){root.__seeWorldLinkedCoreError=String(error.message||error);return;}
-    import('./see_world_linked_native.mjs').catch(function(error){root.__seeWorldLinkedLoadError=String(error&&error.message||error);});
+    import('./see_world_linked_native.mjs?v=20261212-lab-r2').catch(function(error){root.__seeWorldLinkedLoadError=String(error&&error.message||error);});
   }
   if(root.document.readyState==='loading')root.addEventListener('DOMContentLoaded',loadLinked,{once:true});else loadLinked();
 })(window);

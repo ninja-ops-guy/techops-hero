@@ -946,7 +946,11 @@ function resize() {
   // short landscape viewports, then project it uniformly through the CSS fit.
   // Collision/world coordinates stay unchanged; Day's height/14 grid retains
   // the same physical scale because both buffer dimensions share this ratio.
-  const renderH = Math.max(540, Math.min(720, vp.h));
+  // Night reserves the expanded two-row action strip from the first frame.
+  // Keep the collision plane fixed and project the whole scene uniformly.
+  const reserveNight = window.TechOpsNightInput?.owns?.() && vp.w > vp.h && vp.h <= 500;
+  const floorFit = reserveNight ? Math.ceil(430 * vp.h / Math.max(1, vp.h - 110)) : 540;
+  const renderH = Math.max(540, Math.min(720, Math.max(vp.h, floorFit)));
   cv.height = Math.max(1, Math.round(renderH));
   cv.width = Math.max(1, Math.round(cv.height * ar));
   // CSS size owns the physical viewport. The intrinsic buffer stays capped for

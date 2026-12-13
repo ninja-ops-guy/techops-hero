@@ -14,6 +14,12 @@ Open `index.html` in any browser, or host the folder anywhere static (GitHub Pag
 Live version: **https://ninja-ops-guy.github.io/techops-hero/**
 Mobile-friendly: virtual joystick + touch buttons on coarse-pointer devices — night mode now has full touch controls too.
 
+## Night Walker practice
+
+On a safe street, press **C** or tap **Run Menu** and select **Combat Lab**. Choose **Training** for a practice target and six guided drills, or **Arena** for a solo fight against an AI opponent. Open the menu again to change drills or return to your street. Your original health and rewards carry over when you return.
+
+[Combat Lab controls and saves](docs/production/COMBAT-LAB-STATUS.md)
+
 ## Controls
 - **Move:** WASD / arrow keys, or on-screen joystick (mobile)
 - **Interact:** E / Enter / Space, or the Ⓐ button (mobile) — becomes 👊 JAB at night

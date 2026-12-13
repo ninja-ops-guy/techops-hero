@@ -4,6 +4,12 @@ const { spawnSync } = require("child_process");
 const fs = require("fs");
 
 const tests = [
+  "test_combat_drills.js",
+  "test_felicia_specials.js",
+  "test_night_character_skills.js",
+  "test_night_progression.js",
+  "test_night_combat_lab.js",
+  "test_night_air_grab.js",
   "test_day_dialogue_variance.js",
   "test_campaign_day_spatial_music.js",
   "test_runtime_day_cases.js",
@@ -112,6 +118,8 @@ const tests = [
   "test_night_directional_integration.js",
   "test_night_movement_combos.js",
   "test_visual_combat_assets.js",
+  "test_iona_nightwalker.js",
+  "test_night_aerial_combos.js",
   "test_night_combat.js",
   "test_runtime_combat_audio.js",
   "test_quality_integration.js",
