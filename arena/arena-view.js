@@ -66,11 +66,19 @@
     clearTimeout(copyTimer);
     copyTimer = setTimeout(() => set(copy, 'Copy code'), 1600);
   };
+  // Room creation, join and reload can leave the viewport scrolled to a lobby
+  // button. Return to the playfield once on entry, never on every snapshot.
+  function alignPlayfield() {
+    if (document.body.classList.contains('playing')) window.scrollTo(0,0);
+  }
+  window.addEventListener('orientationchange',()=>requestAnimationFrame(alignPlayfield));
   function hud(s) {
     const waiting = !s && lobby.hidden;
+    const entering = !!s && !document.body.classList.contains('playing');
     document.body.classList.toggle('waiting', waiting);
     document.body.classList.toggle('playing', !!s);
     board.hidden = !s;
+    if (entering) requestAnimationFrame(alignPlayfield);
     if (!waiting) copy.hidden = true;
     const title = s ? 'Private match at Long Wharf' : select.selectedOptions[0].textContent+' at Long Wharf';
     if ($('#arena').getAttribute('aria-label') !== title) $('#arena').setAttribute('aria-label', title);

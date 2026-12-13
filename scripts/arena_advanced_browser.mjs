@@ -34,11 +34,22 @@ try{
      pages[i].on('response',async r=>{if(r.url()===origin+'/api'){try{const b=await r.json();if(b.state){states[i]=b.state;for(const p of b.state.players)if(p.attack)seenMoves.add(p.attack.moveId);}}catch{}}});
      await pages[i].goto(origin);await pages[i].evaluate(()=>{localStorage.setItem('techops_hero_campaign_v1_2','{"sentinel":"unchanged","level":999}');sessionStorage.setItem('arena-sentinel','unchanged');});
     }
+    if(portrait)await pages[1].setViewportSize({width:568,height:320});
     await pages[1].locator('#character').selectOption('k');
     await pages[0].locator('#create').click();await pages[0].waitForFunction(()=>/Room [A-F0-9]{8}/.test(document.querySelector('#status').textContent));
     const code=(await pages[0].locator('#status').textContent()).match(/Room ([A-F0-9]{8})/)[1];await pages[1].locator('#code').fill(code);await pages[1].locator('#join').click();
     const until=async(check,ms=12000)=>{const end=Date.now()+ms;while(!check()){if(Date.now()>end)throw Error('Browser condition timeout '+check+' '+JSON.stringify(states.map(s=>s?.players.map(p=>[p.x,p.y,p.hp,p.face,p.attack?.moveId]))));await new Promise(r=>setTimeout(r,15));}};
     await until(()=>states.every(s=>s?.phase==='fight'));
+    if(portrait){
+      // A scrolled lobby used to leave the top pad row clipped on direct landscape join.
+      const entry=await pages[1].evaluate(()=>({top:scrollY,reachable:[...document.querySelectorAll('[data-key]')].filter(el=>{
+        const r=el.getBoundingClientRect();
+        return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }).length}));
+      assert.deepEqual(entry,{top:0,reachable:12});
+      flow.landscapeJoin=entry;
+      await pages[1].setViewportSize(options.viewport);
+    }
     // Walk in guard for the approach. At full sprint the total travel during
     // one browser/snapshot cycle can exceed the entire jab reach on slow WebKit.
     await Promise.all(pages.map(page=>page.keyboard.down('q')));
@@ -56,9 +67,21 @@ try{
     await until(()=>states[1].players[1].hp===flow.confirmedHp);flow.sameHpOnBothClients=true;
     // Clear recovery, then a genuine UI jump followed by an aerial light.
     await new Promise(r=>setTimeout(r,450));
-    if(portrait)await pages[0].locator('[data-key="jump"]').tap();else await pages[0].keyboard.press('Space');
+    // Queue both real taps without waiting on an HTTP reply and another
+    // actionability check between them. The airborne window is under 800 ms.
+    if(portrait){
+      const points=await pages[0].evaluate(()=>['jump','light'].map(key=>{
+        const button=document.querySelector('[data-key="'+key+'"]'),r=button.getBoundingClientRect();
+        const x=r.x+r.width/2,y=r.y+r.height/2;
+        if(!button.contains(document.elementFromPoint(x,y)))throw Error('Unreachable '+key);
+        return {x,y};
+      }));
+      for(const {x,y} of points)await pages[0].touchscreen.tap(x,y);
+    }else{
+      await pages[0].keyboard.press('Space');
+      await pages[0].keyboard.press('e');
+    }
     await until(()=>states[0].players[0].y<350);
-    if(portrait)await pages[0].locator('[data-key="light"]').tap();else await pages[0].keyboard.press('e');
     await until(()=>seenMoves.has('air'));flow.aerialMove=true;
     for(const p of pages){assert.deepEqual(await p.evaluate(()=>[localStorage.getItem('techops_hero_campaign_v1_2'),sessionStorage.getItem('arena-sentinel')]),['{"sentinel":"unchanged","level":999}','unchanged']);}
     flow.storageUnchanged=true;assert.deepEqual(errors,[]);flow.pageErrors=0;
