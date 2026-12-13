@@ -36,6 +36,7 @@ on:
       - 'scripts/day_workplace_browser.mjs'
       - 'scripts/day_integration_browser.mjs'
       - 'scripts/lib/doors_workstation.mjs'
+      - 'scripts/lib/day_clock_in_cue.mjs'
       - 'scripts/media_http_server.py'
       - 'package.json'
       - 'package-lock.json'
@@ -70,11 +71,20 @@ jobs:
         env:
           DAY_DEVICE_OUT_DIR: runtime-bot-artifacts/day-devices
         run: node scripts/day_device_acceptance_browser.mjs
+      - name: Verify muted clock-in guidance on four screen sizes
+        timeout-minutes: 4
+        env:
+          DAY_DEVICE_MUSIC_MODE: muted
+          DAY_DEVICE_OPENING_ONLY: '1'
+          DAY_DEVICE_OUT_DIR: runtime-bot-artifacts/day-clock-in-muted
+        run: node scripts/day_device_acceptance_browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: day-device-${{ github.event.pull_request.head.sha }}
-          path: runtime-bot-artifacts/day-devices/
+          path: |
+            runtime-bot-artifacts/day-devices/
+            runtime-bot-artifacts/day-clock-in-muted/
           retention-days: 7
   integration-experience:
     runs-on: ubuntu-24.04

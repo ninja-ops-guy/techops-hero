@@ -23,7 +23,8 @@ assert.ok(html.includes('href="runtime_day_feedback.css?v=20261212-day-unified-r
 for(const src of ["v68_hooks.js","v713_hooks.js","v715_hooks.js","sprite_hooks.js","runtime_day_cases.js"])assert.strictEqual(refFor(src),src+"?v=20261212-day-unified-r1");
 for(const src of ["v54_hooks.js","v63_hooks.js","v72_hooks.js","v733_hooks.js","office_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261212-day-unified-r1");
 for(const src of ["v62_hooks.js","v714_hooks.js","v718_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261212-day-unified-r1");
-for(const src of ["game.js","runtime_day_audio.js","campaign_native_act1.js"])assert.strictEqual(refFor(src),src+"?v=20261212-day-unified-r1");
+for(const src of ["game.js","runtime_day_audio.js"])assert.strictEqual(refFor(src),src+"?v=20261212-day-unified-r1");
+assert.strictEqual(refFor("campaign_native_act1.js"),"campaign_native_act1.js?v=20261213-doors-clock-in-cue-r1");
 for(const src of ["v55_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
 assert.ok(html.includes('href="runtime_day.css?v=20261212-day-unified-r1"'));
 for(const [asset,version] of [["runtime_day_doors.js","20261212-day-unified-r1"],["runtime_day_doors.css","20261212-day-unified-r1"]]){

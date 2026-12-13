@@ -49,6 +49,19 @@ function choose(text) {
 
 resetGame();
 const native = require("./campaign_native_act1.js");
+const clockInCue = 'Ready to clock in. Open COMPANY and choose “CLOCK IN — START DAY SHIFT.”';
+function assertHomeCue(ready, unlocked = false) {
+  const before = JSON.stringify(global.localStorage.data);
+  const metaBefore = JSON.stringify(global.S.meta);
+  native.openWorkstation();
+  assert.strictEqual(lastDialog.name, "MIKE // WORKSTATION");
+  assert.strictEqual(lastDialog.body.includes(clockInCue), ready);
+  assert.strictEqual(lastDialog.body.includes("DAY SHIFT UNLOCKED"), unlocked);
+  assert.strictEqual(lastDialog.body.includes("DAY SHIFT LOCKED"), !ready && !unlocked);
+  assert.strictEqual(JSON.stringify(global.localStorage.data), before, "Home guidance must not write campaign progress");
+  assert.strictEqual(JSON.stringify(global.S.meta), metaBefore, "Home guidance must not start ticket timers");
+  assert.ok(!lastDialog.options.some(o => o.t === "CLOCK IN — START DAY SHIFT"), "Company retains the clock-in action");
+}
 // Older checkpoints can contain a campaign contact moved by ambient wandering.
 global.COWORKERS = [{ name: "AMIT", x: 33, y: 13 }];
 const savedBoard = { id: "campaign_standup", x: 33, y: 13, campaignAct1: "campaign_standup" };
@@ -95,6 +108,8 @@ assert.strictEqual(state.flags.red_in_mirror_heard, false);
 assert.strictEqual(state.flags.felicia_video_watched, false);
 assert.strictEqual(state.flags.day_work_unlocked, false);
 
+assertHomeCue(false);
+
 // Day work cannot start merely because the workstation was opened.
 native.resolveTicket("shipping_cannot_print");
 assert.strictEqual(lastDialog.name, "DAY WORK LOCKED");
@@ -108,6 +123,7 @@ choose("Play Red in the Mirror");
 state = global.TechOpsCampaign.load(global.localStorage);
 assert.strictEqual(state.flags.red_in_mirror_heard, true);
 assert.strictEqual(state.orpheusSignatures.impossibleRecords, 0);
+assertHomeCue(false);
 
 // Company blog must be found before the video; video supports finish or deliberate skip.
 native.openWorkstationTab("COMPANY");
@@ -121,10 +137,13 @@ choose("Finish video");
 state = global.TechOpsCampaign.load(global.localStorage);
 assert.strictEqual(state.flags.felicia_video_watched, true);
 assert.strictEqual(state.flags.day_work_unlocked, false);
+assertHomeCue(true);
+native.openCompanyTab();
 choose("CLOCK IN — START DAY SHIFT");
 state = global.TechOpsCampaign.load(global.localStorage);
 assert.strictEqual(state.flags.day_work_unlocked, true);
 assert.strictEqual(global.S.meta.ticketTimersActive, true);
+assertHomeCue(false, true);
 
 native.resolveTicket("shipping_cannot_print");
 state = global.TechOpsCampaign.load(global.localStorage);
@@ -163,11 +182,17 @@ assert.strictEqual(state.flags.day_work_unlocked, false);
 assert.strictEqual(lastDialog.name, "WORKSTATION // COMPANY");
 assert.ok(lastDialog.body.includes("MUSIC"));
 
-// Delegated ownership changes evidence perspective rather than silently converting to firsthand.
+// The video-first muted route reaches the same guidance without claiming playback.
+assertHomeCue(false);
 native.openMusicTab();
-if (!global.TechOpsCampaign.load(global.localStorage).flags.red_in_mirror_heard) choose("Play Red in the Mirror");
+choose("Continue with music muted");
+assert.strictEqual(global.TechOpsCampaign.load(global.localStorage).morningListening.status, "user_skipped");
+assertHomeCue(true);
 native.openCompanyTab();
 choose("CLOCK IN — START DAY SHIFT");
+assertHomeCue(false, true);
+
+// Delegated ownership changes evidence perspective rather than silently converting to firsthand.
 resetGame();
 native.ensureWorld();
 global.TechOpsCampaignRuntime.confirmAssignments("delegated");
