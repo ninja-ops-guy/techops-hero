@@ -1,0 +1,166 @@
+/* Night navigation. Keep controls in CSS pixels as the schematic rescales. */
+#ride-atlas{
+  --ra-cyan:#79f1df;--ra-gold:#ffd187;--ra-rule:#325267;
+  position:fixed;inset:0;z-index:10;display:grid;place-items:center;
+  background:#020a16cc;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  font:500 15px/1.35 system-ui,Arial,sans-serif;color:#eefbff;letter-spacing:normal;text-align:left
+}
+#ride-atlas .ra-sheet{
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(255px,28vw,320px);grid-template-rows:auto minmax(0,1fr);
+  width:min(1180px,100%);height:min(780px,100%);overflow:hidden;
+  border:1px solid #56768c;border-radius:14px;background:#0b1c2b;box-shadow:0 20px 90px #000b
+}
+#ride-atlas header,#ride-atlas .ra-heading,#ride-atlas .ra-log{display:flex;align-items:center;gap:16px}
+#ride-atlas header{
+  grid-column:1/-1;padding:15px 20px;z-index:2;
+  background:linear-gradient(115deg,#143447,#0b1c2b 68%);border-bottom:1px solid var(--ra-rule)
+}
+#ride-atlas .ra-heading{margin-right:auto;gap:12px}
+#ride-atlas .ra-heading svg{width:28px;color:var(--ra-cyan)}
+#ride-atlas h2,#ride-atlas h3{font:750 26px/1.1 system-ui,Arial,sans-serif;letter-spacing:-.028em;margin:0}
+#ride-atlas small,#ride-atlas .ra-log,#ride-atlas .ra-north,#ride-atlas .ra-harbor{
+  font:700 12px/1.3 'Courier New',monospace;letter-spacing:.095em;text-transform:uppercase;color:var(--ra-cyan)
+}
+#ride-atlas .ra-heading small{border-left:1px solid #496479;padding:4px 0 4px 14px}
+#ride-atlas .ra-log{letter-spacing:.03em;color:#b6cfd9;gap:20px;margin-right:10px}
+#ride-atlas button{font:700 15px/1.2 system-ui,Arial,sans-serif;letter-spacing:normal;border-color:#506f81;min-height:44px;transform:none!important}
+#ride-atlas button:hover{border-color:#99dcea;background:#204355}
+#ride-atlas [data-map-close]{padding-inline:20px}
+#ride-atlas .ra-chart{position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate;container-type:size}
+#ride-atlas .ra-survey{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ra-casing,.ra-road,.ra-active,.ra-lit,.ra-halo,.ra-line{vector-effect:non-scaling-stroke}
+.ra-casing{stroke:#0b1b29;stroke-width:11}
+.ra-road{stroke:#617d90;stroke-width:5}
+.ra-lit{stroke:#41dccc69;stroke-width:12}
+.ra-active{stroke:var(--ra-cyan);stroke-width:5}
+.ra-halo{stroke:#e5884470;stroke-width:11}
+.ra-line{stroke:var(--ra-gold);stroke-width:5;stroke-dasharray:9 7}
+#ride-atlas .ra-north{position:absolute;top:4%;left:5%;font-size:13px;color:#c0d9e4;text-align:center}
+#ride-atlas .ra-north i{display:block;width:15px;height:20px;clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%);background:linear-gradient(to right,#e3fbff 50%,#8cc2db 50%)}
+#ride-atlas .ra-harbor{position:absolute;left:54%;bottom:4%;color:#81bbd2;letter-spacing:.25em;transform:translateX(-50%)}
+#ride-atlas .ra-car{position:absolute;z-index:1;width:27px;height:27px;pointer-events:none;transform:translate(-50%,-50%) rotate(calc(var(--heading) + 90deg));filter:drop-shadow(0 0 4px #79f1df)}
+#ride-atlas .ra-car svg{display:block;width:100%}
+#ride-atlas button[data-map-stop]{
+  position:absolute;z-index:2;width:44px;height:44px;border:0;
+  background:none;display:grid;place-items:center;padding:0;margin:-22px 0 0 -22px;
+  color:#e7f6fc;box-shadow:none;overflow:visible;cursor:pointer;text-shadow:none;border-radius:50%;
+  --ra-dot:clamp(27px,5.8cqmin,39px);--ra-tint:#a0bed2
+}
+#ride-atlas [data-map-stop] i{
+  display:grid;place-items:center;width:var(--ra-dot);height:var(--ra-dot);background:#112d44;
+  border:2px solid var(--ra-tint);border-radius:50%;box-shadow:0 2px 0 2px #08131d,0 5px 9px #0009
+}
+#ride-atlas [data-map-stop] svg{width:68%;height:68%}
+#ride-atlas [data-map-stop] span{
+  position:absolute;left:50%;top:calc(50% + var(--ra-dot)/2 + 4px);transform:translateX(-50%);
+  white-space:nowrap;display:block;width:max-content;border-radius:4px;
+  padding:3px 6px;background:#081624ed;color:#e8f2fb;text-shadow:0 1px #04111c;
+  font:700 clamp(11px,2.45cqmin,15px)/1.18 system-ui,Arial,sans-serif;box-shadow:0 2px 4px #02081357
+}
+#ride-atlas [data-map-stop][data-edge=top] span{top:auto;bottom:calc(50% + var(--ra-dot)/2 + 4px)}
+#ride-atlas button[data-seen=true] i{border-color:#9fcaea;background:#2e5674}
+#ride-atlas button[data-parking=false] i::after{
+  content:"";position:absolute;left:calc(50% + var(--ra-dot)/4);top:calc(50% + var(--ra-dot)/4 - 3px);
+  width:10px;height:10px;border:2px solid #f9ad9b;border-radius:50%;
+  background:linear-gradient(135deg,#40222d 41%,#f9ad9b 42% 58%,#40222d 59%)
+}
+#ride-atlas button[data-next=true] i{background:var(--ra-cyan);border-color:#cbfff8;color:#052533;box-shadow:0 0 0 4px #0e333e,0 0 0 7px #79f1df42}
+#ride-atlas button[data-next=true] span{color:var(--ra-cyan)}
+#ride-atlas button[data-map-stop][aria-pressed=true]{z-index:3}
+#ride-atlas button[data-map-stop][aria-pressed=true] i{background:var(--ra-gold);color:#241b14;border-color:#fff4d7;box-shadow:0 0 0 3px #1e1d24,0 0 0 7px #ffd18755,0 0 24px #ffb34488}
+#ride-atlas button[data-map-stop][aria-pressed=true] span{background:#ffda94;color:#291f12;text-shadow:none}
+#ride-atlas button[data-map-stop]:focus-visible{outline:2px dashed #fff;outline-offset:-1px}
+@media(hover:hover){#ride-atlas button[data-map-stop]:hover i{border-color:white;box-shadow:0 0 0 3px #fcffff4a}}
+#ride-atlas aside{display:flex;flex-direction:column;min-width:0;background:linear-gradient(145deg,#102a3d,#0a1827);border-left:1px solid var(--ra-rule);padding:24px}
+.ra-heading-to{padding:0 0 22px;border-bottom:1px solid var(--ra-rule)}
+.ra-heading-to>div{margin-top:6px;display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.ra-heading-to b{font-size:17px}
+.ra-heading-to span{color:var(--ra-cyan);font:700 15px/1.2 'Courier New',monospace}
+.ra-readout{margin:26px 0 12px}
+#ride-atlas .ra-readout small{color:var(--ra-gold)}
+#ride-atlas h3{margin:7px 0 10px;font-size:28px}
+#ride-atlas .ra-readout p{margin:0;color:#c5dbe7;font:500 15px/1.45 system-ui,Arial,sans-serif}
+.ra-hint{margin-top:24px;font-size:14px;line-height:1.55;color:#b3cbd9}
+#ride-atlas .ra-stops{display:none}
+@media(min-width:761px) and (min-height:740px){
+  #ride-atlas .ra-readout p:has(+.ra-stops){display:none}
+  #ride-atlas .ra-stops{display:block;padding:0;margin:20px 0 0;list-style:none}
+  #ride-atlas .ra-stops li{
+    position:relative;display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;
+    min-height:39px;font:600 14px/1.18 system-ui,Arial,sans-serif;color:#d3e4ed
+  }
+  #ride-atlas .ra-stops li:first-child{color:#b4c5d2}
+  #ride-atlas .ra-stops li:nth-child(2){color:var(--ra-cyan)}
+  #ride-atlas .ra-stops li:last-child{color:var(--ra-gold)}
+  #ride-atlas .ra-stops li:not(:last-child)::before{
+    content:"";position:absolute;top:50%;height:100%;left:13px;border-left:2px dashed #ae956d
+  }
+  #ride-atlas .ra-stops li:first-child::before{border-left:2px solid var(--ra-cyan)}
+  #ride-atlas .ra-stops svg{
+    width:28px;padding:5px;border-radius:50%;border:1px solid currentColor;background:#0e2637;position:relative
+  }
+  #ride-atlas .ra-stops b{font:700 12px/1.3 'Courier New',monospace}
+  #ride-atlas .ra-hint{margin-top:18px}
+}
+#ride-atlas .ra-actions{margin-top:auto;display:grid;gap:10px}
+#ride-atlas .ra-actions button{width:100%;padding:12px 6px}
+#ride-atlas [data-map-route]{background:var(--ra-cyan);border-color:#b5fff1;color:#0a2030}
+#ride-atlas [data-map-route]:hover{background:#b6ffed}
+#ride-atlas [data-map-route]:disabled{cursor:default;color:#a7bac6;background:#1a3141;border-color:#425c6e}
+@container (max-width:440px){
+  #ride-atlas [data-map-stop] span{padding:2px 4px}
+  #ride-atlas .ra-harbor{font-size:10px;letter-spacing:.16em}
+  #ride-atlas [data-map-stop=industrial] span{left:40%}
+}
+@media(max-height:570px),(max-width:740px){
+  #ride-atlas{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+  #ride-atlas .ra-sheet{grid-template-columns:minmax(0,1fr) clamp(209px,32vw,264px);border-radius:9px}
+  #ride-atlas header{padding:6px 12px;gap:8px}
+  #ride-atlas .ra-heading{gap:8px}
+  #ride-atlas .ra-heading svg{width:22px}
+  #ride-atlas h2{font-size:21px}
+  #ride-atlas aside{padding:12px}
+  #ride-atlas .ra-heading-to{padding-bottom:10px}
+  #ride-atlas .ra-heading-to>div{margin-top:3px}
+  #ride-atlas .ra-heading-to b,#ride-atlas .ra-heading-to span{font-size:14px}
+  #ride-atlas .ra-hint{display:none}
+  #ride-atlas .ra-readout{margin:14px 0}
+  #ride-atlas h3{font-size:20px;margin:5px 0}
+  #ride-atlas .ra-readout p{font-size:13px;line-height:1.3}
+  #ride-atlas .ra-actions{gap:6px}
+  #ride-atlas .ra-actions button{padding-block:6px}
+  #ride-atlas .ra-casing{stroke-width:8}
+  #ride-atlas :is(.ra-road,.ra-active,.ra-line){stroke-width:3}
+  #ride-atlas :is(.ra-lit,.ra-halo){stroke-width:7}
+  #ride-atlas .ra-car{width:21px;height:21px}
+}
+@media(max-width:740px){
+  #ride-atlas .ra-log{display:none}
+}
+@media(max-width:540px),(max-width:760px) and (orientation:portrait){
+  #ride-atlas .ra-sheet{grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
+  #ride-atlas .ra-heading small,#ride-atlas [data-map-close] span{display:none}
+  #ride-atlas .ra-heading{gap:8px}
+  #ride-atlas [data-map-close]{padding-inline:12px}
+  #ride-atlas aside{padding:10px 13px 12px;border-left:0;border-top:1px solid var(--ra-rule)}
+  #ride-atlas .ra-heading-to{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0 0 8px}
+  #ride-atlas .ra-heading-to small{font-size:10px;letter-spacing:.03em}
+  #ride-atlas .ra-heading-to>div{margin:0}
+  #ride-atlas .ra-heading-to span{font-size:12px}
+  #ride-atlas .ra-readout{margin:9px 0}
+  #ride-atlas .ra-readout small{font-size:10px}
+  #ride-atlas h3{margin:1px 0 2px}
+  #ride-atlas .ra-actions{display:flex}
+  #ride-atlas .ra-actions [data-map-clear]{width:39%;flex:none}
+}
+@media(max-height:350px){
+  #ride-atlas .ra-heading small{display:none}
+  #ride-atlas aside{padding:8px 10px}
+  #ride-atlas .ra-heading-to{padding-bottom:4px}
+  #ride-atlas .ra-heading-to>div{margin:0}
+  #ride-atlas .ra-readout{margin:6px 0}
+  #ride-atlas .ra-readout small,#ride-atlas .ra-heading-to small{font-size:10px}
+  #ride-atlas h3{font-size:17px;margin:2px 0}
+  #ride-atlas .ra-actions{gap:4px}
+  #ride-atlas .ra-actions button{font-size:14px}
+}

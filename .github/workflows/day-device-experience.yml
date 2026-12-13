@@ -3,18 +3,49 @@ on:
   pull_request:
     paths:
       - 'runtime_day*'
+      - 'campaign_world_visuals.js'
+      - 'office_hooks.js'
+      - 'sprite_hooks.js'
+      - 'v63_hooks.js'
+      - 'v67_hooks.js'
+      - 'v68_hooks.js'
+      - 'v713_hooks.js'
+      - 'v715_hooks.js'
+      - 'v72_hooks.js'
+      - 'v76_hooks.js'
+      - 'test_day_*.js'
+      - 'scripts/day_west_browser.mjs'
       - 'campaign_native_act1.js'
+      - 'campaign_native_act1_visuals.js'
+      - 'campaign_story.js'
       - 'campaign_act1_investigations.js'
       - 'game.js'
       - 'index.html'
+      - 'v54_hooks.js'
+      - 'v62_hooks.js'
+      - 'v714_hooks.js'
+      - 'v718_hooks.js'
+      - 'style.css'
+      - 'v733_hooks.js'
+      - 'test_runtime_day*'
+      - 'test_day_workplace*'
+      - 'test_day_diagnostic_evidence.js'
+      - 'test_day_incident_dependencies.js'
+      - 'test_day_ticket_interview.js'
       - 'scripts/day_device_acceptance_browser.mjs'
+      - 'scripts/day_workplace_browser.mjs'
+      - 'scripts/day_integration_browser.mjs'
+      - 'scripts/lib/doors_workstation.mjs'
+      - 'scripts/media_http_server.py'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/day-device-experience.yml'
 permissions:
   contents: read
 jobs:
   field-experience:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,7 +55,10 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - name: Install the project Playwright Chromium build
+        run: |
+          npx playwright install --with-deps chromium
+          node -e "console.log('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=' + require('playwright').chromium.executablePath())" >> "$GITHUB_ENV"
       - name: Verify spatial, state, and audio boundaries
         run: |
           node test_runtime_day_cases.js
@@ -32,6 +66,7 @@ jobs:
           node test_runtime_day_audio.js
           node test_runtime_day_experience.js
       - name: Capture actual device interactions
+        timeout-minutes: 12
         env:
           DAY_DEVICE_OUT_DIR: runtime-bot-artifacts/day-devices
         run: node scripts/day_device_acceptance_browser.mjs
@@ -40,4 +75,102 @@ jobs:
         with:
           name: day-device-${{ github.event.pull_request.head.sha }}
           path: runtime-bot-artifacts/day-devices/
+          retention-days: 7
+  integration-experience:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Install the project Playwright Chromium build
+        run: |
+          npx playwright install --with-deps chromium
+          node -e "console.log('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=' + require('playwright').chromium.executablePath())" >> "$GITHUB_ENV"
+      - name: Verify diagnostic evidence and service dependencies
+        run: |
+          node test_day_diagnostic_evidence.js
+          node test_day_incident_dependencies.js
+          node test_day_workplace_integration.js
+      - name: Verify the reconciled flow on desktop and touch
+        timeout-minutes: 8
+        env:
+          DAY_INTEGRATION_OUT_DIR: runtime-bot-artifacts/day-integration
+        run: node scripts/day_integration_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: day-integration-${{ github.event.pull_request.head.sha }}
+          path: runtime-bot-artifacts/day-integration/
+          retention-days: 7
+  workplace-experience:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Install the project Playwright Chromium build
+        run: |
+          npx playwright install --with-deps chromium
+          node -e "console.log('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=' + require('playwright').chromium.executablePath())" >> "$GITHUB_ENV"
+      - name: Verify workplace cases and transactions
+        run: |
+          node test_day_workplace_cases.js
+          node test_day_workplace_model.js
+          node test_day_workplace_integration.js
+      - name: Exercise workplace operations on desktop and touch
+        timeout-minutes: 12
+        env:
+          WORKPLACE_OUT_DIR: runtime-bot-artifacts/day-workplace
+        run: node scripts/day_workplace_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: day-workplace-${{ github.event.pull_request.head.sha }}
+          path: runtime-bot-artifacts/day-workplace/
+          retention-days: 7
+  west-wing-experience:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Install the project Playwright Chromium build
+        run: |
+          npx playwright install --with-deps chromium
+          node -e "console.log('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=' + require('playwright').chromium.executablePath())" >> "$GITHUB_ENV"
+      - name: Verify linked incidents and evidence-safe status
+        run: |
+          node test_day_release_flow.js
+          node test_day_west.js
+          node test_day_service_board.js
+          node test_day_patchbay.js
+          node test_day_life.js
+      - name: Walk and verify the West Wing incident on desktop and touch
+        timeout-minutes: 12
+        env:
+          WEST_OUT_DIR: runtime-bot-artifacts/day-west
+        run: node scripts/day_west_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: day-west-${{ github.event.pull_request.head.sha }}
+          path: runtime-bot-artifacts/day-west/
           retention-days: 7

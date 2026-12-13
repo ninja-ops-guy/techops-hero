@@ -119,6 +119,61 @@
         "test_quality_release_receipt.mjs",
         "scripts/production_release_gate.js"
       ]
+    },
+    {
+      "name": "Day workplace operations and field expansion",
+      "files": [
+        "runtime_day_workplace_model.js",
+        "runtime_day_workplace_cases.js",
+        "runtime_day_workplace.js",
+        "runtime_day_workplace.css",
+        "runtime_day_diagrams.js",
+        "runtime_day.js",
+        "runtime_day_cases.js",
+        "runtime_day_world.js",
+        "runtime_day_doors.js",
+        "game.js",
+        "v54_hooks.js"
+      ],
+      "tests": [
+        "test_day_workplace_model.js",
+        "test_day_workplace_cases.js",
+        "test_day_workplace_integration.js",
+        "test_runtime_day_experience.js",
+        "test_runtime_day_world.js",
+        "scripts/day_workplace_browser.mjs"
+      ]
+    },
+    {
+      "name": "Day workplace and diagnostic reconciliation",
+      "files": [
+        "runtime_day_incidents.js",
+        "runtime_day_workplace.js",
+        "runtime_day.js",
+        "runtime_day_doors.js",
+        "campaign_act1_investigations.js"
+      ],
+      "tests": [
+        "test_day_diagnostic_evidence.js",
+        "test_day_incident_dependencies.js",
+        "test_day_workplace_integration.js",
+        "test_runtime_day_experience.js",
+        "scripts/day_integration_browser.mjs"
+      ]
+    },
+    {
+      "name": "First-night service-gate rescue",
+      "files": [
+        "campaign_service_gate.js",
+        "campaign_service_gate_runtime.js",
+        "campaign_sector04_runtime.js",
+        "campaign_act1.js"
+      ],
+      "tests": [
+        "test_campaign_service_gate.js",
+        "test_campaign_service_gate_runtime.js",
+        "test_campaign_service_gate_integration.js"
+      ]
     }
   ],
   "contracts": [
@@ -289,6 +344,76 @@
       "invariant": "Shared v725 scenes use explicit skip/pause keys and semantic captions/choice controls; hidden time freezes until visible Resume, unresolved choices cannot be skipped, focus returns on exit, and repeated settlement commits once.",
       "test_ref": "test_cinematic_presentation.js",
       "spot_check": "Tab through Pause/Resume/Skip and actual choice labels. Background a scene, return, Resume, and double Skip; verify correct saved state once and restored focus."
+    },
+    {
+      "id": "WORKPLACE_ATOMIC_CHECKPOINT",
+      "failure_mode": "A repeated or failed workplace action charges budget/time twice, loses stock, or awards unsaved progress.",
+      "invariant": "The workplace record, optional field case, clock, ticket ages, budget, XP, reputation and promotion checkpoint commit together; failed saves roll back, stale callbacks/revisions reject, and rewards are idempotent.",
+      "test_ref": "test_day_workplace_integration.js",
+      "spot_check": "Buy stock at Mike’s desk, replay a retained button, simulate a save failure, then Continue. Compare stock, clock, budget and rewards; the old button and failed save must not charge."
+    },
+    {
+      "id": "WORKPLACE_FIELD_OWNERSHIP",
+      "failure_mode": "Lazy loading or a stale/remote field control bypasses evidence, physical presence or time costs after reload.",
+      "invariant": "Every workplace field action validates the active station, actual surface and current persisted case; original dock/printer cases load the same transaction owner before use, and no optional work writes canonical campaign completion.",
+      "test_ref": "test_day_workplace_integration.js",
+      "spot_check": "Open the dock directly in a fresh run and after Continue; inspect a physical clue and verify a two-minute charge. Walk away or reuse an older record and confirm the action rejects."
+    },
+    {
+      "id": "WORKPLACE_INVENTORY_ROOM_RECOVERY",
+      "failure_mode": "Returns count as available stock, a retired room kit permanently blocks readiness, or replacing a kit repeats the daily reward.",
+      "invariant": "Tagged hardware follows validated assignment, inspection, repair, replacement and finite procurement transitions. Commissioning binds a compatible assigned kit at the physical room, invalidates checks and preserves the once-per-day readiness award.",
+      "test_ref": "test_day_workplace_model.js",
+      "spot_check": "Return a kit, retire it, receive and inspect its replacement, assign it to the room and commission it there. Finish the checks and try repeating the same-day award; exhaust replacement allocation and verify bench repair still recovers service."
+    },
+    {
+      "id": "WORKPLACE_REMOTE_VERIFIED_OUTCOME",
+      "failure_mode": "Remote work ignores urgent local incidents, overruns the shift or claims a physical fault was repaired remotely.",
+      "invariant": "Priority ages with SLA and remaining shift time reserves verification; remote fixes require consent, evidence, authorization, technical checks and requester confirmation. Physical faults retain a named handoff without restoration XP.",
+      "test_ref": "test_day_workplace_model.js",
+      "spot_check": "Compare an urgent office incident with an aging remote request, attempt a late-shift start, complete VPN verification, then diagnose damaged display hardware and record its receiving owner."
+    },
+    {
+      "id": "DAY_DIAGNOSTIC_OBSERVATION_BOUNDARY",
+      "failure_mode": "A rejected Shipping cause or linked-service screen reveals an uncollected diagnostic result.",
+      "invariant": "A cause can be rejected only after its discriminating check is collected. Inconclusive results preserve observations, candidates and progression. Linked-service copy reveals only collected observations.",
+      "test_ref": "test_day_diagnostic_evidence.js",
+      "spot_check": "Collect the Shipping self-test and clerk job trace, then suspect its driver. Compare the lead job before ruling it out; open Service impact before and after collecting Finance authorization and queue-head evidence."
+    },
+    {
+      "id": "DAY_SERVICE_DEPENDENCY_PROJECTION",
+      "failure_mode": "A room repair, similar print symptom or physical handoff silently closes another incident or grants a second reward.",
+      "invariant": "Service impact is read-only. Commissioned hardware, verified field work, current-shift room checks, remote priority and verification time derive from their existing owners. Shipping and Finance stay independent.",
+      "test_ref": "test_day_incident_dependencies.js",
+      "spot_check": "Repair Harbor audio while its camera remains open; replace a verified room kit and inspect readiness; compare Shipping and Finance job paths; hand off a damaged remote connector without restored-service XP."
+    },
+    {
+      "id": "DAY_MERGED_FINANCE_CHECKPOINT",
+      "failure_mode": "Finance pilot controls bypass workplace accounting or lose state on save failure, Continue or a modal change.",
+      "invariant": "Every Finance mutation uses the workplace checkpoint; failed saves restore case, clock, ticket ages, budget, XP, reputation, promotion and award markers. Retained callbacks cannot mutate replacement modals.",
+      "test_ref": "test_day_workplace_integration.js",
+      "spot_check": "Complete Finance through its work order, fail the requester save then retry, and Continue a partial case. Inspect the independent campaign record and test Tab through Case notes, selects and handoff textareas."
+    },
+    {
+      "id": "SERVICE_GATE_PHYSICAL_RESCUE",
+      "failure_mode": "Reader or latch success falsely completes the worker rescue.",
+      "invariant": "Security authorization precedes release; egress and patrol handoff require observed worker positions. Manual release leaves the supply live.",
+      "test_ref": "test_campaign_service_gate_runtime.js",
+      "spot_check": "Release the worker and watch her cross before escorting her to the safe street."
+    },
+    {
+      "id": "SERVICE_GATE_ATOMIC_UNKNOWN_HELP",
+      "failure_mode": "The remote event duplicates, identifies its operator, or leaves contradictory power/door/construct states.",
+      "invariant": "One captioned violin clue precedes one recoverable remote transition; its source remains unknown.",
+      "test_ref": "test_campaign_service_gate.js",
+      "spot_check": "Mute audio, try the locked passage, release the controls, and observe the same gate supply go dark as the passage opens."
+    },
+    {
+      "id": "SERVICE_GATE_CALENDAR_RECEIPT",
+      "failure_mode": "A legacy menu or partial/corrupt rescue advances Tuesday.",
+      "invariant": "New Tuesday transitions require the validated physical checkpoints, ordered events and three provenance-separated report records. Historical Tuesday saves gain no invented observations.",
+      "test_ref": "test_campaign_service_gate_integration.js",
+      "spot_check": "Reload after release and after handoff; Tuesday remains unavailable until the report is recorded, and the next-day casebook preserves it."
     }
   ],
   "deletion_ledger": [

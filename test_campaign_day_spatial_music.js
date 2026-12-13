@@ -88,6 +88,20 @@ async function test(name, fn) { await fn(); count++; console.log('PASS ' + name)
     assert.match(r.dialog.body, /playback was not claimed/);
   });
 
+  await test('workstation music skip preserves the existing SFX choice and the HUD still mutes both', () => {
+    const game = fs.readFileSync('game.js','utf8');
+    const setter = game.slice(game.indexOf('function setMusic('),game.indexOf('$("btn-music").addEventListener'));
+    for (const muted of [false,true]) {
+      const x = setup(), { b, r } = x; x.setNear(true);
+      r.$=()=>({}); r.applyMusicRequest=()=>{}; r.sfxMuted=muted; r.musicOn=true; r.musicRequested=true;
+      vm.runInContext(setter,r);
+      b.N.openMusicTab(); click(b,'Continue with music muted');
+      assert.equal(r.musicRequested,false); assert.equal(r.musicOn,false); assert.equal(r.sfxMuted,muted);
+      r.setMusic(true); assert.equal(r.sfxMuted,false);
+      r.setMusic(false); assert.equal(r.sfxMuted,true);
+    }
+  });
+
   await test('stale muted callback away from the desk cannot mute or advance another scene', () => {
     const x = setup(), { b, r } = x; x.setNear(true); const choices = [];
     r.setMusic = on => choices.push(on);
@@ -127,12 +141,12 @@ async function test(name, fn) { await fn(); count++; console.log('PASS ' + name)
       play() { plays++; if (handlers.play) handlers.play(); },
       pause() { pauses++; }
     };
-    r.setMusic = on => { r.musicRequested = !!on; r.sfxMuted = !on; if (!on) r.scWidget.pause(); };
+    r.setMusic = (on, options) => { r.musicRequested = !!on; if (!options?.musicOnly) r.sfxMuted = !on; if (!on) r.scWidget.pause(); };
     vm.runInContext(fs.readFileSync('runtime_day_audio.js', 'utf8'), r, { filename: 'runtime_day_audio.js' });
     b.N.openMusicTab(); const pending = click(b, 'Play Red in the Mirror');
     assert.equal(typeof soundsReady, 'function');
     click(b, 'Continue with music muted'); soundsReady([sound]); await pending;
-    assert.equal(plays, 0); assert.ok(pauses >= 1);
+    assert.equal(plays, 0); assert.ok(pauses >= 1); assert.equal(r.sfxMuted,false);
     assert.equal(stored(b).morningListening.status, 'user_skipped');
     assert.equal(r.TechOpsDayAudio.diagnostics().playback.status, 'muted');
   });

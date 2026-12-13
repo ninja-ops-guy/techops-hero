@@ -115,6 +115,7 @@
     __origDraw713.apply(this, arguments);
     if (suppressed) V67SET.guides = g;
     if (!obj || !window.V67SET || V67SET.guides === false) return;
+    if (window.TechOpsDayWorld?.currentRoute()) return;
     const gg = objPath();
     if (!gg || gg.path.length < 2) return;
     const tm = performance.now();
@@ -308,7 +309,7 @@
         else if (rec.x !== tx || rec.y !== ty) { v713WalkMap.set(nid, { x: tx, y: ty, t: now713 }); walking = true; }
         else walking = now713 - rec.t < 380;
         const step = walking ? ((now713 / 170) | 0) % 2 : 0; // frame A / frame B
-        const bob = Math.sin(now713 / 480 + tx * 7 + ty * 3) * (walking ? 0.4 : 1.1);
+        const bob = window.TechOpsCampaignWorldVisuals?.dayMotion() === false ? 0 : Math.sin(now713 / 480 + tx * 7 + ty * 3) * (walking ? 0.4 : 1.1);
         const dx = tx * TILE + (TILE - SZ) / 2, dy = ty * TILE + TILE - SZ + 3 + bob - (step ? 1.6 : 0);
         ctx.save();
         ctx.imageSmoothingEnabled = false;
@@ -401,5 +402,5 @@
     }).observe(eodEl, { attributes: true, attributeFilter: ["class"] });
   }
 
-  window.v713 = { objective: objective713, onwardOf, NEXT_OF_ROOM, variantCell, SKINS, HAIRS, OUTFITS, runCardCanvas, exportRunCard };
+  window.v713 = { crewAtlas: npcImg713, objective: objective713, onwardOf, NEXT_OF_ROOM, variantCell, SKINS, HAIRS, OUTFITS, runCardCanvas, exportRunCard };
 })();

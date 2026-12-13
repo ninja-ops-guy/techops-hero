@@ -1,0 +1,39 @@
+# Charger driving in Night Crawler
+
+From the Night Crawler title, take the Charger, then press **E** or tap the action button beside the car. Pick **Free roam** and a first road. To see the harbor and the factories on a single drive, leave Downtown for Long Wharf. Open **Map**, select **Industrial District**, then choose **Route & park**.
+
+## Controls
+
+| Driver action | Keyboard | Touch |
+| --- | --- | --- |
+| Change lanes | Left / Right or A / D | Arrow buttons |
+| Accelerate or brake | Hold Up / Down or W / S | Hold Gas / Brake |
+| Change the next turn and leave GPS guidance | T | Next turn |
+| Request or cancel parking at the approaching district | F | Park / Cancel |
+| Preview a route while stopped | M | Map |
+| Cycle the receiver | R | Station name |
+| Pause, adjust radio level or save a standalone Night | P or Escape | Pause |
+
+Release the pedals for cruise control. Use the map arrows or tap a district to preview it. Confirm the preview to park at the destination. Escape dismisses a preview without changing the trip. Fast travel from pause goes to the approaching district, even when GPS has a later destination.
+
+## Driving and progression
+
+- The fictional New Haven road network links eight destinations. Each junction has a default continuation. GPS minimizes the number of roads after the present leg. Distances are game distances.
+- Passing a sign keeps the same trip, lane and speed. Only parking hands the player back to the street. Cleared districts remain available as through roads. The garage visit at Waldo’s Place has its own return flow.
+- Drive yourself keeps the original one-stop route. Fast travel keeps its existing timing. The story sequences have their own travel rules.
+- Standalone Night saves include progress on the current road, previous stops, the next turn and any planned destination. A damaged itinerary is discarded at the original street. Station and volume preferences are local to the browser.
+- The radio starts off. Elm FM plays *Last Bus on Chapel*, Afterglow plays *Overpass* and Harbor Blue plays *Three Lamps*. Each score is synthesized locally. The external player and global mute take priority.
+- Dispatch pairs a short radio cue with local text bulletins. During a connected Day campaign the Industrial callback can reflect Cedar’s meeting and the East cart. Standalone Night never reads the Day save. Hearing a message never verifies a fix or awards progress.
+
+## Regression checks
+
+Run from the repository root with Node and Playwright Chromium available.
+
+```sh
+npm test
+npm run review:check
+node scripts/charger_roam_browser.mjs
+node scripts/charger_drive_browser.mjs
+```
+
+Use ROAM_BASE_URL or CHARGER_BASE_URL to test an existing server or an offline file URL. The corresponding ROAM_PROFILES and CHARGER_PROFILES accept a comma-separated subset of desktop, phone, compact and landscape. Run the browser checks in sequence on memory-constrained machines. The roam suite checks a GPS drive, a manual touch route, checkpoint resume, station changes, map cancellation, fast travel and Day save isolation. Emulated touch coverage still needs a physical Safari pass.

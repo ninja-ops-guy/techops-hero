@@ -341,14 +341,15 @@ function nmCarMenu() {
   const opts = NM_ORDER.filter(id => !NM.done[id]).map(id => {
     const D = NM_DISTRICTS[id];
     return {
-      t: `🚗 ${D.name} <small>· DANGER ${Math.round(D.danger * 100)}% · ${NM_ORDER.indexOf(id) === 0 ? "" : "+" + Math.round((D.danger - 1) * 100) + "% pay"}</small>`,
+      driveTo:id, t: `🚗 ${D.name} <small>· DANGER ${Math.round(D.danger * 100)}% · ${NM_ORDER.indexOf(id) === 0 ? "" : "+" + Math.round((D.danger - 1) * 100) + "% pay"}</small>`,
       f: () => { closeDlg(); NM.drive = { t: 0, dur: 1500, to: id }; sfx("portal"); },
     };
   });
-  opts.push({ t: `🏠 HOME STREET <small>· call it a night</small>`, f: () => { closeDlg(); NM.drive = { t: 0, dur: 1500, to: "home" }; sfx("portal"); } });
+  opts.push({ driveTo:"home", t: `🏠 HOME STREET <small>· call it a night</small>`, f: () => { closeDlg(); NM.drive = { t: 0, dur: 1500, to: "home" }; sfx("portal"); } });
   if(typeof window!=="undefined"&&window.TechOpsCombatAudio)opts.push({t:"Combat sound & captions",f:()=>window.TechOpsCombatAudio.openSettings(nmCarMenu)});
   opts.push({ t: "Back to the street.", f: closeDlg });
   dlg("🚗 THE CHARGER — where to?", `The engine idles. New Haven glows wet and neon.<br><small>Cleared districts stay cleared tonight. Pay scales with danger.</small>`, opts);
+  globalThis.TechOpsRide?.menu(NM,opts);
 }
 
 function nmNextStage() {
@@ -470,8 +471,9 @@ function stepNM(dt) {
   const f = dt * 60, now = performance.now();
   // drive transition: frozen street, the car rolls
   if (NM.drive) {
-    NM.drive.t += dt * 1000;
-    if (NM.drive.t >= NM.drive.dur) { const to = NM.drive.to; NM.drive = null; nmLoadDistrict(to); }
+    if (NM.drive.ride && window.TechOpsRide) window.TechOpsRide.advance(NM,dt);
+    else NM.drive.t += dt * 1000;
+    if (NM.drive && NM.drive.t >= NM.drive.dur) { const to = NM.drive.to; NM.drive = null; nmLoadDistrict(to); }
     return;
   }
   // hit-stop: the world freezes for a beat on impact
@@ -589,14 +591,17 @@ function stepNM(dt) {
   // camera + exits: right edge advances, the car waits at the left
   const cameraDirector = window.TechOpsCameraDirector;
   const cameraChannel = NM._v736 ? "gooddogs" : "nightcrawler";
+  const gateCamera = window.TechOpsServiceGateRuntime;
+  const cameraTargetX = gateCamera && gateCamera.active(NM) ? gateCamera.cameraTarget(NM,cv.width) :
+    window.TechOpsGoodDogsCoop ? window.TechOpsGoodDogsCoop.cameraTarget(NM,cv.width) : NM.x;
   const cameraResult = cameraDirector && cameraDirector.update(cameraChannel, {
     profile: NM._v736 ? "gooddogs.sideview" : "night.street",
-    nowMs: now, targetX: window.TechOpsGoodDogsCoop ? window.TechOpsGoodDogsCoop.cameraTarget(NM,cv.width) : NM.x, targetY: NM.y, facingX: window.TechOpsGoodDogsCoop&&window.TechOpsGoodDogsCoop.active()?0:NM.face,
+    nowMs: now, targetX: cameraTargetX, targetY: NM.y, facingX: window.TechOpsGoodDogsCoop&&window.TechOpsGoodDogsCoop.active()?0:NM.face,
     viewportW: cv.width, viewportH: cv.height, worldW: NM_W, worldH: cv.height,
     enabled: !window.V67SET || V67SET.anims !== false,
     reducedMotion: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
   });
-  NM.cam = cameraResult ? cameraResult.x : clamp(NM.x - cv.width / 2.4, 0, NM_W - cv.width);
+  NM.cam = cameraResult ? cameraResult.x : clamp(cameraTargetX - cv.width / 2.4, 0, NM_W - cv.width);
   if (NM.clear && NM.district !== "home" && !NM._sector04 && !NM._nightwalker && NM.x > NM_W - 110) nmNextStage();
   // Home is an explicit interaction, not an invisible end-of-map trigger.
 }
@@ -670,6 +675,7 @@ function drawNM() {
   const now = performance.now();
   const W = cv.width, H = cv.height, horizon = NM_FLOOR - 60;
   const D = NM_DISTRICTS[NM.district];
+  const serviceGate = window.TechOpsServiceGateRuntime && window.TechOpsServiceGateRuntime.active(NM) ? NM._sector04.serviceGate : null;
   // drive transition: the Charger owns the frame, world streams past
   if (NM.drive) {
     const t = NM.drive.t / NM.drive.dur;
@@ -770,8 +776,10 @@ function drawNM() {
   }
   }
   if(window.TechOpsWorldDepth)window.TechOpsWorldDepth.drawFront(ctx,NM,NM_FLOOR);
-  if(window.TechOpsArtHandoff)window.TechOpsArtHandoff.drawEnvironment(ctx,NM,"back",now);
+  if(window.TechOpsArtHandoff && !serviceGate)window.TechOpsArtHandoff.drawEnvironment(ctx,NM,"back",now);
   if (window.TechOpsNightRuntime) window.TechOpsNightRuntime.drawHome(ctx, NM);
+  // Passive scene composition; the campaign runtime owns rescue state and input.
+  if (window.TechOpsServiceGateRuntime) window.TechOpsServiceGateRuntime.drawBehind(ctx, NM, NM_FLOOR);
   // platforms
   if(!sceneArt||!sceneArt.drawPlatforms(ctx,NM,NM_FLOOR)){
   ctx.fillStyle = "#3a4663";
@@ -855,7 +863,8 @@ function drawNM() {
   // Screen-space presentation consumes the same state. World coordinates and
   // Good Dogs / Sector 04 retain their existing render owners and fallback.
   const hudDistrict = NM._nightwalker ? Object.assign({}, D, { name: NM._nightwalker.districtName || "WEST ANNEX", streets: 1, accent: NM._nightwalker.accent || "#38bdf8" }) : D;
-  if (window.TechOpsRuntimeHud && window.TechOpsRuntimeHud.drawNight(ctx, NM, { district:hudDistrict, clock:fmtClock(S.clock), now })) {
+  const nightClock = window.TechOpsNightRuntime ? window.TechOpsNightRuntime.clockLabel(S.clock) : fmtClock(S.clock);
+  if (!serviceGate && window.TechOpsRuntimeHud && window.TechOpsRuntimeHud.drawNight(ctx, NM, { district:hudDistrict, clock:nightClock, now })) {
     ctx.textAlign = "center";
     return;
   }
@@ -865,6 +874,26 @@ function drawNM() {
   const rightX = compactHud ? leftX + leftW + 6 : W - 262;
   const rightW = compactHud ? Math.max(142, W - rightX - 6) : 252, rightH = compactHud ? 66 : 62;
   const hpX = leftX + 8, hpY = leftY + 8, hpW = compactHud ? Math.max(72, leftW - 48) : 160;
+  if (serviceGate) {
+    // This rescue has no combat objective. Show the two independent systems
+    // and the worker's verified location without implying a kill or reward.
+    const gate = serviceGate.snapshot;
+    ctx.fillStyle = "#000b"; ctx.fillRect(leftX, leftY, leftW, leftH);
+    ctx.fillRect(rightX, leftY, rightW, rightH);
+    ctx.textAlign = "left"; ctx.font = "bold " + (compactHud ? 11 : 13) + "px monospace";
+    ctx.fillStyle = "#dfc791"; ctx.fillText("MIKE · SERVICE GATE", leftX + 8, leftY + 20);
+    ctx.font = (compactHud ? 10 : 11) + "px monospace";
+    ctx.fillStyle = "#7ee787"; ctx.fillText("ANNEX ISOLATED", leftX + 8, leftY + 38);
+    ctx.fillStyle = "#bcd0df";
+    ctx.fillText(gate.handoffVerified ? "WORKER WITH PATROL" : gate.egressVerified ? "WORKER ON PUBLIC PATH" : "WORKER INSIDE YARD", leftX + 8, leftY + 56);
+    ctx.textAlign = "right"; ctx.font = "bold " + (compactHud ? 11 : 13) + "px monospace";
+    ctx.fillStyle = "#dfc791"; ctx.fillText("NEW HAVEN", rightX + rightW - 8, leftY + 20);
+    ctx.font = (compactHud ? 11 : 12) + "px monospace";
+    ctx.fillStyle = "#bcd0df"; ctx.fillText(nightClock, rightX + rightW - 8, leftY + 38);
+    ctx.font = (compactHud ? 10 : 11) + "px monospace";
+    ctx.fillStyle = gate.gatePowered ? "#80e9b0" : "#9fb7d9";
+    ctx.fillText(gate.gatePowered ? "GATE SUPPLY LIVE" : "GATE SUPPLY OFF", rightX + rightW - 8, leftY + 56);
+  } else {
   // left: HP + FOCUS pips + cash
   ctx.fillStyle = "#0009"; ctx.fillRect(leftX, leftY, leftW, leftH);
   ctx.fillStyle = "#333"; ctx.fillRect(hpX, hpY, hpW, 10);
@@ -888,7 +917,7 @@ function drawNM() {
   ctx.fillStyle = D.accent; ctx.font = "bold " + (compactHud ? 10 : 13) + "px monospace"; ctx.textAlign = "right";
   ctx.fillText(`${D.name} · ST ${NM.street}/${D.streets}`, rightX + rightW - 8, leftY + 20);
   ctx.fillStyle = "#9fb7d9"; ctx.font = (compactHud ? "9px" : "11px") + " monospace";
-  ctx.fillText(fmtClock(S.clock), rightX + rightW - 8, leftY + 38);
+  ctx.fillText(nightClock, rightX + rightW - 8, leftY + 38);
   ctx.textAlign = "left"; ctx.fillText("DANGER", rightX + 6, leftY + 38);
   const dp = Math.min(1, D.danger / 2);
   const dangerW = compactHud ? Math.min(60, rightW - 70) : 80, dangerX = rightX + rightW - dangerW - 8;
@@ -900,6 +929,7 @@ function drawNM() {
   const encounter = guidance && guidance.streetStatus(NM);
   const status = encounter ? encounter.replace('REINFORCEMENTS INBOUND', 'INBOUND').replace('STREET SECURED · CONTINUE OR RETURN TO CHARGER', 'STREET SECURED').replace('CHECK THE STREET', 'CHECK STREET') : `💀 ${NM.kills}`;
   ctx.textAlign = "right"; ctx.fillText(status, rightX + rightW - 8, leftY + 56);
+  }
   // center message
   if (NM.msgT > now) {
     const msgW = Math.min(520, W - 16), msgFont = compactHud ? 10 : 13, words = String(NM.msg || "").split(/\s+/), lines = [];
