@@ -8,28 +8,56 @@
  */
 (function (root) {
   "use strict";
-  var VERSION = 3;
+  var VERSION = 4;
   var atlas = root.NIGHT_WALKER_REFERENCE_V1 || null;
   var image = null;
   var portraitObserver = null;
   var labImages = {};
   function labImage(src){if(!src||typeof root.Image!=="function")return null;if(!labImages[src]){labImages[src]=new root.Image();labImages[src].src=src;}var im=labImages[src];return im.complete&&im.naturalWidth?im:null;}
+  function usesInstrumentPose(n){
+    if(n?._combatLab?.actor!=='felicia'||n?._nightCombat?.attack?.kind!=='felicia-notes')return false;
+    var src;try{src=typeof TO_FELICIA!=="undefined"?TO_FELICIA:null;}catch(_){}
+    return !!labImage(src);
+  }
   function drawLabActor(ctx,n,px,py,now){
     var id=n&&n._combatLab&&n._combatLab.actor;if(id!=="k"&&id!=="felicia")return false;
-    var cx=px+(n.w||22)/2,feet=py+(n.h||34),im;
+    var cx=px+(n.w||22)/2,feet=py+(n.h||34)+3,im;
+    var moves=root.TechOpsNightMoves,pose=moves&&moves.sample(n,now);
+    var clock=n._nightCombat,time=clock?clock.time:now,face=pose?pose.face:n.face<0?-1:1;
+    var motion=pose?pose.motion:moves&&moves.motion&&moves.motion(n,now);
+    var kind=pose?pose.kind:!n.onGround?'jump':Math.abs(n.vx||0)>.2?'walk':'idle';
+    var height=Math.round(Math.max(70,Math.min(82,(Number(n.h)||34)*2.2)));
+    function anchor(){
+      ctx.save();ctx.imageSmoothingEnabled=false;
+      if(n.onGround){ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(cx,feet-1,18,4,0,0,Math.PI*2);ctx.fill();}
+      if(n.ifr>0&&Math.floor(time/80)%2)ctx.globalAlpha=.55;
+      ctx.translate(Math.round(cx),Math.round(feet));ctx.scale(face,1);
+      if(moves&&moves.apply&&motion)moves.apply(ctx,motion,height/75);
+    }
     if(id==="k"){
       if(root.TechOpsKFighter){
-        var combat=n._nightCombat, attack=combat&&combat.attack, face=n.face<0?-1:1;
-        var kind=attack?attack.kind:n.block?'block':!n.onGround?'jump':Math.abs(n.vx||0)>.2?'walk':'idle';
-        if(kind==='k-rise')kind='uppercut';
-        if(kind==='k-descent')kind='air-slam';
-        if(combat&&combat.slide)kind='sweep';
-        ctx.save();ctx.translate(cx,feet);ctx.scale(face*.7,.7);
-        root.TechOpsKFighter(ctx,kind,attack||kind==='sweep'||kind==='block'?1:0,face,now*.06);
+        anchor();ctx.scale(height/100,height/100);
+        var rig=root.TechOpsKFighter.sample&&root.TechOpsKFighter.sample(n,pose,time);
+        root.TechOpsKFighter(ctx,kind,pose?pose.frame:0,face,time,rig);
         ctx.restore();return true;
       }
     }
-    else{var src;try{src=typeof TO_FELICIA!=="undefined"?TO_FELICIA:null;}catch(_){}im=labImage(src);if(im){ctx.save();ctx.translate(cx,feet);if(n.face<0)ctx.scale(-1,1);ctx.drawImage(im,128,0,128,128,-37,-74,74,74);ctx.restore();return true;}}
+    else{
+      var src;try{src=typeof TO_FELICIA!=="undefined"?TO_FELICIA:null;}catch(_){}im=labImage(src);
+      if(im){
+        anchor();
+        // Reuse Felicia's own violin performance cel for her musical special.
+        // The remaining source cells are facing views, not combat keyframes;
+        // never cycle them as a fictitious attack sheet or substitute Iona.
+        var cell=kind==='felicia-notes'?3:1;
+        if(kind==='down'||kind==='get-up'){
+          var progress=kind==='down'?Math.min(1,((pose&&pose.age)||0)/230):1-Math.min(1,((pose&&pose.age)||0)/260);
+          ctx.translate(-height*.15*progress,-height*.1*progress);ctx.rotate(-Math.PI*.48*progress);
+        }
+        ctx.drawImage(im,cell*128,0,128,128,-height/2,-height,height,height);
+        ctx.restore();return true;
+      }
+    }
     ctx.save();ctx.fillStyle="#d9eee7";ctx.font="11px monospace";ctx.textAlign="center";ctx.fillText(id.toUpperCase()+" · loading",cx,feet-40);ctx.restore();return true;
   }
 
@@ -203,7 +231,7 @@
   var installed = install();
   root.TechOpsNightReferenceVisuals = {
     VERSION: VERSION, atlas: atlas, framePlan: framePlan,
-    drawReferenceNightWalker: drawReferenceNightWalker,
+    drawReferenceNightWalker: drawReferenceNightWalker, usesInstrumentPose: usesInstrumentPose,
     drawCharger: drawCharger, portraitCoverCanvas: portraitCoverCanvas,
     installPortraitCinematicGuard: installPortraitCinematicGuard,
     install: install, installed: installed

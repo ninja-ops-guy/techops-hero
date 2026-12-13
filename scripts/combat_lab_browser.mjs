@@ -5,12 +5,15 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {chromium} from 'playwright';
 const out=process.env.COMBAT_LAB_OUTPUT||tmpdir();
+const profiles=[['desktop',{width:1280,height:800},false],['portrait',{width:390,height:844},true],['landscape',{width:844,height:390},true]];
+const requestedProfile=process.env.COMBAT_LAB_PROFILE;
+assert(!requestedProfile||profiles.some(([name])=>name===requestedProfile),'COMBAT_LAB_PROFILE must name desktop, portrait or landscape');
 mkdirSync(out,{recursive:true});
 const {server,base}=await combatTestServer({manifestOnly:true});
 let browser;
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE});
- for(const [profile,viewport,touch] of [['desktop',{width:1280,height:800},false],['portrait',{width:390,height:844},true],['landscape',{width:844,height:390},true]]){
+ for(const [profile,viewport,touch] of profiles.filter(([name])=>!requestedProfile||name===requestedProfile)){
   const context=await browser.newContext({viewport,hasTouch:touch,isMobile:touch}),page=await context.newPage(),errors=[];
   const multiplayer=[];
   const watch=url=>{if(/^\/(?:arena|api)(?:\/|$)/.test(new URL(url).pathname)||/^wss?:/.test(url))multiplayer.push(url)};
@@ -92,6 +95,31 @@ try{
   assert((await page.evaluate(()=>NM.enemies[0].hp))<100000,'real attack hits practice target');
   assert((await page.evaluate(()=>NM._combatLab.damage))>0);
   assert((await page.evaluate(()=>NM._combatLab.hits))>=1);
+  // Approach with a held keyboard direction in every profile; attack input
+  // remains the profile's real keyboard press or touch tap. No combat state,
+  // positions, clocks or event dispatchers are injected for this chain.
+  await press(page.locator('#night-campaign'));
+  await press(option(/Reset target and health/));
+  await page.keyboard.down('d');
+  try{await page.waitForFunction(()=>NM.x>=675);}finally{await page.keyboard.up('d');}
+  await page.waitForFunction(()=>NM.onGround&&Math.abs(NM.vx)<.15);
+  assert(await page.evaluate(()=>{const dx=NM.enemies[0].x+NM.enemies[0].w/2-NM.x-NM.w/2;return dx>0&&dx<50;}),'approach leaves room for genuine hit knockback');
+  await punch();
+  for(const [previous,next] of [['jab','cross'],['cross','launcher']]){
+   const ready=await page.waitForFunction(kind=>{const c=NM._nightCombat,a=c?.attack,age=a&&c.time-a.at,buffer=TechOpsNightCombat.RULES.linkBuffer;return a?.kind===kind&&a.connected&&age>=a.duration-buffer&&age<a.duration?{kind,age,time:c.time,duration:a.duration,buffer}:false;},previous);
+   await punch();
+   try{await page.waitForFunction(kind=>NM._nightCombat?.attack?.kind===kind&&NM._nightCombat.attack.linked===true,next);}
+   catch(error){throw new Error(profile+' '+previous+' → '+next+' failed after trusted '+(touch?'touch':'keyboard')+' input: '+JSON.stringify({ready:await ready.jsonValue(),observed:await page.evaluate(()=>{const c=NM._nightCombat,a=c?.attack;return {time:c?.time,kind:a?.kind,linked:a?.linked,events:c?.events};})}),{cause:error});}
+   finally{await ready.dispose();}
+  }
+  const settledAt=await page.evaluate(()=>NM._nightCombat.attack.at+NM._nightCombat.attack.duration+300);
+  try{await page.waitForFunction(at=>NM._nightCombat.time>=at&&!NM._nightCombat.attack,settledAt);}
+  catch(error){throw new Error(profile+' linked combo did not settle: '+JSON.stringify({settledAt,errors,observed:await page.evaluate(()=>{const c=NM._nightCombat,a=c?.attack;return {time:c?.time,attack:a&&{kind:a.kind,at:a.at,duration:a.duration},hp:NM.hp,hitStop:NM.hitStop,hidden:document.hidden,paused:S.paused,inDialog:S.inDialog,inBattle:S.inBattle,gameOver:S.gameOver,dialog:document.querySelector('#dlg-name')?.textContent};})}),{cause:error});}
+  const combo=await page.evaluate(()=>({hits:NM._nightCombat.events.filter(e=>e.damage>0).map(e=>({kind:e.type,damage:e.damage,time:e.time})),starts:NM._nightCombat.events.filter(e=>e.type==='windup').map(e=>e.kind),contacts:NM._combatLab.hits}));
+  assert.deepEqual(combo.hits.map(e=>e.kind),['jab','cross','launcher'],'three requested moves make three actual contacts');
+  assert.deepEqual(combo.starts,['jab','cross','launcher'],'one queued action never starts an automatic fourth attack');
+  assert.equal(combo.contacts,3);
+  console.log(profile+' trusted linked combo '+JSON.stringify(combo.hits));
   assert.equal(await page.evaluate(()=>TechOpsNightProgression.record().xp),before.xp);
   assert.equal(await page.evaluate(()=>S.clock),before.clock);
   assert(await page.evaluate(()=>TechOpsNightRuntime.saveCheckpoint()));
