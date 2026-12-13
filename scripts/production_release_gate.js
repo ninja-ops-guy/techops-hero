@@ -141,6 +141,7 @@ const tests = [
   "test_night_recovery.js",
   "test_runtime_night.js",
   "test_night_mobile_visual_contract.js",
+  "test_night_presentation_idempotence.js",
   "test_gameplay_recording_cohesion.js",
   "test_recording_world_cohesion.js",
   "test_ui_coop_contract.js"
