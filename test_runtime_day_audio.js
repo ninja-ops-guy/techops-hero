@@ -6,7 +6,12 @@ async function test(name, fn) { await fn(); count++; console.log('PASS ' + name)
 function fixture(options = {}) {
   const log = [], contexts = [], handlers = {}, timers = new Map(), storage = new Map(), musicEvents = {}, volumeReads = [];
   let timerId = 0, currentSound = { id: 8, title: 'Another song' };
-  const param = () => ({ value: 0, setValueAtTime(v) { this.value = v; }, linearRampToValueAtTime() {}, exponentialRampToValueAtTime(v) { assert(v > 0); } });
+  const param = () => ({
+    value: 0, events: [],
+    setValueAtTime(v,t) { this.value = v; this.events.push(['set',v,t]); },
+    linearRampToValueAtTime(v,t) { this.events.push(['linear',v,t]); },
+    exponentialRampToValueAtTime(v,t) { assert(v > 0); this.events.push(['exponential',v,t]); }
+  });
   const node = kind => ({ kind, frequency: param(), gain: param(), connect() {}, disconnect() { this.disconnected = true; }, start(t) { log.push(['start', t]); }, stop(t) { log.push(['stop', t]); } });
   class AudioContext {
     constructor() { this.state = options.suspended ? 'suspended' : 'running'; this.currentTime = 1; this.destination = node('destination'); this.nodes = []; contexts.push(this); }
@@ -57,11 +62,49 @@ function fixture(options = {}) {
     const f = fixture(); assert.equal(f.api.unlock(), false); assert.equal(f.api.emit('inspect'), false); f.handlers.pointerdown[0]();
     assert.equal(f.api.emit('inspect'), true); assert.equal(f.contexts.length, 1); assert.equal(vm.runInContext('AC', f.r), f.contexts[0]);
   });
-  await test('all six semantic cues are finite and voices stay bounded', () => {
+  await test('field and workstation cues are distinct, finite and voice-limited', () => {
     const f = fixture(); f.api.unlock({ userGesture: true });
-    Object.keys(f.api.CUES).forEach(type => { f.contexts[0].currentTime += .06; assert.equal(f.api.emit(type), true); });
-    assert.equal(f.api.diagnostics().played, 6); assert(f.api.diagnostics().voices <= 4);
+    const names = ['inspect','trace','clue','reject','seat','repair','linkup','callback','verify','restored','transition'];
+    assert.deepEqual(Object.keys(f.api.CUES).sort(), [...names].sort());
+    assert.equal(new Set(names.map(name => JSON.stringify(f.api.CUES[name]))).size, names.length);
+    names.forEach(type => { f.contexts[0].currentTime += .06; assert.equal(f.api.emit(type), true); });
+    assert.equal(f.api.diagnostics().played, names.length); assert(f.api.diagnostics().voices <= 4);
     assert(f.log.filter(x => x[0] === 'stop' && Number.isFinite(x[1])).every(x => x[1] < 3));
+  });
+  await test('every gesture has an audible attack, a bounded decay and deterministic cleanup', () => {
+    for (const name of Object.keys(fixture().api.CUES)) {
+      const f = fixture(); f.api.unlock({userGesture:true});
+      const ac = f.contexts[0];
+      assert(f.api.emit(name));
+      const tones = ac.nodes.filter(n=>n.kind==='oscillator');
+      const gains = ac.nodes.filter(n=>n.kind==='gain').slice(1);
+      assert(tones.length<=4 && tones.length===gains.length);
+      for (const gain of gains) {
+        const [start, peak, end] = gain.gain.events;
+        assert(peak[2]>start[2] && end[2]>peak[2] && end[2]-ac.currentTime<.5);
+        assert(peak[1]>.01 && peak[1]<=.09 && start[1]===end[1] && end[1]<.001);
+      }
+      const stops = f.log.filter(x=>x[0]==='stop').map(x=>x[1]);
+      assert.equal(stops.at(-1),Math.max(...stops), 'cleanup must follow the longest tail');
+      tones.at(-1).onended();
+      assert.equal(f.api.diagnostics().voices,0);
+      assert(ac.nodes.slice(1).every(n=>n.disconnected));
+      assert(!f.log.some(x=>x[0]==='play'||x[0]==='volume'||x[0]==='pause'));
+    }
+  });
+  await test('seating a connector uses a low impact followed by two short catch transients', () => {
+    const f = fixture(); f.api.unlock({userGesture:true}); assert(f.api.emit('seat'));
+    const tones = f.contexts[0].nodes.filter(n=>n.kind==='oscillator');
+    assert.equal(tones.length,3);
+    for (const osc of tones) {
+      const [start,end]=osc.frequency.events;
+      assert.equal(osc.type,'triangle');
+      assert.equal(end[0],'exponential');
+      assert(start[1]>end[1] && end[2]>start[2]);
+    }
+    f.r.V67SET.volSfx=0;
+    assert.equal(f.api.emit('linkup'),false);
+    assert.equal(f.api.diagnostics().voices,0);
   });
   await test('a replacement audio context can play the first cue immediately', () => {
     const f = fixture();

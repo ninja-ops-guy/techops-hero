@@ -92,6 +92,8 @@ body.v71-anims #enemy-sprite.v72-arena{animation:v72-bob 2.4s ease-in-out infini
     const s = S;
     if (!s || !s.map || s.room || s.nightMode) return r;
     if (!emoteImg.complete || !emoteImg.naturalWidth) return r;
+    const floor = window.TechOpsCampaignWorldVisuals?.dayFloor?.(s);
+    if (floor && (s.inDialog || !window.TechOpsCampaignWorldVisuals.dayMotion())) return r;
     if (window.V67SET && V67SET.anims === false) return r;
     const tm = performance.now();
     const ts = cv.height / 14, sc = ts / TILE;
@@ -100,6 +102,15 @@ body.v71-anims #enemy-sprite.v72-arena{animation:v72-bob 2.4s ease-in-out infini
       if (!n.done && !n.ambient) return; // open tickets already have their own bubbles
       const ei = emoteFor(n, tm);
       if (ei < 0) return;
+      if (floor) {
+        // Keep idle chatter distinct from ticket markers and usable machines.
+        if (!n.ambient || Math.abs(n.x-s.px)+Math.abs(n.y-s.py)<=1) return;
+        const x=n.x*TILE+19,y=n.y*TILE-10;
+        ctx.fillStyle="#0a1e2a";ctx.fillRect(x,y,14,13);ctx.fillRect(x+2,y+13,3,2);
+        ctx.fillStyle="#d6e9e7";ctx.fillRect(x+1,y+1,12,11);
+        ctx.drawImage(emoteImg,(ei%3)*ECELL,Math.floor(ei/3)*ECELL,ECELL,ECELL,x+2,y+1,10,10);
+        return;
+      }
       const bob = Math.sin(tm / 300) * 2;
       const x = n.x * TILE + TILE / 2 + 6, y = n.y * TILE - 8 + bob;
       ctx.drawImage(emoteImg, (ei % 3) * ECELL, Math.floor(ei / 3) * ECELL, ECELL, ECELL, x, y, 18, 18);

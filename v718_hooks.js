@@ -1,21 +1,6 @@
-/* ==========================================================================
-   v7.18 — ASK, DON'T ANSWER
-   The v7.14 decision tree had a role inversion: branch questions like
-   "Is it just you, or the whole team locked out?" were answered BY THE
-   PLAYER ("pick what you actually observe") — which both breaks the
-   fiction (it's the USER's problem, they hold the observations) and lets
-   players metagame by picking whichever answer prunes the most.
-
-   Now the question is put TO the ticket user, and the user answers
-   according to the ticket's actual hidden root cause (TRUTH table,
-   hand-audited against every type's diag.best). The player chooses WHICH
-   question to ask — the world decides what the answer is.
-
-   Implemented at the dlg layer (loads last, outermost): tree question
-   dialogs ("🔧 {label} — {short}") get their answer buttons collapsed
-   into a single "Ask the user" action that fires the TRUE answer's
-   original callback. Costs/rewards unchanged (+5 min, +5 conf).
-   ========================================================================== */
+/* The ticket determines the outcome of each interview question. Keep these
+ * mappings independent of displayed strings, translations and dialog wrappers.
+ */
 (function () {
   "use strict";
 
@@ -43,46 +28,6 @@
     "label_printer:reach": 0, "label_printer:queue": 0, // unreachable (DHCP/share), jobs stack
     "hw_replace:facts": 0, "hw_replace:diag": 0,    // 6+ years, disk+battery failing
     "shadow:trace": 1,                              // orphaned/reparented → trace to the root terminal
-  };
-
-  function findNode(label, short) {
-    const t = (typeof TICKET_TYPES !== "undefined") && TICKET_TYPES.find(x => x.label === label);
-    if (!t || !window.v714 || !window.v714.DT) return null;
-    const nd = (window.v714.DT[t.id] || []).find(x => x.short === short);
-    return nd ? { type: t, nd } : null;
-  }
-
-  const __origDlg718 = dlg;
-  dlg = function (name, text, options) {
-    try {
-      if (typeof name === "string" && name.startsWith("🔧 ") && typeof text === "string" &&
-          text.includes("Pick what you actually observe") && Array.isArray(options)) {
-        const m = name.replace(/^🔧\s*/, "").split(" — "); // 🔧 is a surrogate pair — never slice(2)
-        const hit = m.length >= 2 ? findNode(m[0], m.slice(1).join(" — ")) : null;
-        if (hit) {
-          const idx = TRUTH[hit.type.id + ":" + hit.nd.id];
-          const answers = options.filter(o => o.t.startsWith("🗨️"));
-          const back = options.filter(o => o.t.startsWith("🔙"));
-          if (typeof idx === "number" && answers.length >= 2 && hit.nd.answers[idx]) {
-            const want = hit.nd.answers[idx].t;
-            const trueOpt = answers.find(o => o.t.includes(want)) || answers[idx];
-            const origF = trueOpt.f;
-            const askOpt = {
-              t: `🗨️ Ask the user <small>(+5 min, +5 conf)</small>`,
-              f: () => {
-                if (typeof toast === "function") try { toast(`💬 "${want}"`, 3200); } catch (e) { }
-                origF();
-              },
-            };
-            text = text.replace(
-              "Pick what you actually observe — the answer decides which branches of the tree get pruned.",
-              "Put the question to the user — <b>they</b> hold the observations. What they tell you decides which branches of the tree get pruned.");
-            options = [askOpt, ...back]; // ask first, back last
-          }
-        }
-      }
-    } catch (e) { }
-    return __origDlg718.call(this, name, text, options);
   };
 
   window.v718 = { version: "7.18", TRUTH };

@@ -27,7 +27,29 @@ assert.ok(ids.has("day1_workstation"));
 assert.ok(ids.has("day1_felicia_video"));
 assert.ok(ids.has("day1_impossible_access"));
 assert.ok(ids.has("sector04_terminal"));
+assert.ok(ids.has("service_gate_arrival"));
+assert.ok(ids.has("service_gate_report"));
 assert.ok(ids.has("tuesday_morning"));
+
+// The human rescue and report are authored progression, not optional terminal
+// flavour. Every edge between the annex and Tuesday must preserve this order.
+const nightContinuation = [
+  "sector04_terminal", "service_gate_arrival", "service_gate_reader",
+  "service_gate_authorization", "service_gate_manual_release", "service_gate_egress",
+  "service_gate_locked_passage", "service_gate_remote_release", "service_gate_handoff",
+  "service_gate_report", "tuesday_morning"
+];
+for (let index = 0; index < nightContinuation.length - 1; index++) {
+  const scene = schema.OPENING_SCENES.find(item => item.id === nightContinuation[index]);
+  assert.ok(scene, "Missing service-gate scene: " + nightContinuation[index]);
+  assert.equal(scene.next, nightContinuation[index + 1], "No shortcut from " + scene.id);
+  assert.ok(!scene.writes.includes("tuesday_morning_reached"), "Only the final boundary can author Tuesday");
+  assert.ok(!scene.branches, "The rescue chain cannot include a bypass branch at " + scene.id);
+}
+const report = schema.OPENING_SCENES.find(scene => scene.id === "service_gate_report");
+assert.ok(report.writes.includes("encounters.serviceGate.reportRecorded"));
+const handoff = schema.OPENING_SCENES.find(scene => scene.id === "service_gate_handoff");
+assert.ok(handoff.writes.includes("encounters.serviceGate.handoffVerified"));
 
 const video = schema.OPENING_SCENES.find(scene => scene.id === "day1_felicia_video");
 assert.ok(video.writes.includes("felicia_video_watched"));

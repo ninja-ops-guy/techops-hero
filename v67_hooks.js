@@ -383,14 +383,7 @@
     __origDraw67.apply(this, arguments);
     const s = S; if (!s || !s.map || s.nightMode) return;
     const tm = performance.now();
-    // dynamic lighting: outage flicker + storm lightning
-    if (s.chaos && s.chaos.id === "outage") {
-      const a = .22 + (Math.random() < .08 ? .35 : 0) + .05 * Math.sin(tm / 90);
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = `rgba(2,4,18,${Math.min(.6, a)})`;
-      ctx.fillRect(0, 0, cv.width, cv.height);
-      ctx.restore();
-    }
+    // Weather affects the lights. The ISP outage only affects network service.
     if (s.weather === "storm" && Math.random() < .004) {
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = "rgba(220,230,255,.28)"; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -446,7 +439,8 @@
       if (n && Math.random() < .6) {
         const dx = R(-1, 1), dy = R(-1, 1);
         const nx = n.x + dx, ny = n.y + dy;
-        if (S.map[ny] && S.map[ny][nx] === 0 && !S.npcs.some(o => o.x === nx && o.y === ny) && !(S.x === nx && S.y === ny)) {
+        if (S.map[ny] && S.map[ny][nx] === 0 && !S.npcs.some(o => o.x === nx && o.y === ny) && !(S.px === nx && S.py === ny)
+            && !globalThis.TechOpsDayWorld?.onMarkedPath?.(nx, ny)) {
           n.x = nx; n.y = ny;
         }
       }
