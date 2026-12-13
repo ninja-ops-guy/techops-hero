@@ -18,12 +18,12 @@ for(const src of ["good_boys_bible_world.js","good_boys_access_core_authority.js
 for(const src of ["v64_hooks.js","v70_hooks.js","v73_hooks.js","v74_hooks.js","v726_hooks.js","v727_hooks.js","v729_hooks.js","v730_hooks.js"]){assert.strictEqual(refFor(src),src+"?v=20260920-revision-r1");}
 for(const src of ["good_boys_progression_authority.js","katrin_manchez.atlas.js"]){assert.strictEqual(refFor(src),src+"?v=20260912-local-coop-r3");}
 for(const src of ["v66_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20260928-day-field-r3");
-for(const src of ["v67_hooks.js","v76_hooks.js","campaign_world_visuals.js","runtime_day.js"])assert.strictEqual(refFor(src),src+"?v=20261212-day-unified-r1");
+for(const src of ["v67_hooks.js","v76_hooks.js","runtime_day.js"])assert.strictEqual(refFor(src),src+"?v=20261212-day-unified-r1");
 assert.ok(html.includes('href="runtime_day_feedback.css?v=20261212-day-unified-r1"'));
 for(const src of ["v68_hooks.js","v713_hooks.js","v715_hooks.js","sprite_hooks.js","runtime_day_cases.js"])assert.strictEqual(refFor(src),src+"?v=20261212-day-unified-r1");
 for(const src of ["v54_hooks.js","v63_hooks.js","v72_hooks.js","v733_hooks.js","office_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261212-day-unified-r1");
 for(const src of ["v62_hooks.js","v714_hooks.js","v718_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261212-day-unified-r1");
-for(const src of ["game.js","runtime_day_audio.js"])assert.strictEqual(refFor(src),src+"?v=20261212-day-unified-r1");
+for(const src of ["runtime_day_audio.js"])assert.strictEqual(refFor(src),src+"?v=20261212-day-unified-r1");
 for(const src of ["v55_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
 for(const src of ["campaign_act1.js","campaign_runtime.js","campaign_sector04.js","campaign_sector04_runtime.js"])assert.strictEqual(refFor(src),src+"?v=20261209-service-gate-review");
 for(const src of ["campaign_service_gate.js","campaign_service_gate_runtime.js","campaign_scene_schema.js"])assert.strictEqual(refFor(src),src+"?v=20261209-service-gate-patrol-r3","approved patrol clarification must bypass the earlier review cache");
@@ -39,6 +39,7 @@ for(const asset of ["runtime_day_life.js","runtime_day_west.js","runtime_day_pat
   assertLocalFile(asset,"Workplace expansion");
   assert.ok(!html.includes(asset),"Workplace assets must load on demand: "+asset);
 }
+for(const src of ["game.js","campaign_world_visuals.js"])assert.strictEqual(refFor(src),src+"?v=20261212-living-lab-r1","merged Day and Night source must bypass both incoming caches");
 const bootstrapBuild=fs.readFileSync("production_bootstrap.js","utf8").match(/BUILD="([A-Za-z0-9._-]+)"/);
 for(const src of ["v725_hooks.js"]){assert.strictEqual(refFor(src),src+"?v=20260921-presentation-r1");}
 for(const src of ["v736_hooks.js","night_hooks.js","good_boys_hud_lite.js"])assert.strictEqual(refFor(src),src+"?v="+bootstrapBuild[1]);
@@ -50,6 +51,8 @@ assert.strictEqual(refFor("production_title_experience.js"),"production_title_ex
 assert.strictEqual(refFor("campaign_story.js"),"campaign_story.js?v=20261212-day-unified-r1","campaign presentation loader must bypass stale caches");
 assert.ok(fs.readFileSync("campaign_native_act1_visuals.js","utf8").includes("good_boys_button_hard_fix.js?v=20260920-quality-r2"),"lazy title fallback must load the gesture ownership fix");
 assert.ok(bootstrapBuild,"production bootstrap must declare its cache build");
+assert.strictEqual(refFor("dogs.js"), "dogs.js?v="+bootstrapBuild[1]);
+assert.ok(fs.readFileSync("dogs.js","utf8").includes("see_world_linked_native.mjs?v="+bootstrapBuild[1]), "load the linked-story guard for this build");
 const bgNocRef=refFor("bg_noc.js");assert.strictEqual(bgNocRef,"bg_noc.js?v="+bootstrapBuild[1],"production bootstrap entrypoint must bypass stale mobile caches");
 [
   "good_boys_prison_cinematic_patch.js",

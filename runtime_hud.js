@@ -79,7 +79,7 @@
     if (!c) return null;
     const dashReady = c.dash && !c.dash.spent && c.time <= c.dash.until;
     if (!c.grab && !c.attack && !c.hits && !dashReady && c.stunUntil <= c.time) return null;
-    return { hint:c.grab ? '← / → THROW · ↑ LAUNCH · ↓ SLAM' : c.stunUntil > c.time ? 'RECOVER' : dashReady ? 'DASH → ATTACK TO GRAB' : c.attack && c.attack.kind && c.attack.kind.startsWith('air') ? 'AIR COMBO · THREE HITS MAX' : '↑ / ↓ AIM · JUMP TO FOLLOW', age:c.time - c.lastInput, lastHit:c.lastHit };
+    return { hint:c.grab ? '← / → THROW · ↑ LAUNCH · ↓ SLAM' : c.stunUntil > c.time ? 'RECOVER' : dashReady ? 'DASH → ATTACK TO GRAB' : c.attack?.kind==='bicycle-kick'?'BICYCLE · THREE AIR HITS MAX':c.attack?.kind==='air-down'?'DOWN LIGHT · AIM BELOW':c.attack && c.attack.kind && c.attack.kind.startsWith('air') ? 'AIR COMBO · THREE HITS MAX' : '↑ / ↓ AIM · JUMP TO FOLLOW', age:c.time - c.lastInput, lastHit:c.lastHit };
   }
   function drawNight(ctx, n, options) {
     if (!handles(n)) return false;
@@ -87,7 +87,7 @@
     options = options || {};
     const view = viewport(ctx.canvas), l = layout(view), d = options.district || {}, now = Number(options.now) || 0;
     const guide = root.TechOpsGameplayExperience;
-    const status = guide && guide.streetStatus(n) || (n.clear ? 'STREET SECURED' : 'HOSTILES ' + (n.enemies || []).filter(e => e.alive).length);
+    const status = options.status || guide && guide.streetStatus(n) || (n.clear ? 'STREET SECURED' : 'HOSTILES ' + (n.enemies || []).filter(e => e.alive).length);
     const combat = combatModel(n), audio = root.TechOpsCombatAudio;
     const caption = audio && typeof audio.caption === 'function' ? audio.caption(n) : '';
     const receipt = { mode:'night', viewport:view, bodyFont:BODY, headingFont:HEADING, panels:[], text:[], menu:l.menu, blocked:false };
@@ -96,15 +96,22 @@
       ctx.scale(view.scaleX, view.scaleY); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
       const leftX = l.pad, rightX = leftX + l.left + l.gap;
       ctx.font = 'bold ' + HEADING + 'px monospace';
-      const districtLines = wrap(ctx, d.name || n.district, l.copyWidth);
+      const lab = n._combatLab, training = lab?.mode === 'training';
+      const heading = lab ? (training ? 'TRAINING' : 'AI ARENA') : d.name || n.district;
+      const districtLines = wrap(ctx, heading, l.copyWidth);
       ctx.font = BODY + 'px monospace';
       const danger = d.danger > 1.4 ? 'HIGH' : d.danger > .8 ? 'MID' : 'LOW';
-      const detailLines = wrap(ctx, 'ST ' + n.street + '/' + d.streets + ' · ' + (options.clock || ''), l.copyWidth);
+      const opponent = lab && n.enemies?.[0];
+      const detail = training ? (lab.coach ? 'Drill ' + (lab.coach.index+1) + ' of 6' : 'Free practice')
+        : lab ? (opponent?.name || lab.opponent) : 'ST ' + n.street + '/' + d.streets + ' · ' + (options.clock || '');
+      const detailLines = wrap(ctx, detail, l.copyWidth);
       const statusText = String(status).replace('REINFORCEMENTS INBOUND', 'INBOUND').replace('STREET SECURED · CONTINUE OR RETURN TO CHARGER', 'STREET SECURED').replace('CHECK THE STREET', 'CHECK STREET');
-      const statusLines = wrap(ctx, danger + ' THREAT · ' + statusText, l.copyWidth);
+      const labStatus = training ? lab.hits + (lab.hits===1?' hit':' hits') + ' · ' + lab.damage + ' dmg'
+        : lab ? Math.max(0,Math.ceil(opponent?.hp || 0)) + ' / ' + lab.targetHP + ' HP' : '';
+      const statusLines = wrap(ctx, lab ? labStatus : danger + ' THREAT · ' + statusText, l.copyWidth);
       const comboText = n.combo > 1 ? '×' + n.combo + (n.perfectT > now ? ' PERFECT' : '') : '';
-      const cashText = '$' + Math.max(0, Math.round(Number(n.cash) || 0));
-      const separateCombo = comboText && ctx.measureText(cashText + '  ' + comboText).width > l.left - 16;
+      const identityText = lab ? lab.actor.toUpperCase() : '$' + Math.max(0, Math.round(Number(n.cash) || 0));
+      const separateCombo = comboText && ctx.measureText(identityText + '  ' + comboText).width > l.left - 16;
       const cardHeight = Math.max(separateCombo ? 94 : 76, l.copyTop + 16 + (districtLines.length + detailLines.length + statusLines.length) * LINE);
       panel(ctx, leftX, l.top, l.left, cardHeight); panel(ctx, rightX, l.top, l.right, cardHeight);
       receipt.panels.push({ role:'health', x:leftX, y:l.top, width:l.left, height:cardHeight }, { role:'district', x:rightX, y:l.top, width:l.right, height:cardHeight });
@@ -112,10 +119,20 @@
       text(ctx, 'HP ' + hp, leftX + 8, l.top + 19, hp > 35 ? '#b0f0b6' : '#ff91a3', true);
       ctx.fillStyle = '#304053'; ctx.fillRect(leftX + 73, l.top + 9, hpWidth, 10);
       ctx.fillStyle = hp > 35 ? '#7ee787' : '#ff6b81'; ctx.fillRect(leftX + 73, l.top + 9, hpWidth * hp / 100, 10);
+      const focus = Math.round(clamp(root.TechOpsNightCombat?.focus?.(n)||0, 0, 100));
       text(ctx, 'FOCUS', leftX + 8, l.top + 40);
-      const pipWidth = Math.max(3, Math.min(11, (l.left - 76) / 6 - 3));
-      for (let i = 0; i < 6; i++) { ctx.fillStyle = i < Math.min(Number(n.combo) || 0, 6) ? (n.perfectT > now ? '#ffd24a' : '#7ec8ff') : '#304053'; ctx.fillRect(leftX + 64 + i * (pipWidth + 3), l.top + 30, pipWidth, 9); }
-      text(ctx, cashText, leftX + 8, l.top + 63, '#98e7ab');
+      ctx.textAlign = 'right';
+      text(ctx, String(focus), leftX + l.left - 8, l.top + 40, '#7ec8ff');
+      ctx.textAlign = 'left';
+      if (l.left >= 132) {
+        const pipWidth = Math.min(11, (l.left - 100 - 15) / 6);
+        for (let i=0; i<6; i++) {
+          ctx.fillStyle = '#304053'; ctx.fillRect(leftX+60+i*(pipWidth+3), l.top+30,pipWidth,9);
+          ctx.fillStyle = n.perfectT>now?'#ffd24a':'#7ec8ff';
+          ctx.fillRect(leftX+60+i*(pipWidth+3), l.top+30,pipWidth*clamp(focus*.06-i,0,1),9);
+        }
+      }
+      text(ctx, identityText, leftX + 8, l.top + 63, '#98e7ab');
       if (comboText) { ctx.textAlign = 'right'; text(ctx, comboText, leftX + l.left - 8, l.top + (separateCombo ? 81 : 63), n.perfectT > now ? '#ffd24a' : '#d8e7f5'); ctx.textAlign = 'left'; }
       // A short header keeps clock, threat and location on distinct baselines.
       let cardY = l.top + l.copyTop + 19;

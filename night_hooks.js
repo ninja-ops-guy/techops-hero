@@ -194,7 +194,7 @@ startRun = function () {
     $("hud").classList.remove("hidden");
     showTouchUI();
     initMusic();
-    dlg("🌃 After Hours Dispatch", `New Haven after dark. Take the Charger into the city.<br><br>Start with <b>Downtown Street 1</b>. Learn movement, jumps, and contact timing, then open <b>Run Menu [C]</b> for authored field reports.<br><br>Every fight is a symptom. Investigate what is driving it.`, [{
+    dlg("🌃 After Hours Dispatch", `New Haven after dark. Take the Charger into the city.<br><br>Start with <b>Downtown Street 1</b>. Learn movement, jumps, and contact timing, then open <b>Run Menu [C]</b> for field reports or <b>Combat Lab</b>. Practice on a safe street without changing your rewards.<br><br>Every fight is a symptom. Investigate what is driving it.`, [{
       t: "Take the Charger ▶",
       f: event => { if (!router?.confirmNightDispatch || router.confirmNightDispatch(run, event?.currentTarget)) closeDlg(); },
     }]);
@@ -211,7 +211,7 @@ interact = function () {
   const s = S;
   if (s && s.nightMode) {
     // v7.31: next to the parked Charger, E opens the district map instead of jabbing
-    if (NM && !NM._v736 && !NM._sector04 && !NM._nightwalker && !NM.drive && NM.x < NM_CAR_X + 150 && !s.inDialog && !(NM.enemies||[]).some(e=>e.alive&&Math.abs(e.x-NM.x)<90)) return nmCarMenu();
+    if (NM && !NM._v736 && !NM._sector04 && !NM._nightwalker && !NM._combatLab && !NM.drive && NM.x < NM_CAR_X + 150 && !s.inDialog && !(NM.enemies||[]).some(e=>e.alive&&Math.abs(e.x-NM.x)<90)) return nmCarMenu();
     return nmJab();
   }
   const o = s && s._nightObjs;
@@ -336,7 +336,7 @@ function enterNight() {
 // the Charger: drive the district map
 function nmCarMenu() {
   // Campaign encounters borrow Night physics, not the Earth travel hub.
-  if (!NM || NM._v736 || NM._sector04 || NM._nightwalker) return false;
+  if (!NM || NM._v736 || NM._sector04 || NM._nightwalker || NM._combatLab) return false;
   const s = S;
   const opts = NM_ORDER.filter(id => !NM.done[id]).map(id => {
     const D = NM_DISTRICTS[id];
@@ -356,7 +356,7 @@ function nmNextStage() {
   if(window.TechOpsNightCombat){window.TechOpsNightCombat.cancel(NM);delete NM._nightCombat;}
   const s = S, D = NM_DISTRICTS[NM.district];
   if (NM.district === "home") return window.TechOpsNightRuntime && window.TechOpsNightRuntime.openHome();
-  if (NM._sector04 || NM._nightwalker) return; // Authored encounters own their exits.
+  if (NM._sector04 || NM._nightwalker || NM._combatLab) return; // Authored encounters own their exits.
   if (!window.TechOpsNightRuntime) advanceClock(20); // compatibility without the continuous clock
   const st = NM.street + 1;
   if (st > D.streets) {
@@ -454,8 +454,10 @@ function nmJab() {
   nmCheckClear();
 }
 function nmCheckClear() {
+  if (NM && NM._combatLab) { NM.clear=false; return; }
   if (!NM.clear && NM.enemies.length && NM.enemies.every(e => !e.alive)) {
     NM.clear = true;
+    if(window.TechOpsNightProgression)window.TechOpsNightProgression.clear(NM);
     NM.msg = "✅ STREET CLEAR — head right →"; NM.msgT = performance.now() + 3000;
     sfx("promote");
   }
@@ -486,18 +488,23 @@ function stepNM(dt) {
   // Grounded M5 uses a normalized horizontal plane; the same loop owns combat.
   if(grounded)NM.vx=corridorAxis*3.4;
   // run
-  if (!NM.block && !grounded) {
-    const acc = NM.onGround ? .62 : .4;
+  const sliding=!!(NM._nightCombat && NM._nightCombat.slide);
+  if (!NM.block && !grounded && !sliding) {
+    const training=window.TechOpsNightProgression?.modifiers(NM);
+    const acc = (NM.onGround ? .62 : .4*(training?.air||1))*(training?.speed||1);
     if (L) { NM.vx -= acc * f; NM.face = -1; }
     if (R) { NM.vx += acc * f; NM.face = 1; }
   }
-  const maxV = NM.dashT > 0 ? 9.5 : 4.8;
+  const maxV = NM.dashT > 0 ? 9.5 : sliding ? 7.2 : 4.8*(window.TechOpsNightProgression?.modifiers(NM).speed||1);
   NM.vx = clamp(NM.vx, -maxV, maxV);
-  if (!L && !R && NM.onGround) NM.vx *= Math.pow(.76, f);
+  if (sliding) NM.vx *= Math.pow(.96, f);
+  else if (!L && !R && NM.onGround) NM.vx *= Math.pow(.76, f);
   // jump / double jump (flip)
-  if (J && !NM.jHeld) {
+  if (NM._combatLab && window.TechOpsNightProgression) {
+    if(window.TechOpsNightProgression.jump(NM,dt,J,pairDown,window.TechOpsNightProgression?.modifiers(NM).jumps||2))sfx('jump');
+  } else if (J && !NM.jHeld) {
     if (NM.onGround) { NM.vy = -10.4; NM.onGround = false; NM.jumps = 1; sfx("jump"); }
-    else if (NM.jumps < 2) { NM.vy = -8.8; NM.jumps = 2; NM.flip = 16; sfx("jump"); }
+    else if (NM.jumps < (window.TechOpsNightProgression?.modifiers(NM).jumps||2)) { NM.vy = -8.8; NM.jumps=Math.max(1,NM.jumps)+1; NM.flip = 16; sfx("jump"); }
   }
   NM.jHeld = !!J;
   // dash
@@ -510,7 +517,8 @@ function stepNM(dt) {
   if (NM.dashT > 0) NM.dashT -= f;
   if(grounded&&NM.dashT>0&&!NM.block)ground.dodgeMove(NM,dt);
   // gravity (tighter than the old float)
-  NM.vy = Math.min(NM.vy + NM_GRAV * f, 13.5);
+  if (NM._nightCombat && NM._nightCombat.gravity) NM.vy = 0;
+  else NM.vy = Math.min(NM.vy + NM_GRAV * f, 13.5);
   // integrate
   const prevBottom = NM.y + NM.h;
   NM.x = clamp(NM.x + NM.vx * f, 0, NM_W - NM.w);
@@ -537,6 +545,7 @@ function stepNM(dt) {
   for (const e of NM.enemies) {
     if (!e.alive) continue;
     if (streetCombat && streetCombat.stepEnemy(NM,e,dt)) continue;
+    if (e._labDummy) continue; // combat reaction timers are handled above; no AI attack.
     // launch / downed states first
     if (e.launch > 0) { e.launch -= f; e.y -= 3.2 * f; e.x += (e.kb || 0) * f; if (e.launch <= 0) e.kb = 0; continue; }
     if (e.down > 0) { e.down -= f; e.y = NM_FLOOR - e.h; continue; }

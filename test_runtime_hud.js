@@ -52,6 +52,21 @@ for (const [width,height] of [[568,320],[844,390],[320,568],[390,844],[1280,800]
   draw(f);assert.equal(f.root.__techOpsNightHudEvidence.viewport.width,844);assert.equal(JSON.stringify(f.n),current);
   assert.notEqual(before,current); // Ensure the combat fixture is actually present.
 }
+for (const [width,height] of [[320,568],[390,844],[568,320],[844,390],[1280,800]]) {
+  for (const mode of ['training','arena']) {
+    const f=fixture(width,height);
+    f.n._combatLab={mode,actor:'felicia',opponent:'hunter',hits:3,damage:48,targetHP:120};
+    f.n.enemies=[{name:'Hunter',hp:79,alive:true}];
+    f.n.msg='';
+    const before=JSON.stringify(f.n);
+    assert.equal(draw(f),true);
+    const copy=cssText(f).map(t=>t.text).join(' ');
+    assert.match(copy,/FELICIA/);
+    assert.doesNotMatch(copy,/THREAT|HOSTILES|INDUSTRIAL|\$1234|18:40/);
+    assert.match(copy,mode==='training'?/TRAINING.*3 hits · 48 dmg/:/AI ARENA.*Hunter.*79 \/ 120 HP/);
+    assert.equal(JSON.stringify(f.n),before);
+  }
+}
 for (const flag of ['inDialog','inBattle','paused','gameOver']) {
   const f=fixture();f.root.S[flag]=true;assert.equal(draw(f),true);assert.equal(f.ops.length,0,flag+' must suppress old and new HUDs');assert.equal(f.root.__techOpsNightHudEvidence.blocked,true);
 }
