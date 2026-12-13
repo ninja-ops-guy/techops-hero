@@ -242,7 +242,7 @@
     for(const file of files){
       const css=file.endsWith('.css');
       const tag=root.document.createElement(css?'link':'script');
-      const url=file+'?v=20261212-radio-roam';
+      const url=file+'?v=20261212-harbor-grid';
       if(css){tag.rel='stylesheet';tag.href=url;}else tag.src=url;
       if(essential.includes(file)||file==='runtime_ride_roam.js'){
         tag.onload=()=>{if(!--pending)ready();};
@@ -415,13 +415,37 @@
 #night-home-skip{position:fixed;right:16px;top:max(62px,env(safe-area-inset-top));z-index:2147483647}
 #night-checkpoint-status{position:absolute;left:12px;right:12px;bottom:max(112px,env(safe-area-inset-bottom));color:#ffe0a2;background:#251b15ed;padding:8px;font:12px/1.4 monospace;text-align:center}
 #night-chapter{position:absolute;top:140px;left:50%;transform:translateX(-50%);width:min(70%,570px);text-align:center;background:linear-gradient(90deg,transparent,#081020de,transparent);color:#e9e9de;padding:14px;font:18px/1.5 monospace;letter-spacing:2px;transition:opacity .6s}
+#night-runtime-ui #night-chapter[data-place="true"]{
+  display:flex;align-items:center;gap:11px;box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);
+  padding:9px 18px 10px 10px;text-align:left;background:linear-gradient(105deg,#0a2232f7,#061525fa);
+  border:1px solid #56788a;border-radius:10px;box-shadow:0 3px 0 #021022a6,0 8px 16px #0209175c;
+  color:#f4fbff;letter-spacing:0;transition:opacity .32s;animation:night-location-in .27s ease-out
+}
+#night-chapter[data-place="true"] i{display:grid;place-items:center;flex:none;width:38px;height:38px;background:#081523;border:1px solid currentColor;border-radius:50%;color:var(--location,#79eee0)}
+#night-chapter i svg{width:22px;height:22px}
+#night-chapter[data-place="true"] span{min-width:0}
+#night-chapter[data-place="true"] small{display:block;color:var(--location,#79eee0);font:700 11px/1.35 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+#night-chapter[data-place="true"] strong{display:block;font:750 21px/1.17 system-ui,sans-serif;letter-spacing:-.02em}
+@keyframes night-location-in{from{opacity:0;transform:translate(-50%,-5px)}}
+@media(max-width:540px){
+  #night-runtime-ui #night-chapter[data-place="true"]{padding:6px 12px 7px 7px;gap:8px}
+  #night-chapter[data-place="true"] i{width:32px;height:32px}
+  #night-chapter[data-place="true"] strong{font-size:17px}
+}
+@media(max-height:500px){
+  #night-runtime-ui #night-chapter[data-place="true"]{padding:4px 11px;gap:8px;border-radius:6px}
+  #night-chapter[data-place="true"] i{width:21px;height:21px;border:0;background:none}
+  #night-chapter i svg{width:19px;height:19px}
+  #night-chapter[data-place="true"] span{display:flex;align-items:center;gap:9px}
+  #night-chapter[data-place="true"] strong{font-size:15px;border-left:1px solid #56788a;padding-left:9px}
+}
 /* The short landscape title must scroll rather than clip its mode buttons. */
 #title-screen{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;justify-content:flex-start;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
 #title-screen>*{flex-shrink:0}
 #title-screen>:first-child{margin-top:auto}#title-screen>:last-child{margin-bottom:auto}
 @media(max-height:500px){#title-screen{gap:10px}#title-logo .t-line1{font-size:28px}#title-logo .t-line2{font-size:36px}#title-screen .big-btn{padding:10px 24px}}
 @media(max-width:650px){#night-campaign{top:64px;font-size:11px;padding:8px}#night-chapter{font-size:13px}}
-@media(prefers-reduced-motion:reduce){#night-chapter{transition:none}}
+@media(prefers-reduced-motion:reduce){#night-chapter,#night-runtime-ui #night-chapter[data-place="true"]{transition:none;animation:none}}
 `;
     root.document.head.appendChild(style);
     const host=root.document.createElement('div');host.id='night-runtime-ui';host.hidden=true;
@@ -431,6 +455,45 @@
     const chapter=root.document.createElement('div');chapter.id='night-chapter';chapter.setAttribute('aria-live','polite');
     const checkpoint=root.document.createElement('div');checkpoint.id='night-checkpoint-status';checkpoint.setAttribute('role','status');checkpoint.hidden=true;
     host.append(safeArea,campaign,home,chapter,checkpoint);(el('game-wrap')||root.document.body).appendChild(host);ui={host,campaign,home,chapter,checkpoint};return ui;
+  }
+  // Once the Charger parks, echo the atlas pin and street. Never write
+  // itinerary data into a save or make the street depend on optional art.
+  function locationTitle(view,n,dt,shown,canvasTop){
+    const title=view.chapter;
+    if(n.drive||n._nightwalker){chapterKey='';title.style.display='none';return;}
+    const key=n.district+':'+n.street,place=!n._sector04&&root.TechOpsRideRoam?.places?.[n.district];
+    const icon=place&&root.TechOpsRideMap?.icon;
+    if(key!==chapterKey||place!==view.place||icon!==view.icon){
+      if(key!==chapterKey){chapterKey=key;chapterAge=0;}
+      view.place=place;view.icon=icon;
+      title.setAttribute('data-place',String(!!place));
+      title.style.top='';
+      if(place){
+        const pin=root.document.createElement('i'),copy=root.document.createElement('span');
+        const area=root.document.createElement('small'),street=root.document.createElement('strong');
+        pin.innerHTML=icon?.(n.district)||'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg>';
+        area.textContent=place.area||place.district;
+        street.textContent=n.district==='home'?'Mike’s house':place.street;
+        title.style.setProperty('--location',place.accent);
+        copy.append(area,street);title.replaceChildren(pin,copy);
+      }else{
+        const d=root.TechOpsNightDistricts?.[n.district];
+        title.textContent=n._sector04?'CHAPTER I — AFTER HOURS / SECTOR 04':n.district==='home'?"HOME STREET / MIKE'S HOUSE":(d?.name||n.district.toUpperCase())+' / STREET '+n.street;
+      }
+    }
+    if(shown)chapterAge+=Math.min(.1,Math.max(0,Number(dt)||0));
+    let visible=chapterAge<2.6;
+    if(visible&&place){
+      const hud=root.__techOpsNightHudEvidence;
+      if(hud?.mode==='night'&&!hud.driving&&!hud.blocked&&Number.isFinite(hud.bottom)&&hud.viewport?.height){
+        const height=hud.viewport.height,top=hud.bottom+(height<=500?6:10);
+        // Captions and combat prompts take priority in the play area.
+        if(top+(height<=500?32:62)>height*.55)visible=false;
+        const y=top+canvasTop+'px';
+        if(title.style.top!==y)title.style.top=y;
+      }
+    }
+    title.style.display='';title.style.opacity=visible?'1':'0';
   }
   function presentation(dt){
     const n=world(),view=ensureUI();if(!view)return;
@@ -442,10 +505,12 @@
     // directly from the shared passive layout so startup/rotation cannot use a
     // stale prior-frame receipt, and retain the original campaign click owner.
     const hud=root.TechOpsRuntimeHud,canvas=typeof cv!=='undefined'?cv:root.cv||el('game');
+    let canvasTop=0;
     if(hud&&canvas&&hud.handles(n)){
       const menu=hud.layout(hud.viewport(canvas)).menu,rect=canvas.getBoundingClientRect&&canvas.getBoundingClientRect(),host=view.host.getBoundingClientRect&&view.host.getBoundingClientRect();
       if(view.campaign.getAttribute('data-readable-hud')!=='true')view.campaign.setAttribute('data-readable-hud','true');
-      const left=(menu.x+(rect&&host?rect.left-host.left:0))+'px',top=(menu.y+(rect&&host?rect.top-host.top:0))+'px';
+      canvasTop=rect&&host?rect.top-host.top:0;
+      const left=(menu.x+(rect&&host?rect.left-host.left:0))+'px',top=(menu.y+canvasTop)+'px';
       if(view.campaign.style.left!==left)view.campaign.style.left=left;
       if(view.campaign.style.top!==top)view.campaign.style.top=top;
       if(view.campaign.style.right!=='auto')view.campaign.style.right='auto';
@@ -455,9 +520,7 @@
     }
     view.checkpoint.hidden=!checkpointError||!standalone(state())||!!(world()&&world()._nightwalker);view.checkpoint.textContent=world()&&world()._nightwalker?'':checkpointError||'';
     if(!active(n))return;
-    view.chapter.style.display=n._nightwalker?'none':'';
-    const key=n.district+':'+n.street;if(key!==chapterKey){chapterKey=key;chapterAge=0;const d=root.TechOpsNightDistricts&&root.TechOpsNightDistricts[n.district];view.chapter.textContent=n._nightwalker?'NIGHTWALKER / WEST ANNEX':n._sector04?'CHAPTER I — AFTER HOURS / SECTOR 04':n.district==='home'?"HOME STREET / MIKE'S HOUSE":(d&&d.name||n.district.toUpperCase())+' / STREET '+n.street;}
-    if(shown)chapterAge+=Math.min(.1,Math.max(0,Number(dt)||0));view.chapter.style.opacity=chapterAge<2.6?'1':'0';
+    locationTitle(view,n,dt,shown,canvasTop);
     if(el('v55-nmbtns'))el('v55-nmbtns').classList.toggle('on',shown);
     if(root.TechOpsNightInput)root.TechOpsNightInput.sync();
     else if(el('tb-interact'))el('tb-interact').textContent=atHome()?'A':'👊';
@@ -490,7 +553,7 @@
       const driving=world()?.drive?.ride&&!s.inDialog&&root.TechOpsRide?.present(s,world());
       if(!driving&&root.drawNM)root.drawNM();
       checkpointFrame(dt);
-      if(driving){if(ui)ui.host.hidden=true;}
+      if(driving){chapterKey='';if(ui)ui.host.hidden=true;}
       else presentation(dt);
       // The recovery compositor may step only when this authoritative frame
       // heartbeat is stale. Stamp after a successful Night render.

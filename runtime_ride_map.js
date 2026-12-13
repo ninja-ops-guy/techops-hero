@@ -15,37 +15,12 @@
     airport:'M11 8V4q1-4 2 0v4l8 6v2l-8-3v5l3 2v1l-4-1-4 1v-1l3-2v-5l-8 3v-2Z'
   };
   function icon(id){
+    if(!Object.hasOwn(icons,id))return '';
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+icons[id]+'"/></svg>';
   }
-  // Each intermediate survey point belongs to one street, independent
-  // of travel direction. Render both the GPS and the car on that street.
-  const turns={
-    'downtown-home':[[263,302],[210,210]],
-    'downtown-suburbs':[[312,251],[396,160]],
-    'downtown-wooster':[[415,336],[472,314]],
-    'downtown-longwharf':[[294,410],[296,483],[358,548]],
-    'home-suburbs':[[246,157],[304,100]],
-    'home-longwharf':[[89,301],[96,418],[180,530],[270,558]],
-    'suburbs-waldo':[[498,117],[600,106]],
-    'waldo-wooster':[[704,234],[635,276]],
-    'waldo-industrial':[[774,179],[870,306],[868,377]],
-    'wooster-industrial':[[659,360],[741,428]],
-    'wooster-longwharf':[[532,456],[419,549]],
-    'longwharf-industrial':[[486,595],[566,550],[660,549],[768,505]],
-    'longwharf-airport':[[444,678],[588,709],[680,674]],
-    'industrial-airport':[[858,523],[794,590],[784,640]]
-  };
-  function street(points,a,b) {
-    const from=points[a],to=points[b];
-    const bends=turns[a+'-'+b]||[...(turns[b+'-'+a]||[])].reverse();
-    const coords=[[from[0]*10,from[1]*8],...bends,[to[0]*10,to[1]*8]];
-    let path='M'+coords[0];
-    for(let i=1;i<coords.length-1;i++){
-      const p=coords[i],near=q=>p.map((n,k)=>Math.round(n*.8+q[k]*.2));
-      path+='L'+near(coords[i-1])+'Q'+p+' '+near(coords[i+1]);
-    }
-    return path+'L'+coords[coords.length-1];
-  }
+  // Route geometry and the moving locator share the projected road used
+  // by the scene renderer. Never draw a straight shortcut across water.
+  const street=(a,b)=>root.TechOpsRideRoam.track(a,b);
   function pathTo(m,destination){
     if(m.goal===destination&&m.route?.[0]===m.to&&m.route[m.route.length-1]===destination)return m.route.slice();
     if(root.TechOpsRideRoam?.graph===m.graph)return root.TechOpsRideRoam.path(m.to,destination);
@@ -70,60 +45,111 @@
     }).join('')+'</ol>';
   }
   function background() {
-    // Ink, waterfront lights, tight downtown blocks and larger industrial
-    // parcels. All artwork is local, deterministic and independent of the GPS.
-    const coast='M0 0H1000V800H828L821 759 772 753 764 720 697 720 677 701 666 666 641 654 638 621 658 602 674 568 705 543 694 517 708 484 703 448 733 416 756 363 759 328 744 296 763 270 747 230 762 188 822 144 833 109 903 63 936 0H903L880 44 805 87 790 126 736 161 713 205 731 256 702 296 716 337 708 366 684 404 655 429 667 476 641 511 594 542 535 564 540 617 508 638 505 673 464 661 464 632 435 632 435 661 401 661 389 638 340 640 331 678 311 689 311 709 262 709 262 755 201 755 184 800H0Z';
+    // North up. Three shorelines, west to east: the Green and the Wharf,
+    // Fair Haven between the Mill and Quinnipiac, and the port and Tweed.
+    // The two rivers meet just above the Q. Leave the open harbor clear.
+    const west='M-20 -20H458Q456 10 474 41T493 100L517 132 508 154Q517 172 542 187L548 229 538 253 543 278 533 313 541 346 553 360 558 397 553 418 561 437 538 444 518 471 487 476 470 501 437 512 414 542 392 551 387 567 368 570 355 584 360 593 324 603 291 631 264 665 251 707 260 746 277 763 294 820H-20Z';
+    const haven='M472 -20H803L828 35 799 101 799 135Q797 168 833 195L823 230 826 263 811 292 782 319 784 350Q782 393 750 411L726 418 678 421 637 427 606 425 587 436 575 424 578 396 570 351 554 335 551 309 560 280 553 253 565 224 556 179Q535 168 523 152L534 131 509 95Q510 70 485 33Z';
+    const east='M820 -20H1020V820H750L738 775 741 735 721 706 705 688 697 652 710 612 703 584 675 576 676 556 706 558 702 539 683 539 681 516 665 512 660 486 677 475 699 481 712 454 743 449 765 442Q801 422 815 387L824 347 848 306 858 261Q875 223 856 182L824 137 818 107 851 43Z';
+    const land=west+haven+east;
+    const river='M66 -20Q58 62 43 68T56 141L58 200Q88 271 68 313T73 374L66 428Q67 466 104 494L107 537 137 572Q209 593 188 640L206 673 223 673 259 726';
+    const rail='M195 819C186 713 272 665 294 572L335 449Q348 395 402 341L460 284 487 178 478 -15M404 337L469 314 540 314 574 331 773 331 871 384 1002 378';
+    // Alignment from the 3 × 3 blocks around the Green fans out into
+    // narrow residential parcels, freight yards and the refinery tanks.
     return `<defs>
-      <pattern id="ra-grid" width="88" height="68" patternUnits="userSpaceOnUse" patternTransform="rotate(-22)">
-        <rect width="88" height="68" fill="#263950"/><path d="M0 0H88V68H0Z M0 32H88M48 0V68" stroke="#0c1c2b" stroke-width="6" fill="none"/>
-        <path d="M8 8h20v14H8zM54 39h25v21H54z" fill="#203246"/><path d="M35 8h6v17M7 42h16" fill="none" stroke="#375165" stroke-width="3"/>
+      <linearGradient id="ra-bay" x2="0" y2="1">
+        <stop stop-color="#104156"/><stop offset=".62" stop-color="#134962"/><stop offset="1" stop-color="#08233d"/>
+      </linearGradient>
+      <pattern id="ra-swells" width="96" height="51" patternUnits="userSpaceOnUse">
+        <path d="M5 4h19m4 0h6M42 21h21m3 0h4M20 37h8m4 0h3M75 41h19" stroke="#58a3b3" stroke-opacity=".27" stroke-width="1.6"/>
       </pattern>
-      <pattern id="ra-light" width="108" height="108" patternUnits="userSpaceOnUse" patternTransform="rotate(23)">
-        <path d="M0 1H108M1 0V108" stroke="#587185" stroke-width="3"/><path d="M3 3H53V47H3ZM55 55H108V108H55Z" fill="#31455a"/>
-        <path d="M12 12h34v29H12zm53 57h35v32H65z" fill="#1d3047"/>
-        <path d="M0 52H108M54 0V108M0 26H54M82 52V108" stroke="#0b1c32" stroke-width="5"/>
+      <pattern id="ra-row" width="76" height="66" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+        <rect width="76" height="66" fill="#14263a"/>
+        <path d="M0 0H76V66H0Z M0 32H76M46 0V66" stroke="#3b5062" stroke-width="4" fill="none"/>
+        <path d="M6 6h10v21H6zM19 6h9v14h-9zM31 6h11v18H31zM51 6h18v10H51zM51 20h15v6H51zM7 39h33v8H7zM7 50h15v10H7zM25 50h16v10H25zM53 39h14v21H53z" fill="#22374a"/>
+        <path d="M6 6h9m14 0h6m22 14h8M27 50h7" stroke="#557280" stroke-width="1.6"/>
       </pattern>
-      <pattern id="ra-berths" width="124" height="102" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
-        <rect width="124" height="102" fill="#26384b"/><path d="M11 9h55v25H11zM11 40h55v49H11zM74 9h41v79H74z" fill="#172939"/>
-        <path d="M16 17h25M16 49h40M16 55h40M81 15v67M86 15v67" stroke="#425568" stroke-width="4"/>
-        <path d="M1 0V102H124" stroke="#0e1d30" stroke-width="7" fill="none"/>
+      <pattern id="ra-block" width="53" height="49" patternUnits="userSpaceOnUse" patternTransform="translate(300 312) rotate(-27) translate(-26 -24)">
+        <rect width="53" height="49" fill="#15263b"/>
+        <path d="M0 0H53V49H0Z" fill="none" stroke="#465e72" stroke-width="7"/>
+        <path d="M6 7h18v14H6zM28 7h18v33H28V28H17v-4h11zM6 26h9v6h9v10H6z" fill="#2e465d"/>
+        <path d="M8 8H22M30 8H45M30 12H38M7 37H21" stroke="#527087" stroke-width="2.5"/>
+        <path d="M8 40h3m3 0h6M38 19h5" stroke="#f7bb7f" stroke-width="2" opacity=".67"/>
       </pattern>
-      <pattern id="ra-water" width="86" height="32" patternUnits="userSpaceOnUse">
-        <path d="M1 5h18m6 0h3m8 14h17m11 3h6" stroke="#275871" stroke-width="1.7"/>
+      <pattern id="ra-fair" width="63" height="76" patternUnits="userSpaceOnUse" patternTransform="translate(628 239) rotate(-3)">
+        <rect width="63" height="76" fill="#14283c"/>
+        <path d="M0 0H63V76H0ZM31 0V76M0 44H63" fill="none" stroke="#3e586b" stroke-width="4"/>
+        <path d="M5 4h8v31H5zM16 4h9v19h-9zM16 27h9v12h-9zM38 4h19v10H38zM38 17h19v22H38zM5 50h19v15H5zM37 49h8v22h-8zM49 50h9v18h-9z" fill="#223a50"/>
+        <path d="M6 4h7m25 15h12m-34 9h7M38 50h7" stroke="#547184" stroke-width="2"/>
       </pattern>
-      <clipPath id="ra-land"><path d="${coast}"/></clipPath>
-      <radialGradient id="ra-vignette"><stop offset=".48" stop-color="#01091c" stop-opacity="0"/><stop offset="1" stop-color="#020e21" stop-opacity=".42"/></radialGradient>
+      <pattern id="ra-yard" width="116" height="74" patternUnits="userSpaceOnUse" patternTransform="rotate(8)">
+        <rect width="116" height="74" fill="#122639"/>
+        <path d="M0 0H116V74H0ZM68 0V74" fill="none" stroke="#475c6c" stroke-width="5"/>
+        <path d="M8 9H59V29H8ZM8 34H59V65H8ZM75 9H108V65H75Z" fill="#253e50"/>
+        <path d="M15 16H51M15 22H51M15 40H43M15 46H43M15 52H43M15 58H43M81 14V58M87 14V58M93 14V58" stroke="#405b6b" stroke-width="2"/>
+        <path d="M8 12V22M8 28V30M80 62H90" stroke="#e59964" stroke-width="2"/>
+      </pattern>
+      <pattern id="ra-pines" width="32" height="32" patternUnits="userSpaceOnUse">
+        <rect width="32" height="32" fill="#173d42"/><path d="M4 15l5-8 5 8m2 10 5-8 5 8" fill="none" stroke="#224e50" stroke-width="2.5"/>
+      </pattern>
+      <symbol id="ra-pool" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="#1f3848" stroke="#6b8087" stroke-width="2.5"/><path d="M5 15Q5 6 15 5" stroke="#95a9ac" stroke-width="2.5" fill="none"/></symbol>
+      <clipPath id="ra-land"><path d="${land}"/></clipPath>
+      <radialGradient id="ra-vignette" r=".69"><stop offset=".44" stop-color="#01091c" stop-opacity="0"/><stop offset="1" stop-color="#020e21" stop-opacity=".64"/></radialGradient>
     </defs>
-    <rect width="1000" height="800" fill="#0b354e"/>
-    <rect width="1000" height="800" fill="url(#ra-water)"/>
-    <path d="${coast}" fill="none" stroke="#21506b" stroke-width="42"/>
-    <path d="${coast}" fill="none" stroke="#47859b" stroke-width="11"/>
+    <rect width="1000" height="800" fill="url(#ra-bay)"/><rect width="1000" height="800" fill="url(#ra-swells)"/>
+    <g fill="none" stroke-linejoin="round">
+      <path d="${land}" stroke="#348ea7" opacity=".22" stroke-width="52"/>
+      <path d="${land}" stroke="#4ba4b5" opacity=".34" stroke-width="22"/>
+      <path d="${land}" stroke="#68bbc0" stroke-width="6"/>
+    </g>
     <g clip-path="url(#ra-land)">
-      <rect width="1000" height="800" fill="#172b3e"/>
-      <rect width="1000" height="800" fill="url(#ra-light)"/>
-      <path d="M0 198L170 160 296 223 580 137 696 249 700 590 0 655Z" fill="url(#ra-grid)"/>
-      <path d="M730 286L1000 206V656L673 680 612 520ZM172 595L357 544 513 564 572 800H151Z" fill="url(#ra-berths)"/>
-      <g stroke="#2c5660" stroke-width="5" fill="#183c41">
-        <path d="M0 410L132 575 160 696 60 730 0 678ZM0 77L50 115 120 112 186 33 280 36 357 0H0ZM507 0L553 64 677 37 686 0Z"/>
-        <path d="M382 214l91-38 57 112-106 27zM545 408l-91 85-40-70 69-42zM821 110l124-11 15 71-151 33Z"/>
+      <rect width="1000" height="800" fill="url(#ra-row)"/>
+      <path d="M157 241L392 124 446 299 332 441 245 412Z" fill="url(#ra-block)"/>
+      <path d="M453 150L706 30 790 107 846 176 837 364 561 396 492 318ZM690 528L1000 473V800H710Z" fill="url(#ra-fair)"/>
+      <path d="M534 331H778V444H525ZM244 718L360 442 540 394 557 519 329 633ZM636 425H866L792 609H695Z" fill="url(#ra-yard)"/>
+      <path d="M-12 170L37 154 67 73 135 58 213 -8H-9ZM0 526L74 561 112 614 160 662 226 688 226 724 171 704 129 658 57 636 0 627ZM433 -10L488 133 527 172 574 156 635 47 730 0ZM798 68L782 106 795 173 890 203 987 184 1009 156V-2H777ZM857 292L965 237 1020 262V360L963 348 932 314 852 362ZM681 624L775 569 765 657 782 702 754 729 659 690Z" fill="url(#ra-pines)"/>
+      <path d="M0 393L98 345 156 313 225 275M0 105L225 539 331 484 425 440 508 400M142 0L184 59 355 202 405 292 433 302 487 407M75 216L384 57 393 0M187 230L267 188 441 102 514 46 554 0M0 429L239 342 445 236 558 186 806 186 838 183 957 143 1010 91M57 504L397 322 503 302 638 284 779 282 854 231 1000 226M851 303L876 373 914 407 1007 416M670 454L795 429 874 429 1009 464M836 501L927 494 1000 475" fill="none" stroke="#405b70" stroke-width="5"/>
+      <g fill="#194a47" stroke="#527978" stroke-width="3">
+        <path d="M187 179l54-28 26 51-53 27zM378 157l25 38 42-55-20-17zM90 480l54-32 25 42-54 30zM770 551l-15 52-24-5 11-51zM648 151l38-2 3 30-39 1z"/>
+        <path d="M429 273l30-15 15 28-29 15z"/>
+        <g transform="translate(300 312) rotate(-27)">
+          <rect x="-27" y="-25" width="54" height="50" rx="2" fill="#326254"/>
+          <path d="M-26 -24L26 24M-26 24L26 -24M-27 0H27"/>
+        </g>
       </g>
-      <g fill="none" stroke="#3f6675" stroke-width="3">
-        <path d="M0 484L78 593 136 661 48 684M432 196l46 103M407 267l78-40M431 428l87-22M495 449l-35-58"/>
-        <path d="M14 45L124 84 207 10M493 793L566 607M204 728L367 670M766 190l140-44"/>
+      <path d="${river}" stroke="#2b5359" fill="none" stroke-width="48"/>
+      <path d="${river}" stroke="#42768b" fill="none" stroke-width="20"/>
+      <path d="${river}" stroke="#0f3e57" fill="none" stroke-width="14"/>
+      <g fill="none" stroke="#243749" stroke-linecap="round">
+        <path d="${rail}" stroke-width="12"/>
+        <path d="${rail}" stroke="#6e7c83" stroke-width="3" stroke-dasharray="9 4"/>
+        <path d="M318 482L292 568M322 484L296 571M326 486L300 573M330 488L304 576M334 490L308 579" stroke="#7c8891" stroke-width="2"/>
       </g>
-      <path d="M0 499L162 449 242 332 284 316 565 198 668 198 860 89 1000 95M241 0L163 171 217 279 193 386 243 494 339 574 403 734M569 0L558 89 595 162 588 300 592 405 537 530M989 349L860 467 904 552 1000 578" fill="none" stroke="#52677c" stroke-width="5"/>
-      <g stroke="#506178" stroke-width="3" fill="#142338">
-        <circle cx="934" cy="395" r="20"/><circle cx="889" cy="388" r="17"/><circle cx="927" cy="351" r="17"/>
-        <path d="M852 720l99-151 17 11-99 151zM843 660l118 20-1 8-118-16z"/>
+      <g fill="none" stroke-linejoin="round">
+        <path d="M660 -10Q657 41 610 83L570 127 544 206 518 263 514 371Q508 427 484 453Q454 471 455 443Q455 419 485 428L550 463M-10 795L169 722 229 663 301 585 382 542 456 479 502 469M830 471L917 524 1005 547" stroke="#223342" stroke-width="18"/>
+        <path d="M660 -10Q657 41 610 83L570 127 544 206 518 263 514 371Q508 427 484 453Q454 471 455 443Q455 419 485 428L550 463M-10 795L169 722 229 663 301 585 382 542 456 479 502 469M830 471L917 524 1005 547" stroke="#5b707f" stroke-width="7"/>
       </g>
-      <path d="M860 717L958 571" stroke="#a9cad3" stroke-width="3" stroke-dasharray="11 7" fill="none"/>
-      <g transform="translate(206 251) rotate(-22)">
-        <rect x="-26" y="-19" rx="14" width="63" height="50" stroke="#6f6572" stroke-width="5" fill="#2a5a53"/>
-        <path d="M5 -16V28M-21 5H31" stroke="#8baba0" fill="none" stroke-width="2"/>
+      <g opacity=".88">
+        <use href="#ra-pool" x="711" y="491" width="25" height="25"/><use href="#ra-pool" x="739" y="491" width="25" height="25"/>
+        <use href="#ra-pool" x="714" y="517" width="25" height="25"/><use href="#ra-pool" x="741" y="517" width="25" height="25"/>
+      </g>
+      <g transform="translate(901 696) rotate(9)">
+        <path d="M-30 -124H34L53 -67 83 -26 43 28 45 130H-53L-43 48 -92 25 -73 -26 -31 -16Z" fill="#1d3e46" stroke="#395663" stroke-width="4"/>
+        <path d="M-49 -4H-13V27H-49ZM-34 44L-34 122 -18 122 -18 44Z" fill="#304e57"/>
+        <path d="M-72 -4L59 13M0 -113V118" stroke="#0b2134" stroke-width="17"/>
+        <path d="M-68 -4L59 13M0 -110V116" stroke="#afc9ce" stroke-width="2" stroke-dasharray="10 5"/>
+        <path d="M-8 -112H8M-8 116H8" stroke="#82c6c2" stroke-width="5"/>
       </g>
     </g>
-    <path d="M274 709v56m13-56v39m68-94v58m38-54v48m19-44v32m36-62v42m202-14 30 15" stroke="#5a7381" stroke-width="7"/>
-    <path d="M501 738h45l-9 9h-36l-5-5ZM579 621l12 5-8 22-12-6zM306 766l21-4 4 9-20 5z" fill="#608499"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M386 565l17 14m-32-8 12 13m-23 6 20 13m-31-10 21 19m314-91h-52m45 38h-69m68 10h-52m-269 34 34 42" stroke="#657988" stroke-width="5"/>
+      <path d="M484 474L668 477M520 456L730 451" stroke="#567589" stroke-width="3"/>
+      <path d="M555 470L757 465" stroke="#769fa9" stroke-width="22"/>
+      <path d="M568 456v27m13-27v27m93-29v27m13-27v27" stroke="#a4b3ac" stroke-width="5"/>
+      <path d="M528 812Q532 718 556 648L588 523" stroke="#70b1be" stroke-width="2" stroke-dasharray="7 15" opacity=".45"/>
+    </g>
+    <path d="M499 746l9-38 6-6 5 8-11 39zM601 543l6-14 8-2 2 6-6 14zM319 687l8-14 6-1 2 7-8 12z" fill="#7296a5"/>
+    <path d="M387 565h3m-29 26h3m-16 5h3m34 47h3m243-123h4m-28 37h4m13 10h4M562 456h4m25 0h4m75-2h4m18 0h4" stroke="#ffbe7d" stroke-width="4" stroke-linecap="round"/>
     <rect width="1000" height="800" fill="url(#ra-vignette)"/>`;
   }
   function streets(m){
@@ -132,11 +158,11 @@
       for(const b of neighbors){
         const pair=[a,b].sort().join('/');
         if(seen.has(pair)||!m.points[a]||!m.points[b])continue;
-        seen.add(pair);edges.push(street(m.points,a,b));
+        seen.add(pair);edges.push(street(a,b));
       }
     }
     const path=edges.join('');
-    const now=m.points[m.from]&&m.points[m.to]?street(m.points,m.from,m.to):'';
+    const now=m.points[m.from]&&m.points[m.to]?street(m.from,m.to):'';
     return '<svg viewBox="0 0 1000 800" preserveAspectRatio="none" aria-hidden="true" class="ra-survey">'+background()+
       '<g fill="none" stroke-linejoin="round" stroke-linecap="round">'+
       '<path class="ra-casing" d="'+path+'"/><path class="ra-road" d="'+path+'"/>'+
@@ -146,7 +172,8 @@
   function pin(m,key) {
     const [x,y]=m.points[key],name=esc(m.names[key]);
     const visited=m.visited.includes(key),open=m.parkable.includes(key);
-    return '<button type="button" style="left:'+Number(x)+'%;top:'+Number(y)+'%" data-map-stop="'+esc(key)+'" '+
+    const accent=root.TechOpsRideRoam.places[key].accent;
+    return '<button type="button" style="left:'+Number(x)+'%;top:'+Number(y)+'%;--ra-tint:'+accent+'" data-map-stop="'+esc(key)+'" '+
       'data-edge="'+(['waldo','wooster','airport','industrial'].includes(key)?'top':'bottom')+'" '+
       'data-seen="'+visited+'" data-next="'+(key===m.to)+'" data-parking="'+open+'" aria-label="'+name+'" '+
       'aria-description="'+(open?'Preview parking route':'Parking unavailable')+(visited?' · Visited':'')+'">'+
@@ -157,6 +184,7 @@
     const miles=(Math.max(0,m.odometer)/1609.344).toFixed(1);
     const keys=Object.keys(m.points).filter(k=>Object.hasOwn(m.names,k));
     const initial=m.goal&&keys.includes(m.goal)?m.goal:m.to;
+    const bearing=m.course?'<span class="ra-bearing" aria-label="Heading '+esc(m.course.compass)+'"><i style="--bearing:'+Number(m.course.heading)+'deg"></i>'+esc(m.course.compass)+'</span>':'';
     const header='<header><div class="ra-heading"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m2 7 9-4 10 4 9-4v22l-9 4-10-4-9 4zM11 3v22M21 7v22" fill="none" stroke="currentColor" stroke-width="2"/></svg>'+
       '<h2 id="ra-title">New Haven</h2><small>Drive paused</small></div>'+
       '<div class="ra-log"><span>'+m.visited.length+' / '+keys.length+' visited</span><span>'+miles+' mi driven</span></div>'+
@@ -164,42 +192,53 @@
     container.innerHTML='<div class="ra-sheet" role="dialog" aria-labelledby="ra-title" aria-modal="true">'+header+
       '<div class="ra-chart" role="group" aria-label="Choose a district to preview a route">'+streets(m)+
       '<div class="ra-north" aria-hidden="true">N<i></i></div>'+
-      '<div class="ra-harbor" aria-hidden="true">Harbor</div>'+
+      '<div class="ra-toponyms" aria-hidden="true">'+
+        '<span class="ra-harbor">New Haven<br>Harbor</span>'+
+        '<span class="ra-bridge">Q Bridge</span>'+
+        '<span class="ra-fair">Fair Haven</span><span class="ra-hill">The Hill</span>'+
+        '<span class="ra-quinnipiac">Quinnipiac River</span><span class="ra-west">West River</span>'+
+        '<span class="ra-mill">Mill River</span><span class="ra-airport">Tweed</span>'+
+      '</div>'+
       '<div class="ra-car" hidden aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M15 2 27 27 15 22 3 27Z" stroke-linejoin="round" stroke="#062737" stroke-width="3" fill="#fff"/></svg></div>'+
       keys.map(id=>pin(m,id)).join('')+'</div>'+
-      '<aside><div class="ra-heading-to"><small>Approaching</small><div><b>'+esc(m.names[m.to])+'</b> <span>'+feet(m.remaining)+'</span></div></div>'+
+      '<aside><div class="ra-heading-to"><small>Approaching'+bearing+'</small><div><b>'+esc(m.names[m.to])+'</b> <span>'+feet(m.remaining)+'</span></div></div>'+
       '<div class="ra-readout" role="status" aria-atomic="true"></div>'+
       '<div class="ra-actions"><button type="button" data-map-route></button>'+
       (m.goal?'<button type="button" data-map-clear>Clear GPS</button>':'')+'</div></aside></div>';
     const find=s=>container.querySelector(s), sheet=find('.ra-sheet'), chart=find('.ra-chart');
     const pins=Array.from(chart.querySelectorAll('button')),commit=find('[data-map-route]');
-    const active=find('.ra-active'),car=find('.ra-car'),status=find('.ra-readout');
+    const car=find('.ra-car'),status=find('.ra-readout');
     let selected,ended=false;
     function position(){
-      const length=active.getTotalLength();
-      if(!length||!chart.clientWidth||!chart.clientHeight)return;
-      const t=m.legLength>0?Math.min(1,Math.max(0,1-m.remaining/m.legLength)):.5;
-      const here=active.getPointAtLength(length*t),ahead=active.getPointAtLength(Math.min(length,length*t+1));
-      const dx=chart.clientWidth/1000,dy=chart.clientHeight/800;
-      // Hide the locator when the point is already occupied by a marker.
-      car.hidden=keys.some(k=>Math.hypot((here.x-m.points[k][0]*10)*dx,(here.y-m.points[k][1]*8)*dy)<24);
-      car.style.left=(here.x/10)+'%';car.style.top=(here.y/8)+'%';
-      car.style.setProperty('--heading',Math.atan2((ahead.y-here.y)*dy,(ahead.x-here.x)*dx)+'rad');
+      if(!m.course||!chart.clientWidth||!chart.clientHeight)return;
+      const {x,y,heading}=m.course,dx=chart.clientWidth/1000,dy=chart.clientHeight/800;
+      const angle=heading*Math.PI/180;
+      const px=x*dx,py=y*dy,view=chart.getBoundingClientRect();
+      car.hidden=pins.some(pin=>{
+        const [ax,ay]=m.points[pin.dataset.mapStop],label=pin.querySelector('span').getBoundingClientRect();
+        return Math.hypot(px-ax*10*dx,py-ay*8*dy)<24||
+          (px>label.left-view.left-6&&px<label.right-view.left+6&&py>label.top-view.top-6&&py<label.bottom-view.top+6);
+      });
+      car.style.left=(x/10)+'%';car.style.top=(y/8)+'%';
+      car.style.setProperty('--heading',Math.atan2(-Math.cos(angle)*dy,Math.sin(angle)*dx)+'rad');
     }
     function select(id){
       selected=id;
       const route=pathTo(m,id),canPark=m.parkable.includes(id)&&route.length>0;
       const actual=m.goal===id,here=id===m.to;
+      const place=root.TechOpsRideRoam.places[id];
       for(const pin of pins)pin.setAttribute('aria-pressed',String(pin.dataset.mapStop===id));
-      const line=route.slice(1).map((next,i)=>street(m.points,route[i],next)).join('');
+      const line=canPark?route.slice(1).map((next,i)=>street(route[i],next)).join(''):'';
       find('.ra-halo').setAttribute('d',line);find('.ra-line').setAttribute('d',line);
       const info=!canPark?(route.length?'Parking unavailable here.':'No route available.'):
         here?(actual?'Parking on arrival.':'Choose a district to preview its route.'):
         route.length===2?'Direct from '+m.names[m.to]+'.':'Via '+route.slice(1,-1).map(k=>m.names[k]).join(' and ')+'.';
       status.innerHTML='<small>'+(actual?'Current GPS':m.goal?'New destination':'Destination')+'</small>'+
-        '<h3>'+esc(m.names[id])+'</h3><p>'+esc(info)+'</p>'+
+        '<h3>'+esc(m.names[id])+'</h3>'+
+        '<div class="ra-address">'+esc(place.street)+'<em>·</em>'+esc(place.area)+'</div>'+
+        '<p>'+esc(info)+'</p>'+
         (canPark?itinerary(m,route):'')+
-        '<div class="ra-hint">'+(here&&!actual&&canPark?'':'Select a district to preview its route. ')+'The Charger parks on arrival.</div>';
+        (canPark?'<div class="ra-hint">Select a stop to preview the route. The Charger parks on arrival.</div>':'');
       commit.textContent=canPark?(here?'Park at next stop':actual?'Follow GPS':'Route & park'):'No parking';
       commit.disabled=!canPark;
     }
@@ -253,5 +292,5 @@
     select(initial);position();pins.find(p=>p.dataset.mapStop===initial)?.focus({preventScroll:true});
     return dispose;
   }
-  root.TechOpsRideMap=Object.freeze({show});
+  root.TechOpsRideMap=Object.freeze({show,icon,streets});
 })(globalThis);

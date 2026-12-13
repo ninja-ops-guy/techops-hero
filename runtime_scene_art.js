@@ -88,7 +88,8 @@
     x.restore();
   }
   function drawBackdrop(x,n,F=430){
-    if(!ready(n))return false;const id=key(n),im=image(id);
+    if(!ready(n))return root.TechOpsRideArt?.street?.(x,n,F,'sky')||false;
+    const id=key(n),im=image(id);
     const sy=Math.round(im.naturalHeight*specs[id].ground),cam=Math.max(0,Number(n.cam)||0),sw=im.naturalWidth;
     x.save();x.imageSmoothingEnabled=false;clip(x,0,F);
     if(id==='home'||id==='waldo'){
@@ -108,7 +109,8 @@
     x.restore();return true;
   }
   function drawGround(x,n,F=430){
-    if(!ready(n))return false;const id=key(n),im=image(id);
+    if(!ready(n))return root.TechOpsRideArt?.street?.(x,n,F,'road')||false;
+    const id=key(n),im=image(id);
     const sy=Math.round(im.naturalHeight*specs[id].ground),sh=im.naturalHeight-sy,H=x.canvas.height;
     x.save();x.imageSmoothingEnabled=false;clip(x,F,H-F);
     if(id==='home'||id==='waldo'){
@@ -122,7 +124,7 @@
     x.restore();return true;
   }
   function drawPlatforms(x,n,F=430){
-    if(!ready(n))return false;
+    if(!ready(n))return root.TechOpsRideArt?.street?.(x,n,F,'platforms')||false;
     const id=key(n),im=image(id),cam=n.cam||0,accent=specs[id].accent;
     x.save();x.imageSmoothingEnabled=false;
     for(const p of n.platforms||[]){

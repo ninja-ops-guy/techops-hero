@@ -308,3 +308,43 @@ test('damaged route snapshots cannot turn into fast travel or settle rewards', (
     assert(!roam.valid(n.drive)); assert(!ride.valid(n.drive));
   }
 });
+
+test('north-up geography, directional crossings and original save distances', () => {
+  const lengths={'downtown-home':210,'downtown-suburbs':240,'downtown-wooster':210,'downtown-longwharf':250,
+    'home-suburbs':230,'home-longwharf':330,'suburbs-waldo':230,'waldo-wooster':220,
+    'waldo-industrial':260,'wooster-industrial':230,'wooster-longwharf':260,
+    'longwharf-industrial':310,'longwharf-airport':260,'industrial-airport':230};
+  const directions={q:0,mill:0,ferry:0,land:0};
+  for(const a of stops){
+    const p=roam.places[a];
+    assert(p.short && p.district && p.area && p.street && /^#[0-9a-f]{6}$/i.test(p.accent));
+    for(const b of roam.graph[a]){
+      assert.equal(roam.distance(a,b), lengths[a+'-'+b] ?? lengths[b+'-'+a]);
+      const f=roam.course(a,b,0),end=roam.course(a,b,1);
+      assert.deepEqual([f.x,f.y],[roam.points[a][0]*10,roam.points[a][1]*8]);
+      assert.deepEqual([end.x,end.y],[roam.points[b][0]*10,roam.points[b][1]*8]);
+      assert(roam.track(a,b).startsWith('M'+f.x+','+f.y+'L'));
+      directions[f.crossing||'land']++;
+      if(f.crossing){
+        const r=roam.course(b,a,0);
+        assert.equal(f.crossing,r.crossing);
+        assert(Math.abs(f.span+r.span-1)<1e-8);
+        assert.equal(roam.course(a,b,f.span).offset,0);
+      }
+      if(f.crossing==='q')assert.deepEqual([a,b].sort(),['airport','longwharf']);
+      for(let i=0;i<=20;i++){
+        const u=roam.course(a,b,i/20),v=roam.course(b,a,1-i/20);
+        assert(Math.hypot(u.x-v.x,u.y-v.y)<.001);
+        assert(Math.abs(Math.abs(u.heading-v.heading)-180)<.001);
+        assert(u.compass && Math.abs(u.curve)<=1);
+      }
+    }
+    for(const b of stops){
+      if(a===b){assert.equal(roam.direct(a,b,.5),null);continue;}
+      const first=roam.direct(a,b,0),last=roam.direct(a,b,1);
+      assert.deepEqual([first.x,first.y],[roam.points[a][0]*10,roam.points[a][1]*8]);
+      assert.deepEqual([last.x,last.y],[roam.points[b][0]*10,roam.points[b][1]*8]);
+    }
+  }
+  assert.deepEqual(directions,{q:2,mill:8,ferry:2,land:16});
+});

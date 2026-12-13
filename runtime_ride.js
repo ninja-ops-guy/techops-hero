@@ -69,6 +69,97 @@
     if(d.roam){if(r.meters>=len)roads().arrive(n);return;}
     if(r.meters>=len)n.lastRide={to:d.to,passes:r.passes,seconds:Math.round(r.time)};
   }
+  // A parked preview delegates every departure to the existing street option.
+  // The last choice at a junction is still made from the wheel.
+  function garage(n,text,choices){
+    const network=roads(),atlas=root.TechOpsRideMap,from=n.district;
+    if(!network?.places?.[from]||!atlas?.streets||!atlas.icon)return;
+    const {places,points,graph}=network;
+    const stops=new Map(choices.filter(([dest])=>places[dest]));
+    if(!stops.size)return;
+    const card=root.document.createElement('div');
+    card.id='ride-preview';
+    const survey=atlas.streets({graph,points,from,to:null}).replace(/(id="|#)ra-/g,'$1garage-');
+    card.innerHTML='<div class="ride-print">'+survey+'<i aria-hidden="true">N</i></div>'+
+      '<div class="ride-at"><small></small><strong></strong></div>';
+    const print=card.firstElementChild,caption=card.lastElementChild;
+    const active=print.querySelector('.ra-active'),lit=print.querySelector('.ra-lit');
+    const glance=root.document.createElement('button');
+    glance.type='button';glance.id='ride-glance';
+    glance.textContent='Map';glance.setAttribute('aria-expanded','false');
+    glance.setAttribute('aria-controls','ride-preview');
+    const accept=root.document.createElement('button');
+    accept.type='button';accept.textContent='Go';accept.disabled=true;
+    const title=id('dlg-name');
+    if(title)title.prepend(glance);
+    card.appendChild(accept);
+    let selected=null;
+    function select(stop){
+      selected=stop;accept.disabled=!stop;
+      accept.setAttribute('aria-label',stop?'Travel to '+places[stop].district:'Choose a destination');
+      show(stop);
+    }
+    function toggleMap(open){
+      glance.setAttribute('aria-expanded',String(open));glance.textContent=open?'List':'Map';
+      card.toggleAttribute('data-expanded',open);
+      select(null);
+      if(open)card.scrollIntoView({block:'nearest'});
+    }
+    function depart(stop){
+      const entry=stops.get(stop);
+      if(entry&&!entry.hidden&&entry.isConnected&&card.isConnected)entry.click();
+    }
+    glance.onclick=()=>toggleMap(!card.hasAttribute('data-expanded'));
+    accept.onclick=()=>depart(selected);
+    const dots=new Map();
+    for(const [id,[x,y]] of Object.entries(points)){
+      const place=places[id],entry=stops.get(id);
+      const dot=root.document.createElement('button');
+      dot.type='button';dot.style.left=x+'%';dot.style.top=y+'%';
+      dot.style.setProperty('--ink',place.accent);
+      dot.setAttribute('aria-label','Travel to '+place.district);
+      dot.innerHTML=atlas.icon(id);
+      dot.dataset.you=String(id===from);
+      print.appendChild(dot);dots.set(id,dot);
+      if(!entry||id===from){dot.disabled=true;continue;}
+      dot.onclick=()=>{
+        if(glance.offsetWidth)select(id);
+        else depart(id);
+      };
+      for(const item of [entry,dot]){
+        item.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(id);});
+        item.addEventListener('pointerleave',()=>show(selected));
+        item.addEventListener('focus',()=>show(id));
+        item.addEventListener('blur',()=>show(selected));
+      }
+    }
+    for(const [id,button] of stops){
+      button.dataset.ridePlace=id;
+      button.style.setProperty('--ink',places[id].accent);
+      const emblem=root.document.createElement('i');
+      emblem.innerHTML=atlas.icon(id);emblem.setAttribute('aria-hidden','true');
+      button.prepend(emblem);
+    }
+    function show(stop){
+      const id=stop||from,place=places[id];
+      const route=stop?network.path(from,stop):[];
+      const highlight=route.slice(1).map((b,i)=>network.track(route[i],b)).join('');
+      active.setAttribute('d',highlight);lit.setAttribute('d',highlight);
+      card.style.setProperty('--ra-cyan',place.accent);
+      for(const [key,b] of dots)b.dataset.lit=String(id===key);
+      for(const [key,b] of stops)b.toggleAttribute('data-previewed',stop===key);
+      caption.firstChild.textContent=stop?'To  /  '+place.area:card.hasAttribute('data-expanded')?'Select a destination':'Parked  /  '+place.area;
+      caption.lastChild.textContent=place.district+' · '+place.street;
+      if(place.district===place.street)caption.lastChild.textContent=place.street;
+    }
+    function refresh(){
+      for(const [id,b] of dots)b.disabled=id===from||!stops.has(id)||stops.get(id).hidden;
+      select(null);
+    }
+    text.appendChild(card);
+    refresh();
+    return refresh;
+  }
   function menu(n,options=[]){
     if(!n||n._v736||n._sector04||n._nightwalker||n.district==='waldo'||!root.TechOpsRideArt||root.__rideUnavailable)return;
     const text=id('dlg-text'),box=id('dlg-options');
@@ -87,7 +178,7 @@
       const b=root.document.createElement('button'),hint=root.document.createElement('small');
       b.type='button';b.dataset.rideStop='district';b.hidden=true;b.textContent=names[dest];
       hint.textContent='Through road · No parking';b.appendChild(hint);
-      box.insertBefore(b,buttons[0]);through.push(b);
+      b.dataset.through=dest;box.insertBefore(b,buttons[0]);through.push(b);
       b.onclick=()=>{
         if(b.hidden||mode!=='roam'||!b.isConnected||!strip.isConnected||n.drive||root.TechOpsNightRuntime.world()!==n)return;
         const drive={to:dest,dur:1500,t:0};
@@ -101,7 +192,7 @@
       strip.firstElementChild.appendChild(roam);
     }
     const choices=Array.from(strip.querySelectorAll('button')),info=strip.querySelector('span');
-    let mode='fast';
+    let mode='fast',refresh;
     function choose(value){
       mode=value;
       for(const b of through)b.hidden=value!=='roam';
@@ -110,6 +201,7 @@
         const dest=options[i]?.driveTo;
         if(dest)b.hidden=value==='roam'&&!roads().adjacent(n.district,dest);
       });
+      refresh?.();
       info.textContent=value==='roam'?'Choose your first road. Change turns as you go, or use the map to set a stop.':value==='fast'?'Pick a stop to go straight there.':'Choose a destination. Cruise control is on. Steer to pass slower traffic.';
     }
     for(const b of choices)b.onclick=()=>choose(b.dataset.travel);
@@ -131,6 +223,7 @@
         return result;
       };
     }
+    refresh=garage(n,text,[...buttons.map((b,i)=>[options[i]?.driveTo,b]),...through.map(b=>[b.dataset.through,b])]);
     const last=n.lastRide;
     if(root.TechOpsCombatAudio&&!box.querySelector('[data-street-mix]')&&!box.textContent.includes('Combat sound')){
       const mix=root.document.createElement('button');
@@ -272,6 +365,22 @@
     };
     ui.mixer=mixer;
   }
+  // Share the north-up bearing and crossing with the atlas and the scene.
+  function instrument(ui,course){
+    const {d}=ui,place=roads()?.places?.[d.to];
+    const compass=course?.compass||'';
+    let road=place?.street||routes[d.to];
+    if(course?.crossing&&Math.abs(course.offset)<(course.crossing==='q'?.17:.105))
+      road={q:'I-95 · Q Bridge',mill:'Mill River',ferry:'Ferry St Bridge'}[course.crossing];
+    const label=compass?compass+'  /  '+road:road;
+    if(ui.label!==label){ui.label=label;id('ride-road').textContent=label;}
+    if(!course)return;
+    const angle=Math.round(course.heading);
+    if(ui.angle!==angle){
+      ui.angle=angle;
+      ui.needle.style.transform='rotate('+angle+'deg)';
+    }
+  }
   function renderConsole(ui,j){
     const {n,d}=ui;
     const radio=root.TechOpsRideRadio;
@@ -281,7 +390,7 @@
       ui.host.setAttribute('aria-label','Charger drive to '+names[d.to]);
       ui.panel.querySelector('h2').textContent=names[d.to];
       id('ride-dest').textContent=names[d.to];
-      id('ride-road').textContent=(j?'Free roam':'New Haven')+'  /  '+routes[d.to];
+      ui.host.style.setProperty('--district-ink',roads()?.places?.[d.to]?.accent||'#7dfce3');
     }
     if(j){
       const m=d.roam;
@@ -328,7 +437,7 @@
     host.id='night-ride';host.tabIndex=-1;host.setAttribute('role','dialog');
     host.setAttribute('aria-modal','true');host.setAttribute('aria-label','Charger drive to '+names[n.drive.to]);
     host.innerHTML='<canvas width="1280" height="720" aria-hidden="true"></canvas>'+
-      '<div id="ride-strip"><div class="ride-heading"><i aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 2 29 29 16 23 3 29Z"/></svg></i><div><small id="ride-road"></small><strong id="ride-dest"></strong></div><b id="ride-distance"></b><div class="ride-track"><div></div></div></div>'+
+      '<div id="ride-strip"><div class="ride-heading"><i aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="#638697"/><path d="M19 1h2v4h-2zM19 35h2v4h-2zM1 19h4v2H1zM35 19h4v2h-4z" fill="#daebec"/><g id="ride-needle"><path d="M20 6 29 29 20 25 11 29Z"/><path fill="#061d38" opacity=".32" d="M20 6V25L11 29Z"/></g></svg></i><div><small id="ride-road"></small><strong id="ride-dest"></strong></div><b id="ride-distance"></b><div class="ride-track"><div></div></div></div>'+
       '<button type="button" id="ride-pause" aria-label="Pause drive"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button></div>'+
       '<div id="ride-pedals"><div><button type="button" data-wheel="left" aria-label="Move one lane left"><svg viewBox="0 0 32 32"><path d="M21 5 10 16l11 11"/></svg></button>'+
       '<button type="button" data-wheel="right" aria-label="Move one lane right"><svg viewBox="0 0 32 32"><path d="M11 5 22 16 11 27"/></svg></button></div>'+
@@ -344,6 +453,7 @@
       reduced:root.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
       canvas:host.querySelector('canvas'),track:host.querySelector('.ride-track div')};
     ui.ctx=ui.canvas.getContext('2d',{alpha:false});
+    ui.needle=id('ride-needle');
     id('ride-dest').textContent=names[d.to];
     id('ride-road').textContent='New Haven  /  '+routes[d.to];
     ui.panel.querySelector('h2').textContent=names[d.to];
@@ -421,8 +531,10 @@
       if(stamp===r.time)return true;
       stamp=r.time;
       const brake=targets.has('brake')||r.slow,boost=targets.has('gas');
-      const curve=Math.sin(progress*Math.PI*3)*.61+Math.sin(progress*Math.PI*5)*.21;
-      root.TechOpsRideArt.draw(ui.ctx,{to:d.to,roam,progress,meters:r.meters,speed:r.speed,lane:r.lane,
+      const course=roam?.course||roads()?.direct(n.district,d.to,progress);
+      instrument(ui,course);
+      const curve=course?course.curve*.73:Math.sin(progress*Math.PI*3)*.61+Math.sin(progress*Math.PI*5)*.21;
+      root.TechOpsRideArt.draw(ui.ctx,{to:d.to,from:n.district,roam,course,length:len,progress,meters:r.meters,speed:r.speed,lane:r.lane,
         curve:ui.reduced?curve*.35:curve,brake,traffic:cars(r),reduced:ui.reduced,time:r.time,impact:0,aspect:ui.aspect});
       function print(idName,text){const el=id(idName);if(el.textContent!==text)el.textContent=text;}
       print('ride-speed',String(Math.round(r.speed*.621371)));

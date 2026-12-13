@@ -209,7 +209,24 @@ async function run(browser,[name,width,height]){
     assert(!await option(/INDUSTRIAL DISTRICT/i).isVisible(),'Industrial is not adjacent to Downtown');
     assert(await option(/LONG WHARF/i).isVisible());
     await shot('selector');
-    await click(option(/LONG WHARF/i));
+    const wharf='#ride-preview .ride-print button[aria-label="Travel to Long Wharf"]';
+    if(touch){
+      await click('#ride-glance');
+      assert(await page.locator('#ride-preview .ride-print button[aria-label="Travel to Industrial District"]').isDisabled());
+      await click(wharf);
+      assert.equal((await read()).to,undefined);
+      await shot('preview');
+      if(name==='phone'){
+        await click('#ride-preview>button');
+      }else{
+        await click('#ride-glance');
+        await click(option(/LONG WHARF/i));
+      }
+    }else{
+      await option(/LONG WHARF/i).hover();
+      await shot('preview');
+      await click(wharf);
+    }
     await page.locator('#night-ride').waitFor({state:'visible'});
     await wait(()=>S.nightMode.drive?.ride?.meters>1);
     result.phase='wheel and radio';
@@ -303,6 +320,11 @@ async function run(browser,[name,width,height]){
     assert.equal(result.exitRadio.voices,0);
     assert.equal(result.exitRadio.failures,0);
     await isolated();
+    await wait(stop=>{
+      const chapter=document.querySelector('#night-chapter[data-place="true"]');
+      return chapter?.querySelector('strong')?.textContent===TechOpsRideRoam.places[stop].street&&
+        chapter.querySelector('svg path')&&chapter.getBoundingClientRect().top>=window.__techOpsNightHudEvidence.bottom;
+    },stop);
     await shot('parked');
     assert.deepEqual(result.errors,[]);
     if(offline)assert.deepEqual(result.blocked,[]);
