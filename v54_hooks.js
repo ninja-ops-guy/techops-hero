@@ -144,25 +144,24 @@ draw = function () {
   __origDrawV54.apply(this, arguments);
   const s = S;
   if (!s || s.nightMode || !s.map || typeof IT_ROOM === "undefined") return;
-  const vis = (X, Y) => X > camX - 96 && X < camX + cv.width + 96 && Y > camY - 96 && Y < camY + cv.height + 96;
-  if (!vis(IT_ROOM.x0 * TILE, IT_ROOM.y0 * TILE) && !vis(IT_ROOM.x1 * TILE, IT_ROOM.y1 * TILE)) return;
-  const tm = performance.now();
-  const ts = cv.height / 14, sc = ts / TILE;
+  const sc = cv.height / 14 / TILE;
+  if ((IT_ROOM.x1 + 1) * TILE < camX || IT_ROOM.x0*TILE > camX + cv.width/sc ||
+      (IT_ROOM.y1 + 1) * TILE < camY || IT_ROOM.y0*TILE > camY + cv.height/sc) return;
+  const tm = window.TechOpsCampaignWorldVisuals?.dayMotion() === false ? 0 : performance.now();
   ctx.save(); ctx.scale(sc, sc); ctx.translate(-camX, -camY);
   ctx.textBaseline = "middle";
   const idx = (typeof rankIdx === "function") ? rankIdx() : 0;
   const tier = DESK_TIERS.filter(t => idx >= t.min).pop();
   // messy cable era: cable spaghetti on the floor
   if (tier.cable) {
-    ctx.strokeStyle = "rgba(120,90,40,.8)"; ctx.lineWidth = 2;
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath();
-      const bx = (29 + i * 3) * TILE, by = 14.5 * TILE;
-      ctx.moveTo(bx, by);
-      ctx.bezierCurveTo(bx + 20, by + 14 + Math.sin(tm / 900 + i) * 2, bx + 44, by - 8, bx + 64, by + 10);
-      ctx.stroke();
+    // Loops run behind the crew, down the sides of actual equipment.
+    for (const c of COWORKERS) {
+      const x=c.desk.x*TILE-4, y=c.desk.y*TILE+12;
+      ctx.strokeStyle="#10212e";ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x+5,y);ctx.lineTo(x,y);ctx.lineTo(x,y+13);
+      ctx.lineTo(x+8,y+13);ctx.stroke();
+      ctx.strokeStyle="#ba8743";ctx.lineWidth=1;ctx.stroke();
     }
-    ctx.lineWidth = 1;
   }
   // extra monitors appear on the side desks as you climb
   for (let i = 0; i < tier.screens; i++) {
@@ -174,16 +173,19 @@ draw = function () {
     for (let b = 0; b < 4; b++) ctx.fillRect(gx + 8 + b * 5, gy + 17 - (3 + ((Math.floor(tm / 700) + b + i) % 8)), 3, 3 + ((Math.floor(tm / 700) + b + i) % 8));
   }
   // coffee mugs accumulate — a thriving dept runs on caffeine
-  ctx.font = "10px serif"; ctx.textAlign = "center";
-  for (let i = 0; i < tier.mugs; i++) ctx.fillText("☕", (30 + i * 3) * TILE + 26, 12 * TILE + 2);
-  // motivational posters multiply
-  ctx.font = "bold 7px monospace"; ctx.textAlign = "left";
-  tier.posters.forEach((p, i) => {
-    const px = 28.2 * TILE, py = (12 + i * 2) * TILE;
-    ctx.fillStyle = "#101828"; ctx.fillRect(px, py, 22, 26);
-    ctx.strokeStyle = "#ffd76a"; ctx.strokeRect(px + .5, py + .5, 21, 25);
-    ctx.fillStyle = "#ffd76a";
-    p.split(" ").forEach((w, wi) => ctx.fillText(w, px + 2, py + 7 + wi * 7));
+  for (const c of COWORKERS.slice(0,tier.mugs)) {
+    const x=c.desk.x*TILE+2, y=c.desk.y*TILE+13;
+    ctx.fillStyle="#0a1928";ctx.fillRect(x,y,6,7);
+    ctx.fillStyle="#ded6b4";ctx.fillRect(x+1,y,4,5);ctx.fillRect(x+5,y+1,2,2);
+  }
+  // Preserve each tier's exact copy on the narrow west wall.
+  ctx.font = "bold 6px monospace";ctx.textAlign="center";
+  tier.posters.forEach((p,i)=>{
+    const x=28*TILE+2, y=(12+i*2)*TILE+1;
+    ctx.fillStyle="#111e33";ctx.fillRect(x,y,28,30);
+    ctx.fillStyle="#e6b96d";ctx.fillRect(x,y,28,2);ctx.fillRect(x,y+29,28,1);
+    const words=p.split(" ");
+    words.forEach((word,n)=>ctx.fillText(word,x+14,y+16+(n-(words.length-1)/2)*6,25));
   });
   // command center: golden trim + rank plaque
   if (tier.min >= 6) {
@@ -195,8 +197,8 @@ draw = function () {
     ctx.fillText("★ " + rank().name.toUpperCase().slice(0, 16), 38 * TILE + 3, 10 * TILE + 11);
   }
   // tier label under the dept sign
-  ctx.font = "7px monospace"; ctx.fillStyle = "#5a7fa8"; ctx.textAlign = "left";
-  ctx.fillText(tier.name, 30 * TILE, 10 * TILE + 22);
+  ctx.font = "bold 7px monospace"; ctx.fillStyle = "#a8c6d2"; ctx.textAlign = "left";
+  ctx.fillText(tier.name, 30 * TILE + 2, 10 * TILE + 21, 91);
   ctx.restore();
 };
 

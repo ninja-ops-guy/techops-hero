@@ -3,6 +3,18 @@ on:
   pull_request:
     paths:
       - 'runtime_day*'
+      - 'campaign_world_visuals.js'
+      - 'office_hooks.js'
+      - 'sprite_hooks.js'
+      - 'v63_hooks.js'
+      - 'v67_hooks.js'
+      - 'v68_hooks.js'
+      - 'v713_hooks.js'
+      - 'v715_hooks.js'
+      - 'v72_hooks.js'
+      - 'v76_hooks.js'
+      - 'test_day_*.js'
+      - 'scripts/day_west_browser.mjs'
       - 'campaign_native_act1.js'
       - 'campaign_native_act1_visuals.js'
       - 'campaign_story.js'
@@ -127,4 +139,38 @@ jobs:
         with:
           name: day-workplace-${{ github.event.pull_request.head.sha }}
           path: runtime-bot-artifacts/day-workplace/
+          retention-days: 7
+  west-wing-experience:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Install the project Playwright Chromium build
+        run: |
+          npx playwright install --with-deps chromium
+          node -e "console.log('PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=' + require('playwright').chromium.executablePath())" >> "$GITHUB_ENV"
+      - name: Verify linked incidents and evidence-safe status
+        run: |
+          node test_day_release_flow.js
+          node test_day_west.js
+          node test_day_service_board.js
+          node test_day_patchbay.js
+          node test_day_life.js
+      - name: Walk and verify the West Wing incident on desktop and touch
+        timeout-minutes: 12
+        env:
+          WEST_OUT_DIR: runtime-bot-artifacts/day-west
+        run: node scripts/day_west_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: day-west-${{ github.event.pull_request.head.sha }}
+          path: runtime-bot-artifacts/day-west/
           retention-days: 7

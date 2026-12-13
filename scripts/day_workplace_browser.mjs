@@ -5,9 +5,9 @@
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, readFileSync, readlinkSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readlinkSync, readdirSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { resolve, relative } from 'node:path';
 import { chromium } from 'playwright';
 
 const port = Number(process.env.WORKPLACE_PORT || 4199);
@@ -16,13 +16,32 @@ const origin = new URL(base).origin;
 const out = resolve(process.env.WORKPLACE_OUT_DIR || '/tmp/techops-workplace');
 const allProfiles = [
   { id: 'desktop', width: 1280, height: 800, touch: false },
+  { id: 'portrait', width: 390, height: 844, touch: true },
   { id: 'compact', width: 320, height: 568, touch: true },
   { id: 'landscape', width: 844, height: 390, touch: true }
 ];
 const profiles = allProfiles.filter(p => !process.env.WORKPLACE_PROFILES || process.env.WORKPLACE_PROFILES.split(',').includes(p.id));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-function git(...args) { return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }).trim(); }
+function git(...args) { return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
 function sourceIdentity() {
+  // Review snapshots have no commit. Record the actual served bytes instead.
+  try { git('rev-parse', '--show-toplevel'); } catch (_) {
+    const root = process.cwd(), paths = [];
+    function visit(directory) {
+      for (const item of readdirSync(directory, { withFileTypes: true })) {
+        const full = resolve(directory, item.name);
+        if (item.isDirectory()) visit(full);
+        else if (item.isFile()) paths.push(full);
+      }
+    }
+    for (const item of readdirSync(root, { withFileTypes: true })) {
+      if (item.isFile() && !item.name.startsWith('test_') && /\.(js|css|html|json)$/.test(item.name)) paths.push(resolve(root, item.name));
+    }
+    if (existsSync(resolve(root, 'assets'))) visit(resolve(root, 'assets'));
+    paths.push(resolve(root, 'scripts/day_workplace_browser.mjs'));
+    const files = paths.sort().map(path => ({ path: relative(root, path), bytes: lstatSync(path).size, sha256: hash(readFileSync(path)) }));
+    return { kind: 'isolated-source-snapshot', scope: 'Root runtime JS/CSS/HTML/JSON excluding tests, all assets, and this harness; no candidate commit is claimed.', files, fingerprint: hash(JSON.stringify(files)) };
+  }
   // Base commit plus each working-tree override identifies the actual candidate,
   // including new files that are not represented by `git diff HEAD` yet.
   const changed = git('diff', '--name-only', 'HEAD').split('\n').filter(Boolean);
@@ -65,6 +84,7 @@ async function work(page, action, value) { await press(page, workControl(page, a
 async function day(page, action, value) { await press(page, dayControl(page, action, value)); }
 async function stage(name, run) {
   activeResult.currentStage = name;
+  console.log(activeResult.id + ': ' + name);
   const detail = await run();
   activeResult.stages.push({ name, status: 'pass', detail: detail ?? null });
   report.executedBrowserChecks++;
@@ -129,7 +149,7 @@ async function board(page, tab = 'overview') {
     if (await page.locator('#dialogue').isVisible()) await page.evaluate(() => closeDlg());
     await page.evaluate(() => TechOpsDayExperience.syncHud());
     await press(page, page.locator('[data-day-jobs]'));
-    await press(page, page.getByRole('button', { name: 'Workplace operations · rooms, inventory & remote', exact: true }));
+    await press(page, page.locator('.dispatch [data-panel="work"]'));
     await page.locator('.workplace-shell').waitFor();
   }
   if (tab !== 'overview') await work(page, 'tab', tab);
@@ -171,6 +191,50 @@ async function startup(page) {
   await screenshot(page, 'overview');
   assert.equal(await page.evaluate(() => TechOpsDayWorld.stations().filter(s => s.caseId && TechOpsDayWorkplaceCases.CASES[s.caseId]).length), 7);
 }
+async function linkedReports(page) {
+  await work(page, 'close');
+  await press(page, page.locator('[data-day-jobs]'));
+  await page.locator('.day-field-queue').waitFor();
+  await screenshot(page, 'dispatch');
+  await press(page, page.locator('[data-panel="release"]'));
+  await auditLayout(page, 'linked-reports');
+  const state = () => page.evaluate(() => ({
+    order: S.meta.workplace?.release, xp: S.xp, clock: S.clock,
+    campaign: TechOpsCampaign.load(localStorage).tickets
+  }));
+  const start = await state();
+  assert.equal(await page.locator('.release-map').innerText().then(t => t.includes('Paused')), false);
+  for (const check of ['network','source','mirror','queue']) await work(page, 'release_observe', check);
+  await page.mouse.move(0, 0);
+  await screenshot(page, 'diagnosis');
+  await work(page, 'release_hypothesis', 'cache');
+  assert.equal((await state()).order.phase, 'diagnose');
+  await work(page, 'release_hypothesis', 'publisher');
+  await work(page, 'release_authorize');
+  assert.equal(await workControl(page, 'release_repair').count(), 0, 'The publisher cannot be restarted from the floor');
+  await work(page, 'route', 'mike_desk');
+  assert.equal(await page.evaluate(() => TechOpsDayWorld.currentRoute()?.target?.id), 'mike_desk');
+  await atStation(page, 'mike_desk', false, 'release');
+  await work(page, 'release_repair');
+  await work(page, 'release_technical');
+  assert.equal((await state()).order.phase, 'requester');
+  await work(page, 'release_quality');
+  await work(page, 'release_assembly');
+  const stale = await state();
+  assert(stale.order.qualityVerified && stale.order.assemblyStale && !stale.order.assemblyVerified);
+  assert.equal(stale.xp, start.xp);
+  await screenshot(page, 'open-traveler');
+  await work(page, 'release_refresh');
+  await work(page, 'release_assembly');
+  const done = await state();
+  assert.equal(done.order.phase, 'complete');
+  assert.equal(done.clock - start.clock, 28);
+  assert.equal(done.xp - start.xp, 25);
+  assert.deepEqual(done.campaign, start.campaign);
+  await screenshot(page, 'linked-complete');
+  return { phase: done.order.phase, elapsed: done.clock - start.clock, reward: done.xp - start.xp };
+}
+
 async function priorityAndTime(page) {
   await work(page, 'tab', 'remote');
   await work(page, 'request', 'remote_vpn_profile');
@@ -366,10 +430,12 @@ try {
       return url.startsWith(origin + '/') || /^(data|blob):/.test(url) ? route.continue() : route.abort();
     });
     const page = await context.newPage(); activePage = page;
+    page.setDefaultTimeout(15000);
     page.on('pageerror', error => result.pageErrors.push(String(error.stack || error)));
     await stage('production-start-and-overview', () => startup(page));
     await stage('workplace-modal-above-day-toast', () => toastLayer(page));
     await stage('priority-and-remaining-shift-guards', () => priorityAndTime(page));
+    await stage('dt214-linked-reports', () => linkedReports(page));
     await stage('asset-lifecycle-and-stale-order', () => assetOperations(page));
     await stage('remote-vpn-complete', () => remoteSupport(page, 'remote_vpn_profile'));
     await stage('physical-remote-handoff', () => remoteSupport(page, 'remote_display_damage', true));

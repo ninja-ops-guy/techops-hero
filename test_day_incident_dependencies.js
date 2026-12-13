@@ -58,7 +58,8 @@ test('service impact is read-only, creates no canonical records and returns deta
   const report = s.read(); report.rooms[0].dependencies[0].detail = 'altered view'; report.remote[0].admission.allowed = false;
   assert.equal(JSON.stringify([s.record, s.context, s.canonical]), prior);
   assert.equal(s.canonical.investigations, undefined);
-  assert.equal(report.cards.length, 7);
+  assert.equal(report.cards.length, 9);
+  assert.deepEqual(report.linked.map(card => card.id), ['drawing_release', 'west_inc307']);
 });
 test('a microphone repair alone cannot claim a usable Harbor meeting or clear the camera', () => {
   const s = session(); field(s, 'meet_room_audio');
@@ -164,6 +165,92 @@ test('physical remote handoff keeps the receiving owner, observations and unveri
   assert.match(card.detail, /Berlin hardware support/); assert.match(card.detail, /remains unverified/);
   assert.equal(card.dependencies.find(d => d.id === 'task').state, 'unverified'); assert.equal(s.awards.xp, 0);
   assert.equal(s.record.stats.remoteResolved, 0);
+});
+test('linked service reads preserve legacy saves and withhold uncollected publication and West findings', () => {
+  const s = session(); delete s.record.release;
+  const before = JSON.stringify([s.record, s.context, s.canonical]);
+  freeze(s.record); freeze(s.context); freeze(s.canonical);
+  const report = s.read(), drawing = report.linked[0], west = report.linked[1];
+  assert.equal(drawing.status, 'evidence_needed'); assert.equal(west.status, 'evidence_needed');
+  assert.equal(drawing.evidence.length, 0); assert.equal(west.evidence.length, 0);
+  assert.equal(west.dependencies.length, 1);
+  assert.doesNotMatch(JSON.stringify(report.linked), /418|08:05|still paused|SW-2|W-07|port 7|616|lost acknowledgement|unsaved notes/);
+  drawing.dependencies[0].detail = 'Changed view'; drawing.dependencyGroups[0].ids.push('local view');
+  west.dependencies[0].detail = 'Changed view'; west.dependencyGroups[0].ids.push('local view');
+  assert.equal(JSON.stringify([s.record, s.context, s.canonical]), before);
+  assert.equal(Object.hasOwn(s.record, 'release'), false); assert.equal(Object.hasOwn(s.record, 'west'), false);
+});
+test('drawing observations stay independent and reveal the publication log only after it is collected', () => {
+  const s = session();
+  s.act('release_observe', {evidenceId: 'network'});
+  let card = s.read().linked[0];
+  assert.equal(card.status, 'investigating'); assert.deepEqual(card.evidence.map(item => item.id), ['network']);
+  assert.doesNotMatch(JSON.stringify(card), /418|08:12|08:05|still paused/);
+  s.act('release_observe', {evidenceId: 'source'});
+  card = s.read().linked[0]; assert.match(JSON.stringify(card), /418/); assert.doesNotMatch(JSON.stringify(card), /08:05|still paused/);
+  s.act('release_observe', {evidenceId: 'mirror'}); s.act('release_observe', {evidenceId: 'queue'});
+  card = s.read().linked[0]; assert.equal(card.evidence.length, 4); assert.match(JSON.stringify(card), /still paused/);
+  assert.equal(card.dependencies.find(item => item.id === 'technical').state, 'pending');
+  assert.equal(s.awards.xp, 0); assert.equal(s.record.release.hypothesis, null);
+});
+test('DT-214 technical success preserves Assembly notes and waits for both real requester outcomes', () => {
+  const s = session(); s.context.atDesk = true;
+  model.RELEASE.evidence.forEach(item => s.act('release_observe', {evidenceId: item.id}));
+  s.act('release_hypothesis', {hypothesisId: 'publisher'}); s.act('release_authorize'); s.act('release_repair');
+  assert.equal(s.read().linked[0].status, 'technical_due');
+  s.act('release_technical'); s.act('release_quality'); s.act('release_assembly');
+  let card = s.read().linked[0];
+  assert.equal(card.status, 'requester_due'); assert.match(card.detail, /unsaved notes/);
+  assert.equal(card.dependencies.find(item => item.id === 'quality').state, 'verified');
+  assert.equal(card.dependencies.find(item => item.id === 'assembly').state, 'blocked');
+  assert.equal(s.record.release.assemblyStale, true); assert.equal(s.record.release.assemblyVerified, false); assert.equal(s.awards.xp, 0);
+  const before = JSON.stringify([s.record, s.context, s.canonical]); s.read(); s.read();
+  assert.equal(JSON.stringify([s.record, s.context, s.canonical]), before);
+  s.act('release_refresh'); card = s.read().linked[0];
+  assert.match(card.dependencies.find(item => item.id === 'assembly').detail, /saved the job notes/);
+  assert.equal(card.status, 'requester_due'); assert.equal(s.record.release.assemblyVerified, false); assert.equal(s.awards.xp, 0);
+  s.act('release_assembly'); card = s.read().linked[0];
+  assert.equal(card.status, 'verified'); assert.equal(card.dependencies.find(item => item.id === 'assembly').state, 'verified');
+  assert.equal(s.awards.xp, 25); assert.equal(s.record.release.refreshed, true);
+  assert.equal(s.canonical.tickets.shipping_cannot_print, undefined);
+});
+test('INC-307 exposes recorded shared-path evidence but requires safe receipt reconciliation and three callbacks', () => {
+  const s = session(); s.context.atRack = true;
+  function west() { return s.read().linked[1]; }
+  s.act('west_receive'); s.act('west_labels'); s.act('west_call');
+  assert.doesNotMatch(JSON.stringify(west()), /SW-2|W-07|port 7|616/);
+  s.act('west_compare'); assert.match(JSON.stringify(west()), /SW-2/); assert.doesNotMatch(JSON.stringify(west()), /plug sits short|616/);
+  for (const id of ['link', 'trace', 'inspect', 'authorize', 'seat']) s.act('west_' + id);
+  assert.equal(west().status, 'technical_due'); assert.equal(west().dependencies.find(item => item.id === 'technical').state, 'pending');
+  s.act('west_test'); s.act('west_meeting'); s.act('west_sync');
+  let card = west(); assert.equal(card.status, 'requester_due'); assert.match(card.detail, /1 \/ 3 workflows/);
+  assert.match(card.dependencies.find(item => item.id === 'scan').detail, /receipt for carton 616/);
+  assert.equal(card.dependencies.find(item => item.id === 'print').state, 'pending'); assert.equal(s.awards.xp, 0);
+  const before = JSON.stringify([s.record, s.context, s.canonical]); s.read(); s.read();
+  assert.equal(JSON.stringify([s.record, s.context, s.canonical]), before);
+  assert.equal(s.record.west.includes('reconcile'), false); assert.equal(s.record.west.includes('scan'), false);
+  s.act('west_reconcile'); assert.match(west().dependencies.find(item => item.id === 'scan').detail, /Five new receipts/);
+  s.act('west_scan'); assert.equal(west().status, 'requester_due'); assert.equal(s.awards.xp, 0);
+  s.act('west_print'); card = west(); assert.equal(card.status, 'verified'); assert.equal(s.awards.xp, 30);
+  assert(card.dependencies.filter(item => ['meeting', 'scan', 'print'].includes(item.id)).every(item => item.state === 'verified'));
+  assert.equal(s.canonical.tickets.shipping_cannot_print, undefined);
+});
+test('remote impact follows the model’s West Wing admission hold without blocking an already scoped session', () => {
+  for (const started of [false, true]) {
+    const s = session(); s.context.atRack = true;
+    if (started) s.act('remote_consent', {requestId: 'remote_vpn_profile'});
+    for (const id of ['receive', 'labels', 'call', 'compare', 'link']) s.act('west_' + id);
+    let card = s.remote(); assert.deepEqual(card.admission, model.admission(s.record, card.id, s.context));
+    assert.equal(card.admission.allowed, started);
+    assert.equal(card.dependencies.find(item => item.id === 'admission').state, started ? 'available' : 'blocked');
+    if (!started) assert.match(card.dependencies.find(item => item.id === 'admission').detail, /Verify the uplink/);
+    const before = JSON.stringify([s.record, s.context, s.canonical]); s.read();
+    assert.equal(JSON.stringify([s.record, s.context, s.canonical]), before);
+    for (const id of ['trace', 'inspect', 'authorize', 'seat', 'test']) s.act('west_' + id);
+    card = s.remote(); assert.equal(card.admission.allowed, true); assert.equal(card.status, 'open');
+    assert.equal(card.dependencies.find(item => item.id === 'admission').state, 'available');
+    assert.equal(s.record.remote.remote_vpn_profile.consent, started); assert.equal(s.awards.xp, 0);
+  }
 });
 test('malformed workplace records fail closed without resetting the user’s saved state', () => {
   const s = session(); s.record.assets[1].serial = s.record.assets[0].serial; const before = clone(s.record);

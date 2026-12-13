@@ -24,6 +24,7 @@
     { id: "plc_hmi_dependency", caseId: "plc_hmi_dependency", label: "Packaging cell HMI", kind: "device", deviceType: "plc_hmi", roomId: "factory", zoneId: "factory", surface: "both", art: 6, x: 25, y: 26 },
     { id: "industrial_scanner_vlan", caseId: "industrial_scanner_vlan", label: "Traceability scanner", kind: "device", deviceType: "industrial_scanner", roomId: "factory", zoneId: "factory", surface: "both", art: 6, x: 34, y: 26 },
     { id: "access_point_poe", caseId: "access_point_poe", label: "Engineering wireless AP", kind: "device", deviceType: "access_point", roomId: "eng", zoneId: "eng", surface: "both", art: 21, x: 8, y: 12 },
+    { id: "west_rack", label: "West Wing patch rack", kind: "device", deviceType: "rack", roomId: "office", zoneId: "office", surface: "physical", art: 3, x: 34, y: 9 },
     { id: "timeclock_time_sync", caseId: "timeclock_time_sync", label: "HR time clock", kind: "device", deviceType: "time_clock", roomId: "office", zoneId: "hr", surface: "both", art: 21, x: 24, y: 10 }
   ];
   var ROOM_NAMES = { office: "IT / OPERATIONS", factory: "PRODUCTION FLOOR", eng: "ENGINEERING LAB", finance: "FINANCE ROW", lobby: "RECEPTION", hr: "HR CORNER", server: "DATA CENTER", exec: "EXECUTIVE SUITE", sales: "SALES FLOOR" };
@@ -250,6 +251,12 @@
     if (!routeCache || routeCache.signature !== signature) routeCache = { signature: signature, result: plan(d.routeTarget) };
     return routeCache.result;
   }
+  // Both legacy movement passes can run between a route draw and the next
+  // footstep. Keep their wander targets outside the currently marked aisle.
+  function onMarkedPath(x, y) {
+    var route = currentRoute();
+    return !!(route && route.ok && route.path.some(function (p) { return p.x === x && p.y === y; }));
+  }
   function followsFloorRoute(previousX, previousY) {
     var s = state(), d = data(), id = d && d.routeTarget;
     if (!active() || !id || id === "standup" || id === "mike_desk") return false;
@@ -344,39 +351,9 @@
   function render(ctx, now) {
     if (!ctx || !active()) return false;
     var d = data(); if (!d) return false;
-    var guided = currentRoute(), tm = Number(now) || 0;
-    var reduced = !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    if (guided && guided.ok && guided.path.length > 1) {
-      ctx.strokeStyle = "#062831"; ctx.lineWidth = 6; ctx.beginPath();
-      guided.path.forEach(function (p, i) { if (!i) ctx.moveTo(p.x * TILE + 16, p.y * TILE + 16); else ctx.lineTo(p.x * TILE + 16, p.y * TILE + 16); }); ctx.stroke();
-      ctx.strokeStyle = "#9ee6cc"; ctx.lineWidth = 2; ctx.setLineDash([3, 8]); ctx.lineDashOffset = reduced ? 0 : -tm / 90; ctx.stroke(); ctx.setLineDash([]);
-    }
-    if (guided && guided.ok && guided.target.kind === "contact") {
-      var contactX = guided.target.x * TILE, contactY = guided.target.y * TILE;
-      ctx.fillStyle = "#112933"; ctx.fillRect(contactX + 3, contactY + 29, 26, 4);
-      ctx.fillStyle = "#bcecd2"; ctx.fillRect(contactX + 5, contactY + 30, 22, 2);
-    }
-    d.items.forEach(function (item) {
-      if (!item.available) return;
-      var x = item.x * TILE, y = item.y * TILE, selected = guided && guided.target && guided.target.id === item.id;
-      var color = selected ? "#e7f9b1" : item.kind === "desk" ? "#9ee6cc" : "#f2c888";
-      // The adjacent service laptop belongs to this station.
-      if (item.supportComputer) {
-        ctx.fillStyle = "#132331"; ctx.fillRect(x + 2, y + 19, 13, 9);
-        ctx.fillStyle = "#83bbcc"; ctx.fillRect(x + 4, y + 21, 9, 5);
-        ctx.fillStyle = "#c2cbd0"; ctx.fillRect(x + 1, y + 28, 15, 2);
-      }
-      if (selected || at(item.id)) {
-        ctx.strokeStyle = color; ctx.lineWidth = selected ? 2 : 1;
-        ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
-        ctx.font = "bold 9px monospace";
-        var text = item.label, width = Math.min(220, ctx.measureText(text).width + 12);
-        ctx.fillStyle = "#10222ded"; ctx.fillRect(x + 16 - width / 2, y - 19, width, 14);
-        ctx.fillStyle = "#f3f5df"; ctx.fillText(text, x + 16, y - 12);
-      }
-    });
-    ctx.restore(); return true;
+    var visuals = root.TechOpsCampaignWorldVisuals;
+    return !!(visuals && visuals.drawDayFloorPolish &&
+      visuals.drawDayFloorPolish(ctx, state(), d.items, currentRoute(), Number(now) || 0));
   }
-  return { VERSION: VERSION, registerStations: registerStations, ensureWorld: ensureWorld, stations: stations, nearby: nearby, at: at, deskNearby: deskNearby, route: route, currentRoute: currentRoute, followsFloorRoute: followsFloorRoute, nextObjective: nextObjective, ticketObjective: ticketObjective, markBriefed: markBriefed, render: render, contact: contact, contactSpot: contactSpot };
+  return { VERSION: VERSION, registerStations: registerStations, ensureWorld: ensureWorld, stations: stations, nearby: nearby, at: at, deskNearby: deskNearby, route: route, currentRoute: currentRoute, onMarkedPath: onMarkedPath, followsFloorRoute: followsFloorRoute, nextObjective: nextObjective, ticketObjective: ticketObjective, markBriefed: markBriefed, render: render, contact: contact, contactSpot: contactSpot };
 });

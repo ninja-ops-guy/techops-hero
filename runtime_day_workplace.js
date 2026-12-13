@@ -20,12 +20,12 @@
     (s.tickets||[]).forEach(function(ticket){if(!ticket.done&&!ticket.ambient&&ticket.critical)priority=1;});
     var room=null;
     Object.keys(model().ROOMS).forEach(function(id){if(!s.room&&root.TechOpsDayWorld.at(model().ROOMS[id].stationId))room=id;});
-    return {day:s.day,clock:s.clock,budget:s.budget,fieldCases:s.meta.dayCases||{},urgentLocalPriority:priority,atRoom:room};
+    return {day:s.day,clock:s.clock,budget:s.budget,fieldCases:s.meta.dayCases||{},urgentLocalPriority:priority,atDesk:field().desktopNearby(),atRack:!s.room&&root.TechOpsDayWorld.at("west_rack"),atRoom:room};
   }
   function loadScript(file,symbol){
     if(root[symbol])return Promise.resolve(root[symbol]);
     return new Promise(function(resolve,reject){
-      var script=root.document.createElement('script');script.src=file+'?v=20261212-day-integration-r1';
+      var script=root.document.createElement('script');script.src=file+'?v=20261212-day-unified-r1';
       script.onload=function(){if(root[symbol])resolve(root[symbol]);else fail();};
       function fail(){script.remove();reject(new Error('Workplace tools could not load. Retry the board.'));}
       script.onerror=fail;root.document.head.appendChild(script);
@@ -33,7 +33,8 @@
   }
   function load(){
     if(loading)return loading;
-    loading=Promise.all([loadScript('runtime_day_workplace_cases.js','TechOpsDayWorkplaceCases'),loadScript('runtime_day_workplace_model.js','TechOpsDayWorkplaceModel'),loadScript('runtime_day_incidents.js','TechOpsDayIncidents')]).then(function(){
+    loading=Promise.all([loadScript('runtime_day_workplace_cases.js','TechOpsDayWorkplaceCases'),loadScript('runtime_day_workplace_model.js','TechOpsDayWorkplaceModel'),loadScript('runtime_day_incidents.js','TechOpsDayIncidents'),
+      loadScript('runtime_day_west.js','TechOpsWestView'),loadScript('runtime_day_patchbay.js','TechOpsPatchBay')]).then(function(){
       root.TechOpsDayCases.register(root.TechOpsDayWorkplaceCases.CASES);
       root.TechOpsDayWorld.registerStations(root.TechOpsDayWorkplaceCases.STATIONS);
       return root.TechOpsDayWorkplace;
@@ -41,8 +42,13 @@
     return loading;
   }
   function theme(){
-    var doc=root.document;if(doc.getElementById('day-workplace-theme'))return;
-    var link=doc.createElement('link');link.id='day-workplace-theme';link.rel='stylesheet';link.href='runtime_day_workplace.css?v=20261212-day-integration-r1';
+    var doc=root.document;
+    if(!doc.getElementById('day-patchbay-theme')){
+      var sheet=doc.createElement('link');sheet.id='day-patchbay-theme';sheet.rel='stylesheet';sheet.href='runtime_day_patchbay.css?v=20261212-day-unified-r1';
+      sheet.onerror=()=>sheet.remove();doc.head.appendChild(sheet);
+    }
+    if(doc.getElementById('day-workplace-theme'))return;
+    var link=doc.createElement('link');link.id='day-workplace-theme';link.rel='stylesheet';link.href='runtime_day_workplace.css?v=20261212-day-unified-r1';
     link.onerror=function(){link.remove();};doc.head.appendChild(link);
   }
   function valid(owner){var s=gs();return !!(owner&&current===owner&&owner.token===serial&&s===owner.state&&s.day===owner.day&&s.map===owner.map&&s.inDialog&&unlocked());}
@@ -67,28 +73,111 @@
   function route(label,id){return button(label,'route',id);}
   function header(title,description){return '<header class="workplace-section-heading"><h2 tabindex="-1" data-workplace-heading>'+esc(title)+'</h2><p>'+esc(description)+'</p></header>';}
   function stockSummary(summary){return Object.keys(summary.stock).map(function(id){return model().CATALOG[id].label+': '+summary.stock[id];}).join(' · ');}
+  function releaseSummary(r){
+    var states={inspect:'Compare both reports',diagnose:'Choose a cause',authorize:'Awaiting release owner',repair:'Approved · resume at Mike’s desk',technical:'Check published copy',requester:'Check both workflows',complete:'Both teams verified'};
+    var count=Number(r.qualityVerified)+Number(r.assemblyVerified);
+    return '<div class="release-summary"><div><small>DT-214 &nbsp; / &nbsp; Quality + Assembly</small><h3>'+esc(r.definition.title)+'</h3><span>'+esc(states[r.phase])+' · '+count+'/2 verified</span></div>'+button(r.phase==='complete'?'Review incident':'Open linked reports','tab','release')+'</div>';
+  }
+  // The diagram exposes only readings already collected in this work order.
+  function publicationPath(r){
+    var seen=id=>r.evidence.includes(id);
+    function node(kind,name,value,tone){
+      return '<div class="chain-node" data-state="'+tone+'"><i class="chain-'+kind+'" aria-hidden="true"></i><span>'+name+'</span><b>'+value+'</b></div>';
+    }
+    var vault=seen('source'),queue=seen('queue'),mirror=seen('mirror');
+    return '<div class="release-map" aria-label="Drawing distribution">'+
+      '<div class="release-path">'+
+      node('vault','Vault',vault?'C · approved':'Unchecked',vault?'ok':'')+
+      node('queue','Publisher',r.fixApplied?'418 · sent':queue?'Paused':'Unchecked',r.fixApplied?'ok':queue?'wait':'')+
+      node('vault','Mirror',r.technicalVerified?'C · match':r.fixApplied?'Retest':mirror?'B · served':'Unchecked',r.technicalVerified?'ok':mirror?'wait':'')+'</div>'+
+      '<div class="release-branch" data-linked="'+seen('network')+'">'+
+      node('screen','Quality',r.qualityVerified?'C · signed':r.technicalVerified?'Ask user':'B · reported',r.qualityVerified?'ok':'wait')+
+      node('screen','Assembly',r.assemblyVerified?'C · usable':r.refreshed?'Reopened':r.assemblyStale?'B · open':r.technicalVerified?'Ask user':'B · reported',r.assemblyVerified?'ok':'wait')+'</div></div>';
+  }
+  function releaseView(r,ctx){
+    var def=r.definition,stage=r.phase,steps=def.steps;
+    function task(action,value,label,disabled){
+      var step=steps[action];
+      return button((label||step.label)+' · '+step.minutes+' min',action,value,disabled?' disabled':'');
+    }
+    function report(who,text,verified){
+      return '<div class="release-caller" data-done="'+verified+'"><b>'+who+(verified?' · verified':'')+'</b>'+esc(text)+'</div>';
+    }
+    var notes=def.evidence.filter(e=>r.evidence.includes(e.id)).map(e=>'<li><b>'+esc(e.label)+'</b> '+esc(e.text)+'</li>').join('');
+    var decisions=def.hypotheses.filter(h=>r.ruledOut.includes(h.id)||r.hypothesis===h.id).map(h=>'<li><b>'+esc(h.label)+'</b> '+esc(h.reason)+'</li>').join('');
+    var actions='',title='';
+    if(stage==='inspect'){
+      title='Trace the drawing';
+      actions=def.evidence.filter(e=>!r.evidence.includes(e.id)).map(e=>task('release_observe',e.id,e.label)).join('');
+    }else if(stage==='diagnose'){
+      title='What explains both reports?';
+      actions=def.hypotheses.map(h=>task('release_hypothesis',h.id,h.label,r.ruledOut.includes(h.id))).join('');
+    }else if(stage==='authorize'){
+      title='Confirm the change window';
+      actions=task('release_authorize');
+    }else if(stage==='repair'){
+      title='Change approved';
+      actions=ctx.atDesk?task('release_repair'):'<p>Use Mike’s workstation. In Workplace operations, open Linked reports.</p>'+route('Show route · Mike’s workstation','mike_desk');
+    }else if(stage==='technical'){
+      title='Verify the published revision';
+      actions=task('release_technical');
+    }else if(stage==='requester'){
+      title='Check the work with each team';
+      if(!r.qualityVerified)actions+=task('release_quality');
+      if(!r.assemblyVerified)actions+=task(r.assemblyStale?'release_refresh':'release_assembly');
+    }else{
+      title='Both teams verified revision C';
+      actions='<p>Quality signed off the drawing. Assembly kept its notes and can use the updated traveler.</p>'+button('Review shift report','tab','report');
+    }
+    var latest=r.authorized&&!r.technicalVerified?steps[r.fixApplied?'release_repair':'release_authorize'].text:'';
+    var update=current.notice||latest;
+    var result=update?'<p class="workplace-feedback" data-error="'+current.error+'" role="status">'+esc(update)+'</p>':'';
+    return '<section class="release-case" data-phase="'+stage+'"><div class="release-heading"><div><small>DT-214 &nbsp; / &nbsp; Linked reports</small><h2 tabindex="-1" data-workplace-heading>'+esc(def.title)+'</h2></div><b>'+(Number(r.qualityVerified)+Number(r.assemblyVerified))+' / 2 verified</b></div>'+
+      '<div class="release-layout"><div class="release-context">'+publicationPath(r)+
+      report('Quality',r.qualityVerified?steps.release_quality.text.replace(/^[^·]+· /,''):def.quality,r.qualityVerified)+
+      report('Assembly',r.assemblyVerified?steps.release_assembly.text.replace(/^[^·]+· /,''):r.assemblyStale?steps.release_assembly.stale.replace(/^[^·]+· /,''):r.refreshed?'Notes saved. The traveler is open again.':def.assembly,r.assemblyVerified)+'</div>'+
+      '<div class="release-work"><div class="release-actions">'+result+'<h3>'+esc(title)+'</h3>'+actions+'</div>'+
+      '<section class="release-findings"><small>'+(stage==='inspect'||stage==='diagnose'?'Observations':'Before the change')+' &nbsp; / &nbsp; '+r.evidence.length+' of '+def.evidence.length+'</small>'+
+      (notes?'<ol>'+notes+decisions+'</ol>':'<p>Read what each team sees, then compare it with the release notice.</p>')+'</section></div></div></section>';
+  }
   function overview(data,ctx){
     var done=Object.keys(ctx.fieldCases).filter(function(id){return tracksField(id)&&ctx.fieldCases[id].phase==='complete';}).length;
-    return header('Keep the office connected','Choose the next task by impact and the time left in the shift. A verified fix includes the teammate’s real task.')+
+    return '<p class="workplace-note workplace-priority" data-workplace-priority="'+(Number.isFinite(ctx.urgentLocalPriority)?ctx.urgentLocalPriority:'clear')+'"><strong>Current office priority</strong> '+esc(ctx.urgentLocalPriority===1?'A critical office incident is open.':ctx.urgentLocalPriority===2?'The main Shipping or Plating work is still open at priority 2.':'No higher-priority office incident is waiting.')+'</p>'+releaseSummary(data.release)+
       '<div class="workplace-metrics">'+metric('rooms ready today',data.rooms.filter(function(r){return r.ready;}).length+' / 2')+metric('field jobs verified',done+' / 9')+metric('remote fixes verified',data.remoteResolved+' / 2')+metric('available assets',data.assets.filter(function(a){return a.status==='available';}).length)+'</div>'+
-      '<div class="workplace-grid"><article><h3>Conference and shared spaces</h3><p>Inspect room devices, repair the supported fault, then check a call with another office.</p>'+button('Open room readiness','tab','rooms')+button('Open field service calls','tab','field')+'</article><article><h3>Hardware operations</h3><p>Issue a spare, receive a delivery, verify a tag, or retire a failed device. Available stock comes from the asset register.</p>'+button('Open asset register','tab','inventory')+'</article><article><h3>Remote teammates</h3><p>Review impact and SLA, ask for consent, diagnose and verify. Higher-priority work takes precedence wherever the teammate is.</p>'+button('Open remote support','tab','remote')+'</article><article><h3>Shift handoff</h3><p>Keep unresolved work, receiving owners and verified results visible for the next shift.</p>'+button('Review shift report','tab','report')+'</article></div>'+
-      '<p class="workplace-note">'+esc(ctx.urgentLocalPriority===1?'A critical office incident is open.':ctx.urgentLocalPriority===2?'The main Shipping or Plating work is still open at priority 2.':'No higher-priority office incident is waiting.')+'</p>';
+      '<div class="workplace-grid"><article><h3>Conference and shared spaces</h3><p>Inspect room devices, repair the supported fault, then check a call with another office.</p>'+button('Open room readiness','tab','rooms')+button('Open field service calls','tab','field')+'</article><article><h3>Hardware operations</h3><p>Issue a spare, receive a delivery, verify a tag, or retire a failed device. Available stock comes from the asset register.</p>'+button('Open asset register','tab','inventory')+'</article><article><h3>Remote teammates</h3><p>Review impact and SLA, ask for consent, diagnose and verify. Higher-priority work takes precedence wherever the teammate is.</p>'+button('Open remote support','tab','remote')+'</article><article><h3>Shift handoff</h3><p>Keep unresolved work, receiving owners and verified results visible for the next shift.</p>'+button('Review shift report','tab','report')+'</article></div>';
   }
   function impactView(ctx){
     var impact=root.TechOpsDayIncidents.summarize(model(),record(),ctx,root.TechOpsCampaign.load(root.localStorage));
-    function label(value){return value.replace(/_/g,' ');}
+    var statuses={verified:'Service verified',blocked:'Blocked',requester_due:'Requester check due',verification_due:'Shift checks due',technical_due:'Technical check due',reported_recovery:'Reported recovery · recheck due',limited_service:'Limited service · repair due',handoff_recorded:'Handoff · restoration unverified',handed_off:'Handed off · restoration unverified',limited_service_pending:'Workaround check due',evidence_needed:'Evidence needed',investigating:'Investigation open',open:'Open',deferred:'Deferred',escalated:'Escalated',repair_due:'Approved change due',authorization_due:'Owner approval due',field_due:'Physical inspection due'};
+    var states={available:'Available',verified:'Verified',recorded:'Recorded',pending:'Not recorded',requester_due:'Requester due',blocked:'Blocked',open:'Open',unverified:'Unverified'};
+    function label(value){return states[value]||value.replace(/_/g,' ');}
+    function groups(card){
+      if(card.dependencyGroups)return card.dependencyGroups;
+      if(card.kind==='room')return [{label:'Equipment',ids:['kit']},{label:'Field services',ids:card.dependencies.filter(function(item){return ['kit','local_checks','cross_office'].indexOf(item.id)<0;}).map(function(item){return item.id;})},{label:'Meeting acceptance',ids:['local_checks','cross_office']}];
+      if(card.kind==='remote')return [{label:'Support admission',ids:['admission','priority','time']},{label:'Scoped session',ids:['consent','evidence']},{label:'Requester outcome',ids:['task']}];
+      return [{label:'Independent observations',ids:card.dependencies.map(function(item){return item.id;})}];
+    }
+    function dependencyMap(card){
+      return '<div class="workplace-service-map" aria-label="Service dependencies">'+groups(card).map(function(group){
+        return '<section><h4>'+esc(group.label)+'</h4><ul>'+group.ids.map(function(id){
+          var item=card.dependencies.find(function(dep){return dep.id===id;});
+          return item?'<li data-dependency-state="'+esc(item.state)+'"><span>'+esc(item.label)+'</span><b>'+esc(label(item.state))+'</b></li>':'';
+        }).join('')+'</ul></section>';
+      }).join('')+'</div>';
+    }
     return header('Service impact','Trace what each service depends on, compare observed facts, and return to the owning work order for the next action.')+
-      '<p class="workplace-note">'+esc(impact.printComparison)+'</p><div class="workplace-grid">'+impact.cards.map(function(card){
-        var links=card.routes.map(function(link){return link.target?route(link.label,link.target):button(link.label,'request',link.selected);}).join('');
-        return '<article data-service-card="'+esc(card.id)+'" data-service-status="'+esc(card.status)+'"><small>'+esc(label(card.status))+'</small><h3>'+esc(card.label)+'</h3><p>'+esc(card.detail)+'</p>'+
+      '<p class="workplace-note">'+esc(impact.printComparison)+'</p><div class="workplace-grid workplace-service-grid">'+impact.cards.map(function(card){
+        var links=card.routes.map(function(link){return link.target?route(link.label,link.target):link.tab==='request'?button(link.label,'request',link.selected):button(link.label,'tab',link.tab);}).join('');
+        var tone=card.status==='verified'?'verified':['blocked','limited_service','limited_service_pending','field_due','repair_due','authorization_due'].indexOf(card.status)>=0?'attention':['reported_recovery','handed_off','handoff_recorded','deferred','escalated'].indexOf(card.status)>=0?'qualified':'pending';
+        return '<article data-service-card="'+esc(card.id)+'" data-service-status="'+esc(card.status)+'" data-service-tone="'+tone+'"><small class="workplace-service-status">'+esc(statuses[card.status]||card.status.replace(/_/g,' '))+'</small><h3>'+esc(card.label)+'</h3><p>'+esc(card.detail)+'</p>'+dependencyMap(card)+
           '<details class="workplace-dependencies"><summary>Dependencies and observed facts</summary><ul class="workplace-list">'+card.dependencies.map(function(item){
-            return '<li><strong>'+esc(item.label)+'</strong> · '+esc(label(item.state))+'<p>'+esc(item.detail)+'</p></li>';
+            return '<li data-dependency-state="'+esc(item.state)+'"><strong>'+esc(item.label)+'</strong> · '+esc(label(item.state))+(item.detail==='Observation not yet collected.'?'':'<p>'+esc(item.detail)+'</p>')+'</li>';
           }).join('')+'</ul></details><div class="workplace-actions">'+links+'</div></article>';
       }).join('')+'</div>';
   }
   function fieldView(ctx){
     var ids=Object.keys(root.TechOpsDayWorkplaceCases.CASES).concat(['laptop_dock_link','printer_queue_blocked']);
-    return header('Field service calls','Walk to the equipment to collect physical evidence. The device’s existing work order owns the repair and verification.')+
+    return header('Field service calls','Walk to the equipment to collect physical evidence. Confirm the fix with the person who reported it.')+
       '<div class="workplace-grid">'+ids.map(function(id){var def=root.TechOpsDayCases.definition(id),rec=ctx.fieldCases[id];return '<article><small>'+esc(rec?root.TechOpsDayCases.summary(rec).status:'OPEN')+'</small><h3>'+esc(def.deviceLabel)+'</h3><p>'+esc(def.symptom)+'</p>'+route('Show route · '+def.deviceLabel,id)+'</article>';}).join('')+'</div>';
   }
   function roomsView(data,ctx){
@@ -131,7 +220,7 @@
   }
   function procurementView(data){
     var here=field().desktopNearby();
-    return header('Procurement and deliveries','Orders use the existing shift budget and arrive on the next shift. These are game-economy costs.')+
+    return header('Procurement and deliveries','New orders arrive next shift. Inspect each delivery before checkout.')+
       (!here?route('Show route · Mike’s workstation','mike_desk'):'')+'<div class="workplace-grid">'+Object.keys(model().CATALOG).map(function(id){var item=model().CATALOG[id],ordered=data.orders.filter(function(o){return o.catalogId===id;}).length;return '<article><h3>'+esc(item.label)+'</h3><p>$'+item.price+' · '+(item.limit-ordered)+' orders left in this allocation</p>'+button('Order '+item.label+' · $'+item.price,'order',id,(!here||ordered>=item.limit||gs().budget<item.price?' disabled':''))+'</article>';}).join('')+'</div><h3>Delivery register</h3>'+(data.orders.length?'<ul class="workplace-list">'+data.orders.map(function(order){return '<li><b>'+esc(order.id+' · '+model().CATALOG[order.catalogId].label)+'</b><p>'+esc(order.status==='received'?'Received as '+order.assetId:'Due day '+order.dueDay)+'</p>'+(order.status==='ordered'?button('Receive '+order.id,'receive',order.id,!here||gs().day<order.dueDay?' disabled':''):'')+'</li>';}).join('')+'</ul>':'<p>No purchase orders.</p>');
   }
   function remoteView(data){
@@ -160,11 +249,18 @@
   }
   function reportView(data,ctx){
     var pending=data.remote.filter(function(r){return r.status!=='complete';});
-    return header('Shift report and handoff','Verified outcomes, physical stock and remaining work come from the same saved records.')+
+    return header('Shift report and handoff','')+root.TechOpsWestView.summary(record().west,button)+releaseSummary(data.release)+
       '<div class="workplace-metrics">'+metric('remote restored',data.remoteResolved)+metric('handed off',data.remoteHandedOff)+metric('room checks',data.stats.roomChecks)+metric('procurement spent','$'+data.stats.spent)+'</div>'+
       '<h3>Room coverage today</h3><ul>'+data.rooms.map(function(r){return '<li>'+esc(r.label+' · '+(r.ready?'verified with remote office':r.checks.length+'/'+r.total+' checks'))+'</li>';}).join('')+'</ul>'+
       '<h3>Remaining remote work</h3>'+(pending.length?'<ul>'+pending.map(function(r){return '<li><b>'+esc(r.definition.requester)+'</b> — '+esc(r.status)+'<br>'+esc(r.disposition?r.disposition.owner+': '+r.disposition.reason:'Owner: Mike. Next step: '+r.phase+'.')+'</li>';}).join('')+'</ul>':'<p>Every remote requester has confirmed their task.</p>')+
       '<h3>Work log</h3><ol class="workplace-list">'+record().ledger.slice(-16).reverse().map(function(event){return '<li><small>DAY '+event.day+'</small><p>'+esc(event.message)+'</p></li>';}).join('')+'</ol>';
+  }
+  function revealCurrentSection(box){
+    var rail=box.querySelector('.workplace-tabs'),selected=rail&&rail.querySelector('[aria-current="page"]');
+    if(!selected||!rail.getBoundingClientRect||!selected.getBoundingClientRect)return;
+    var bounds=rail.getBoundingClientRect(),active=selected.getBoundingClientRect();
+    if(active.left<bounds.left+6)rail.scrollLeft-=bounds.left+6-active.left;
+    else if(active.right>bounds.right-6)rail.scrollLeft+=active.right-bounds.right+6;
   }
   function render(){
     var owner=current;if(!valid(owner)){release();return false;}
@@ -173,7 +269,11 @@
     var content='',data,ctx;
     try{
       ctx=context();data=model().summary(record(),ctx);owner.revision=data.revision;
-      if(owner.tab==='inventory')content=inventoryView(data);
+      if(owner.tab==='west'){
+        owner.west=model().westState(record().west||[]);
+        content=root.TechOpsWestView.html(owner.west,ctx,owner,button,esc);
+      }else if(owner.tab==='release')content=releaseView(data.release,ctx);
+      else if(owner.tab==='inventory')content=inventoryView(data);
       else if(owner.tab==='asset')content=assetView(data);
       else if(owner.tab==='procurement')content=procurementView(data);
       else if(owner.tab==='rooms')content=roomsView(data,ctx);
@@ -184,15 +284,29 @@
       else if(owner.tab==='report')content=reportView(data,ctx);
       else content=overview(data,ctx);
     }catch(error){content=header('Saved workplace record needs attention',error.message)+'<p>The existing save has been preserved.</p>';}
-    var tabs=[['overview','Overview'],['impact','Service impact'],['field','Field calls'],['rooms','Rooms'],['inventory','Assets'],['remote','Remote'],['report','Handoff']];
+    var tabs=[['overview','Overview'],['impact','Service impact'],['west','West Wing'],['release','Drawings'],['field','Field calls'],['rooms','Rooms'],['inventory','Assets'],['remote','Remote'],['report','Handoff']];
+    var section=owner.tab==='asset'||owner.tab==='procurement'?'inventory':owner.tab==='request'?'remote':owner.tab;
     box.onclick=null;
-    box.innerHTML='<section class="workplace-shell" aria-label="Workplace operations"><header class="workplace-top"><div><small>DAY '+esc(gs().day)+' · '+time(gs().clock)+' · $'+esc(gs().budget)+'</small><strong>WORKPLACE OPERATIONS</strong></div>'+button('Return to floor','close')+'</header><nav class="workplace-tabs" aria-label="Workplace sections">'+tabs.map(function(tab){return button(tab[1],'tab',tab[0],' aria-current="'+(owner.tab===tab[0]?'page':'false')+'"');}).join('')+'</nav><main class="workplace-content">'+(owner.notice?'<p class="workplace-feedback" role="status" data-error="'+owner.error+'">'+esc(owner.notice)+'</p>':'')+content+'</main></section>';
+    box.innerHTML='<section class="workplace-shell" data-section="'+esc(owner.tab)+'" aria-label="Workplace operations"><header class="workplace-top"><div><small>DAY '+esc(gs().day)+' · '+time(gs().clock)+' · $'+esc(gs().budget)+'</small><strong>WORKPLACE OPERATIONS</strong></div>'+button('Return to floor','close')+'</header><nav class="workplace-tabs" aria-label="Workplace sections">'+tabs.map(function(tab){return button(tab[1],'tab',tab[0],' aria-current="'+(section===tab[0]?'page':'false')+'"');}).join('')+'</nav><main class="workplace-content">'+(owner.notice&&owner.tab!=='release'&&owner.tab!=='west'?'<p class="workplace-feedback" role="status" data-error="'+owner.error+'">'+esc(owner.notice)+'</p>':'')+content+'</main></section>';
     var view=owner.view=(owner.view||0)+1;
     box.querySelectorAll('[data-workplace-action]').forEach(function(el){el.onclick=function(){if(!valid(owner)||owner.view!==view||el.isConnected===false||el.disabled)return false;return handle(el.dataset.workplaceAction,el.dataset.value,owner);};});
-    var pane=box.querySelector('.workplace-content');if(pane)pane.scrollTop=scrollTop;
+    revealCurrentSection(box);
+    var pane=box.querySelector('.workplace-content');if(pane)pane.scrollTop=owner.tab==='release'||owner.tab==='west'?0:scrollTop;
+    if(owner.tab==='west'&&owner.west){
+      root.TechOpsPatchBay.bind(box,owner.west,function(action){
+        if(valid(owner)&&view===owner.view)return handle('west_'+action,null,owner);
+      });
+      root.TechOpsWestView.focus(box,pane,owner);
+      return true;
+    }
     var buttons=Array.from(box.querySelectorAll('[data-workplace-action]'));
     var same=buttons.find(function(b){return !b.disabled&&b.dataset.workplaceAction===oldAction&&b.dataset.value===oldValue;});
     var focus=same||box.querySelector('[data-workplace-heading]');if(focus)focus.focus({preventScroll:true});
+    if(owner.tab==='release'&&owner.notice&&pane){
+      var actions=box.querySelector('.release-actions');
+      if(actions&&actions.getBoundingClientRect&&actions.getBoundingClientRect().bottom>pane.getBoundingClientRect().bottom)
+        pane.scrollTop=Math.max(0,actions.getBoundingClientRect().top-pane.getBoundingClientRect().top-12);
+    }
     return true;
   }
   function input(name){var el=root.document.querySelector('[data-workplace-input="'+name+'"]');return el?el.value.trim():'';}
@@ -204,6 +318,8 @@
     if(action==='request')return open('request',value);
     if(action==='route'){return field().routeTo(value);}
     var payload={expectedRevision:owner.revision};
+    if(action==='release_observe')payload.evidenceId=value;
+    if(action==='release_hypothesis')payload.hypothesisId=value;
     if(ASSET_ACTIONS.includes(action))payload.assetId=value;
     if(action==='checkout'){payload.assignee=input('assignee');payload.location=input('location');}
     if(action==='reconcile')payload.serial=input('serial');
@@ -239,10 +355,18 @@
     owner=owner||current;if(!valid(owner))return false;
     try{
       if(ASSET_ACTIONS.includes(action)&&!field().desktopNearby())throw new Error('Use Mike’s workstation to change stock, inspect returns or receive equipment.');
+      if(action.startsWith('west_')&&owner.tab!=='west')throw new Error('Reopen the West Wing incident first.');
       var next=copy(record()),result=model().apply(next,action,payload,context());
       if(result.changed)checkpoint(next,result);
       owner.notice=result.message||'This step is already recorded.';owner.error=false;
-      if(root.TechOpsDayAudio)root.TechOpsDayAudio.emit(result.changed?'verify':'inspect');
+      if(root.TechOpsDayAudio){
+        var sound=result.changed?'verify':'inspect';
+        if(action==='release_hypothesis'&&!next.release.hypothesis)sound='reject';
+        if(action==='release_observe')sound='clue';
+        if(action==='release_repair')sound='repair';
+        if(action==='release_assembly'&&next.release.assemblyStale)sound='inspect';
+        root.TechOpsDayAudio.emit(result.sound||sound);
+      }
       render();return true;
     }catch(error){owner.notice=error.message;owner.error=true;if(root.TechOpsDayAudio)root.TechOpsDayAudio.emit('reject');render();return false;}
   }
@@ -276,7 +400,7 @@
   function reportHTML(){
     var s=gs();if(!s||!s.meta.workplace)return '';
     if(!model())return '<br><br><b>Workplace operations</b><br><small>Workplace progress is saved. Reopen the workplace board for the detailed handoff.</small>';
-    try{var data=model().summary(s.meta.workplace,context());return '<br><br><b>Workplace operations</b><br><small>Rooms ready today: '+data.rooms.filter(function(r){return r.ready;}).length+'/2 · Field jobs verified: '+data.fieldCompleted+' · Remote restored: '+data.remoteResolved+' · Remote open: '+data.remoteOpen+' · Handed off: '+data.remoteHandedOff+'<br>Assets available: '+data.assets.filter(function(a){return a.status==='available';}).length+' · Pending deliveries: '+data.orders.filter(function(o){return o.status==='ordered';}).length+'</small>';}catch(_){return '<br><small>Workplace report unavailable; the saved record has been preserved.</small>';}
+    try{var data=model().summary(s.meta.workplace,context());return '<br><br><b>Workplace operations</b><br><small>'+(s.meta.workplace.west?'West Wing · '+model().westState(s.meta.workplace.west).verified+'/3 workflows verified<br>':'')+'Rooms ready today: '+data.rooms.filter(function(r){return r.ready;}).length+'/2 · Field jobs verified: '+data.fieldCompleted+' · Remote restored: '+data.remoteResolved+' · Remote open: '+data.remoteOpen+' · Handed off: '+data.remoteHandedOff+'<br>Assets available: '+data.assets.filter(function(a){return a.status==='available';}).length+' · Pending deliveries: '+data.orders.filter(function(o){return o.status==='ordered';}).length+'</small>';}catch(_){return '<br><small>Workplace report unavailable; the saved record has been preserved.</small>';}
   }
   root.TechOpsDayWorkplace={VERSION:1,load:load,open:open,release:release,close:close,active:function(){return current;},render:render,transact:transact,tracksField:tracksField,commitField:commitField,reportHTML:reportHTML};
 })(typeof globalThis!=='undefined'?globalThis:this);
