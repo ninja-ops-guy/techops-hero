@@ -290,8 +290,16 @@
     var records = ticketHistory(state).filter(function (item) { return filter !== "attention" || item.needsAttention; });
     var options = records.map(function (item) { return { t: item.title + " — " + item.status, f: function () { openTicketRecord(item.id, filter); } }; });
     options.push({ t: filter === "all" ? "Show needs attention" : "Show all records", f: function () { openTicketHistory(filter === "all" ? "attention" : "all"); } });
+    if (act1().serviceGateComplete && act1().serviceGateComplete(state)) options.push({t:"After Hours — service-gate report",f:openServiceGateReport});
     options.push({ t: "Close history", f: closeDialog });
     return callDialog(dayExperience() && !dayExperience().desktopNearby() ? "CASEBOOK // TICKET HISTORY" : "WORKSTATION // TICKET HISTORY", "<b>DAY 1 CASEBOOK</b><br>" + (records.length ? "Choose a record to review ownership, verification, and the human outcome." : "No records in this view.") + "<br><br>This is recorded work, not a new investigation. Reading never changes evidence or completes a ticket.", options);
+  }
+  function openServiceGateReport() {
+    var state = readCasebook(); if (!state) return false;
+    var gate = state.encounters && state.encounters.serviceGate;
+    if (!gate || !act1().serviceGateComplete(state)) return false;
+    var body = gate.evidence.map(function (entry) { return casebookEscape(entry.text); }).join("<br><br>");
+    return callDialog("CASEBOOK // AFTER HOURS", body, [{t:"Back to ticket history",f:function(){openTicketHistory();}}]);
   }
   function openTicketRecord(ticketId, filter) {
     var state = readCasebook(); if (!state) return false;
@@ -713,10 +721,16 @@
 
   function completeSector04() {
     var campaign = loadState(), sx = sector04();
-    if (sx) { sx.severController(campaign); sx.inspect(campaign, "locked_violin_door"); sx.terminal(campaign); sx.complete(campaign); }
-    else { act1().severAccessController(campaign); act1().transitionToTuesday(campaign); }
+    if (sx) { sx.severController(campaign); sx.terminal(campaign); }
+    else { act1().severAccessController(campaign); }
+    if (sx && root.TechOpsServiceGate) root.TechOpsServiceGate.begin(campaign);
     saveState(campaign);
-    return callDialog("TUESDAY MORNING", "A locked door stands beyond the arena. From behind it: one violin note.<br><br><b>YOU ARE FIXING THE SYMPTOMS.</b><br><br>Mike: Then show me the problem.<br><br>Morning comes. The queue is waiting.", [{ t: "Continue", f: closeDialog }]);
+    if (!sx) return callDialog("ANNEX ISOLATED", "The annex isolation is saved. Reopen Night Walker and read the annex terminal before following the perimeter route.", [{t:"Close",f:closeDialog}]);
+    return callDialog("SECTOR 04 // ANNEX ISOLATED", "<b>YOU ARE FIXING THE SYMPTOMS.</b><br><br>Mike: Then show me the problem.<br><br>The annex is dark. A service-gate reader is still lit outside.", [{ t: "Continue to the service gate", f: function () {
+      var runtime = sector04Runtime();
+      if (runtime) return runtime.enterBrowser();
+      return callDialog("SERVICE GATE", "The annex result is saved. Reopen Night Walker to continue the rescue.", [{t:"Close",f:closeDialog}]);
+    } }]);
   }
 
   function currentWorldProgress() {
@@ -734,6 +748,7 @@
       plating: !!campaign.tickets.plating_workstation_down,
       accessEvidence: campaign.evidence.ghostIdentityEvidence.status,
       sector04: campaign.flags.sector04_completed,
+      serviceGate: !!(act1().serviceGateComplete && act1().serviceGateComplete(campaign)),
       tuesday: campaign.flags.tuesday_morning_reached
     };
   }

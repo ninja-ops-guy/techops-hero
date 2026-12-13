@@ -3,10 +3,10 @@
  * Canonical opening state is snake_case; camelCase aliases remain for legacy hooks/saves.
  */
 (function (root, factory) {
-  var api = factory();
+  var api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.TechOpsCampaign = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
   "use strict";
 
   var VERSION = 2;
@@ -42,7 +42,7 @@
     }
   };
   var TUESDAY_MORNING_CONTRACT = {
-    persists: ["campaign flags", "evidence sources", "evidence provenance", "trust state", "team health", "verification history", "human outcomes", "completed tickets", "unresolved tickets", "ORPHEUS signature exposure", "workstation discoveries", "MORNINGSTAR inventory", "player behavior history"],
+    persists: ["campaign flags", "evidence sources", "evidence provenance", "service-gate rescue and report", "trust state", "team health", "verification history", "human outcomes", "completed tickets", "unresolved tickets", "ORPHEUS signature exposure", "workstation discoveries", "MORNINGSTAR inventory", "player behavior history"],
     resets: ["Night Walker temporary sector state", "active combat state", "manifestation suppression timers", "current night position"],
     transforms: ["Night evidence becomes daytime hypotheses", "unresolved tickets age", "verified work creates future opportunities", "poor verification becomes recurrence risk"],
     requiredBoundary: "New Game through Sector 04 must cut cleanly to Day 2 / Ghost Frequency."
@@ -93,6 +93,7 @@
       schemaVersion: VERSION,
       campaign: { day: 1, act: 1, chapter: "the_queue", phase: "standup", storyModeVersion: "1.2" },
       flags: canonicalFlags(), assignments: {}, tickets: {},
+      encounters: { serviceGate: null },
       evidence: { ghostIdentityEvidence: emptyFact() },
       trust: { felicia: { state: "suspicious", history: [] } },
       teamHealth: {}, verificationHistory: [], humanOutcomes: {},
@@ -142,6 +143,9 @@
     if (!state.history) state.history = [];
     if (!state.evidence) state.evidence = { ghostIdentityEvidence: emptyFact() };
     if (!state.evidence.ghostIdentityEvidence) state.evidence.ghostIdentityEvidence = emptyFact();
+    // Added within schema v2. Do not re-run v1 alias inference or invent rescue
+    // observations for existing Tuesday/later saves.
+    state.encounters = state.encounters || { serviceGate: null };
     return syncLegacyFlags(state);
   }
 
@@ -159,6 +163,12 @@
     });
     if (state.flags.day_work_unlocked) {
       assert(state.flags.standup_completed && state.flags.workstation_checked && state.flags.red_in_mirror_heard && state.flags.felicia_blog_found && state.flags.felicia_video_watched, "Day work cannot unlock before the authored opening completes");
+    }
+    var gate = state.encounters && state.encounters.serviceGate;
+    if (gate) {
+      var gateAuthority = serviceGateAuthority();
+      assert(gateAuthority, "Service-gate validation authority is required for this save");
+      gateAuthority.snapshot(state); // validates receipts without modifying state
     }
     return true;
   }
@@ -404,9 +414,22 @@
     return clone(record);
   }
 
+  function serviceGateAuthority() {
+    if (root && root.TechOpsServiceGate) return root.TechOpsServiceGate;
+    if (typeof module === "object" && module.exports && typeof require === "function") return require("./campaign_service_gate.js");
+    return null;
+  }
+  function serviceGateComplete(state) {
+    if (!state || !state.encounters || !state.encounters.serviceGate) return false;
+    var authority = serviceGateAuthority();
+    if (!authority) return false;
+    try { return authority.isComplete(state); } catch (_) { return false; }
+  }
+
   function transitionToTuesday(state) {
     assert(state.flags.sector04_completed, "Sector 04 must be understood and verified before Tuesday");
     if (state.flags.tuesday_morning_reached) { validate(state); return state; }
+    assert(serviceGateComplete(state), "Finish the service-gate rescue, patrol handoff, and evidence report before Tuesday");
     state.campaign.day = 2; state.campaign.chapter = "ghost_frequency"; state.campaign.phase = "morning";
     state.flags.tuesday_morning_reached = true; state.night = initialState().night;
     initializeWorkdayHandoff(state);
@@ -439,7 +462,7 @@
     assignTicket: assignTicket, completeStandup: completeStandup,
     checkWorkstation: checkWorkstation, hearRedInMirror: hearRedInMirror, findFeliciaBlog: findFeliciaBlog, completeFeliciaVideo: completeFeliciaVideo, unlockDayWork: unlockDayWork, completeWorkstation: completeWorkstation,
     recordGhostEvidence: recordGhostEvidence, resolveTicket: resolveTicket, enterSector04: enterSector04,
-    insightAccessGuard: insightAccessGuard, suppressAccessGuard: suppressAccessGuard, severAccessController: severAccessController, transitionToTuesday: transitionToTuesday,
+    insightAccessGuard: insightAccessGuard, suppressAccessGuard: suppressAccessGuard, severAccessController: severAccessController, serviceGateComplete: serviceGateComplete, transitionToTuesday: transitionToTuesday,
     workdayHandoff: workdayHandoff, followupDefinition: followupDefinition, performWorkdayFollowup: performWorkdayFollowup,
     save: save, load: load, reset: reset
   };

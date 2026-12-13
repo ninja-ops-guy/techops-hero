@@ -1,4 +1,5 @@
 const assert = require("assert");
+const { completeServiceGate } = require("./test_helpers/service_gate_fixture.js");
 
 global.localStorage = {
   data: {},
@@ -7,6 +8,7 @@ global.localStorage = {
 };
 
 global.TechOpsCampaign = require("./campaign_act1.js");
+global.TechOpsServiceGate = require("./campaign_service_gate.js");
 global.TechOpsCampaignRuntime = require("./campaign_runtime.js");
 global.TechOpsSector04 = require("./campaign_sector04.js");
 global.TechOpsCampaignAssets = require("./campaign_assets.js");
@@ -145,6 +147,15 @@ choose("Suppress manifestation");
 assert.strictEqual(lastDialog.name, "ACCESS GUARD SUPPRESSED");
 choose("Sever identity controller");
 state = global.TechOpsCampaign.load(global.localStorage);
+assert.strictEqual(lastDialog.name, "SECTOR 04 // ANNEX ISOLATED");
+assert.strictEqual(state.flags.tuesday_morning_reached, false, "native fallback cannot skip the service-gate rescue");
+assert.strictEqual(state.encounters.serviceGate.phase, "arrival");
+choose("Continue to the service gate");
+assert.strictEqual(lastDialog.name, "SERVICE GATE", "headless fallback must retain a recoverable route");
+assert.strictEqual(global.TechOpsCampaign.load(global.localStorage).flags.tuesday_morning_reached, false);
+completeServiceGate(state);
+global.TechOpsSector04.complete(state);
+global.TechOpsCampaign.save(state, global.localStorage);
 assert.strictEqual(state.flags.tuesday_morning_reached, true);
 assert.strictEqual(state.campaign.day, 2);
 

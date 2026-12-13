@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
+import serviceGateFixture from "../test_helpers/service_gate_fixture.js";
+
+const { SERVICE_GATE_ACTIONS } = serviceGateFixture;
 
 const port = Number(process.env.ACT4_PORT || 4194);
 const base = process.env.ACT4_BASE_URL || `http://127.0.0.1:${port}/`;
@@ -48,15 +51,25 @@ try {
     await page.locator("#btn-start").click();
     await page.locator("#dlg-options button").filter({ hasText: "Standard" }).click();
     await page.locator("#dlg-options button").filter({ hasText: "Clock in" }).click();
-    await page.waitForFunction(() => window.S?.npcs?.some(npc => npc.id === "campaign_shipping") && window.TechOpsCampaignNativeAct2);
-    await page.evaluate(() => {
+    await page.waitForFunction(() => window.S?.npcs?.some(npc => npc.id === "campaign_shipping") && window.TechOpsCampaignNativeAct2 && window.TechOpsServiceGate && window.TechOpsSector04);
+    await page.evaluate((rescueActions) => {
       // Bounded fixture: establish Act I–III through the canonical APIs.
       const c = TechOpsCampaign, a = TechOpsCampaignAct2, state = c.createInitialState();
       for (const [ticket, owner] of [["shipping_cannot_print", "mike"], ["plating_workstation_down", "amit"], ["impossible_access_event", "security"]]) c.assignTicket(state, ticket, owner);
       c.completeStandup(state);
       c.completeWorkstation(state, { redInTheMirrorHeard: true, feliciaVideoSeen: true });
       c.recordGhostEvidence(state, { id: "badge_impossible_access", perspective: "delegated_verified", discoveredBy: "security" });
-      c.enterSector04(state); c.insightAccessGuard(state); c.severAccessController(state); c.transitionToTuesday(state);
+      c.enterSector04(state); c.insightAccessGuard(state); c.severAccessController(state);
+      TechOpsSector04.terminal(state);
+      const begun = TechOpsServiceGate.begin(state);
+      if (!begun.ok) throw new Error("Act I fixture could not begin the service gate: " + begun.reason);
+      for (const [action, input] of rescueActions) {
+        const result = TechOpsServiceGate.act(state, action, input);
+        if (!result.ok) throw new Error("Act I fixture service-gate " + action + ": " + result.reason);
+      }
+      if (!TechOpsServiceGate.isComplete(state)) throw new Error("Act I fixture requires the verified handoff and report");
+      if (state.flags.tuesday_morning_reached) throw new Error("Rescue actions must not author Tuesday themselves");
+      c.transitionToTuesday(state);
       TechOpsStory.syncAct1State(state); a.beginGhostFrequency(state);
       a.recordBadgeClonerEvidence(state, { physicalArtifact: true, auditContradiction: true, perspective: "delegated_verified" });
       a.firstDaylightFeliciaConversation(state, { approach: "professional" });
@@ -65,7 +78,7 @@ try {
       c.save(state, localStorage);
       closeDlg(); S.day = 2; setupDay(); closeDlg(); save();
       TechOpsCampaignNativeAct2.feliciaDaylight();
-    });
+    }, SERVICE_GATE_ACTIONS);
     result.before = await snapshot(page);
     result.sceneComposition = await page.evaluate(() => {
       const scene = document.getElementById("campaign-visual"), dialog = document.getElementById("dialogue"), wrap = document.getElementById("game-wrap");

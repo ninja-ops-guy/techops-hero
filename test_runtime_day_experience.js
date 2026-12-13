@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
+const {completeServiceGate}=require('./test_helpers/service_gate_fixture');
 const SHIPPING='shipping_cannot_print',PLATING='plating_workstation_down';
 let count=0;
 function test(name,run){run();count++;console.log('PASS '+name);}
@@ -21,14 +22,17 @@ function documentMock(){
 }
 function boot(){
   const entries=new Map(),storage={writes:0,fail:false,getItem(k){return entries.get(k)||null;},setItem(k,v){if(this.fail)throw Error('disk full');this.writes++;entries.set(k,String(v));}};
-  const ctx=vm.createContext({console,localStorage:storage,setTimeout:null,S:{day:1,px:21,py:16,map:Array.from({length:32},()=>Array(42).fill(0)),meta:{campaignAct1Native:{shipping:{x:8,y:26},plating:{x:18,y:26},standup:{x:34,y:12},access:{x:38,y:12}}},npcs:[],inDialog:false,inBattle:false,nightMode:false},toast(message){ctx.lastToast=message;},save(){ctx.gameSaveCalls++;if(ctx.failGameSave)return false;ctx.gameCheckpoint=JSON.stringify(ctx.S.meta);return true;}});
+  const ctx=vm.createContext({console,localStorage:storage,setTimeout:null,S:{day:1,clock:540,budget:1000,xp:0,rep:{Engineering:1},tickets:[],px:21,py:16,map:Array.from({length:32},()=>Array(42).fill(0)),meta:{campaignAct1Native:{shipping:{x:8,y:26},plating:{x:18,y:26},standup:{x:34,y:12},access:{x:38,y:12}}},npcs:[],inDialog:false,inBattle:false,nightMode:false},toast(message){ctx.lastToast=message;},save(){ctx.gameSaveCalls++;if(ctx.failGameSave)return false;ctx.gameCheckpoint=JSON.stringify(ctx.S.meta);return true;}});
   ctx.gameSaveCalls=0;ctx.failGameSave=false;
-  for(const file of ['campaign_act1.js','campaign_act1_investigations.js','runtime_day_cases.js','runtime_day_world.js','runtime_day_doors.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx,{filename:file});
+  for(const file of ['campaign_act1.js','campaign_service_gate.js','campaign_sector04.js','campaign_act1_investigations.js','runtime_day_cases.js','runtime_day_world.js','runtime_day_diagrams.js','runtime_day_doors.js','runtime_day_workplace_cases.js','runtime_day_workplace_model.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx,{filename:file});
   const C=ctx.TechOpsCampaign,I=ctx.TechOpsCampaignInvestigations,W=ctx.TechOpsDayWorld;
   const c=C.createInitialState();C.assignTicket(c,SHIPPING,'mike');C.assignTicket(c,PLATING,'amit');C.assignTicket(c,'impossible_access_event','mike');C.completeStandup(c);C.completeWorkstation(c,{feliciaVideoSkipped:true});C.save(c,storage);
   ctx.document=documentMock();ctx.dlg=function(name,body,options){ctx.dialog={name,body,options};ctx.S.inDialog=true;ctx.document.getElementById('dlg-name').textContent=name;ctx.document.getElementById('dlg-text').innerHTML=body;};ctx.closeDlg=function(){ctx.S.inDialog=false;ctx.dialog=null;};
   ctx.TechOpsCampaignNativeAct1={openWorkstation(){ctx.workstationOpens=(ctx.workstationOpens||0)+1;ctx.S.inDialog=true;return true;},openTicketFollowUp(){return true;},recordAccessEvidence(){return true;}};
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'runtime_day.js'),'utf8'),ctx,{filename:'runtime_day.js'});W.ensureWorld();
+  // Keep this suite's eight-station catalog, while using the real transaction
+  // owner for the existing dock/printer calls. Expansion registration is tested
+  // independently by test_day_workplace_cases/integration.
+  for(const file of ['runtime_day.js','runtime_day_workplace.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx,{filename:file});W.ensureWorld();
   const X=ctx.TechOpsDayExperience;
   function move(id){const route=W.route(id);assert(route.ok,route.message);const end=route.path.at(-1);ctx.S.px=end.x;ctx.S.py=end.y;return W.stations().find(st=>st.id===id);}
   function open(id){X.exit();move(id);assert.equal(X.openDevice(id),true);}
@@ -51,6 +55,15 @@ test('Mike’s physical workstation remains available before clock-in',()=>{
 });
 test('no device opens during Night or combat',()=>{
   const b=boot();b.move('laptop_dock_link');b.ctx.S.nightMode=true;assert.equal(b.X.openDevice('laptop_dock_link'),false);b.ctx.S.nightMode=false;b.ctx.S.inBattle=true;assert.equal(b.X.openDevice('laptop_dock_link'),false);
+});
+test('lazy extension benches expose diagnostics only after their tools are available',()=>{
+  const b=boot(),def=json(b.cases.definition('laptop_dock_link'));def.id='registry_fixture';
+  b.cases.register([def]);b.W.registerStations([{id:def.id,caseId:def.id,label:'Extension dock',kind:'device',deviceType:'laptop',roomId:'eng',zoneId:'eng',surface:'both',art:2,x:4,y:9}]);b.W.ensureWorld();
+  b.open(def.id);b.surface('screen');b.click('doors-open','device');
+  let text=b.ctx.document.getElementById('dlg-text').innerHTML;assert.match(text,/diagnostic tools are unavailable/);assert(!text.includes('data-day-action="repair"'));
+  b.ctx.TechOpsDayWorkplaceCases=Object.assign({},b.ctx.TechOpsDayWorkplaceCases,{BENCHES:{registry_fixture:['Expansion Device Manager','display','Expansion dock','','Rescan dock']}});
+  b.click('doors-home');b.click('doors-open','device');text=b.ctx.document.getElementById('dlg-text').innerHTML;
+  assert.match(text,/Expansion Device Manager/);assert.match(text,/data-value="device_inventory"/);assert(!text.includes('data-day-action="repair"'));
 });
 test('screen and physical evidence cannot be cross-collected',()=>{
   const b=boot();b.open('laptop_dock_link');const def=b.cases.definition('laptop_dock_link'),screen=def.evidence.find(e=>e.surface==='screen'),physical=def.evidence.find(e=>e.surface==='physical');
@@ -124,12 +137,171 @@ test('Doors print jobs respect save failures, stale controls and the identity be
   b.click('doors-print'); assert.equal(b.C.load(b.storage).history.length,history);
   assert.equal(b.C.load(b.storage).tickets[SHIPPING],undefined);
 });
-test('Doors work order reads the recorded outcome of a partially closed ticket',()=>{
-  const b=boot(),state=b.C.load(b.storage);
-  b.C.resolveTicket(state,SHIPPING,{technicalResolution:true,verification:'partial',humanOutcome:'degraded'});
-  b.C.save(state,b.storage); b.open('shipping_workstation'); b.surface('screen'); b.click('doors-open','order');
-  const html=b.ctx.document.getElementById('dlg-text').innerHTML;
-  assert.match(html,/Handoff recorded/); assert.match(html,/degraded/); assert.doesNotMatch(html,/Service restored\. Task verified/);
+function fieldNotes(b) {
+  const html = b.ctx.document.getElementById('dlg-text').innerHTML;
+  const disclosure = html.match(/<details\b([^>]*\bday-case-notes\b[^>]*)>([\s\S]*?)<\/details>/);
+  assert.ok(disclosure, 'The incident has a case notes disclosure');
+  assert.doesNotMatch(disclosure[1], /\sopen\b/, 'Notes are collapsed on entry');
+  assert.match(disclosure[2], /<summary\b[^>]*>[\s\S]*?Case notes/i);
+  return Array.from(disclosure[2].matchAll(/data-evidence-id="([^"]+)"/g), item => item[1]);
+}
+function hasAction(b, action, value) {
+  return b.ctx.document.getElementById('dlg-text').children.some(button =>
+    button.dataset.dayAction === action && (value === undefined || button.dataset.value === value));
+}
+test('Shipping work order shows gathered facts in visit order and requires the actual queue trace', () => {
+  const b = boot();
+  const record = () => b.I.getRecord(b.C.load(b.storage), SHIPPING);
+  b.open('shipping_workstation');
+  b.surface('screen');
+  b.click('doors-open', 'print');
+  b.click('doors-user', 'lead');
+  b.click('doors-print');
+  b.click('doors-open', 'order');
+  assert.deepEqual(fieldNotes(b), ['compare_user']);
+  assert.equal(hasAction(b, 'hypothesis'), false, 'One print cannot establish the cause');
+
+  b.open('shipping_printer');
+  b.click('observe', 'printer_self_test');
+  b.click('observe', 'printer_self_test');
+  assert.deepEqual(fieldNotes(b), ['compare_user', 'printer_self_test']);
+  b.open('shipping_workstation');
+  b.surface('screen');
+  b.click('doors-open', 'order');
+  b.click('hypothesis', 'permissions');
+  assert.equal(record().hypothesis, null, 'The lead print and self-test cannot establish what happened to the clerk’s job');
+  assert.equal(hasAction(b, 'doors-repair-tool'), false);
+
+  b.click('doors-open', 'print');
+  b.click('doors-print'); // A new workstation session uses the clerk's identity.
+  b.click('doors-open', 'order');
+  assert.deepEqual(fieldNotes(b), ['compare_user', 'printer_self_test', 'queue_trace']);
+  b.open('shipping_printer');
+  const writes = b.storage.writes;
+  b.click('observe', 'printer_self_test');
+  const panel = b.ctx.document.getElementById('dlg-text').innerHTML;
+  const current = panel.match(/<div class="day-latest[^"]*">([\s\S]*?)<\/div>/);
+  assert.ok(current && /self.test|local (?:page|test|label)/i.test(current[1]), 'Rereading a past result shows the requested observation');
+  assert.deepEqual(fieldNotes(b), ['compare_user', 'printer_self_test', 'queue_trace']);
+  assert.equal(b.storage.writes, writes);
+  b.open('shipping_workstation');
+  b.surface('screen');
+  b.click('doors-open', 'order');
+  b.click('hypothesis', 'permissions');
+  assert.equal(record().hypothesis, 'permissions');
+  assert.equal(record().fixApplied, false);
+  assert.equal(hasAction(b, 'doors-repair-tool'), true);
+  b.click('workaround');
+  assert.equal(record().phase, 'workaround_verify');
+  assert.equal(record().fixApplied, false, 'A lead printing the batch does not restore the clerk’s own access');
+  assert.equal(b.C.load(b.storage).tickets[SHIPPING], undefined);
+  b.click('requester-route');
+  assert.equal(b.ctx.S.meta.dayRouteTarget, 'shipping');
+});
+test('Finance keeps an unobserved authorization result out of feedback and requires owner and requester checks', () => {
+  const b = boot(), id = 'printer_queue_blocked';
+  const record = () => b.ctx.S.meta.dayCases[id];
+  b.open(id);
+  assert.match(b.ctx.document.getElementById('dlg-text').innerHTML, /day-question/);
+  assert.deepEqual(fieldNotes(b), []);
+  b.click('observe', 'printer_self_test');
+  assert.equal(hasAction(b, 'hypothesis'), false);
+  b.surface('screen');
+  b.click('doors-open', 'device');
+  b.click('observe', 'queue_head');
+  b.click('doors-open', 'order');
+  b.click('hypothesis', 'permissions');
+  assert.equal(record().hypothesis, null);
+  assert.deepEqual(json(record().ruledOut), [], 'A queue-head observation cannot disprove missing access');
+  assert.equal(hasAction(b, 'hypothesis', 'permissions'), true, 'An untested theory stays available');
+  assert.ok(b.X.active().notice, 'The player gets feedback on a conflicting theory');
+  assert.doesNotMatch(b.X.active().notice, /(?:passed authorization|has (?:approved )?print access)/i,
+    'Feedback cannot report a job authorization result before the player checks it');
+  b.click('hypothesis', 'blocked_job');
+  assert.equal(record().phase, 'inspect', 'A plausible cause still needs an access check');
+  assert.equal(hasAction(b, 'authorize'), false);
+  b.click('doors-open', 'device');
+  b.click('observe', 'requester_access');
+  b.click('doors-open', 'order');
+  assert.deepEqual(fieldNotes(b), ['printer_self_test', 'queue_head', 'requester_access']);
+  b.click('hypothesis', 'permissions');
+  assert.deepEqual(json(record().ruledOut), ['permissions'], 'The checked authorization contradicts the permission theory');
+  assert.equal(hasAction(b, 'hypothesis', 'permissions'), false);
+  b.click('hypothesis', 'blocked_job');
+  assert.equal(record().phase, 'authorize');
+  assert.equal(b.X.transact('repair'), false, 'Identifying the bad job gives no authority to cancel it');
+  b.click('authorize');
+  b.click('doors-repair-tool');
+  b.click('repair');
+  b.click('technical');
+  assert.equal(record().requesterVerified, false, 'A moving queue does not prove that the packet is complete');
+  b.click('doors-open', 'order');
+  b.click('requester');
+  assert.equal(record().requesterVerified, true);
+  assert.equal(b.C.load(b.storage).tickets[SHIPPING], undefined, 'Finance cannot close a different printer ticket');
+});
+test('Finance keeps the paper-jam theory available until the local paper path is checked', () => {
+  const b = boot(), id = 'printer_queue_blocked';
+  b.open(id);
+  b.surface('screen');
+  b.click('doors-open', 'device');
+  b.click('observe', 'queue_head');
+  b.click('observe', 'requester_access');
+  b.click('doors-open', 'order');
+  b.click('hypothesis', 'paper_jam');
+  assert.equal(hasAction(b, 'hypothesis', 'paper_jam'), true);
+  assert.deepEqual(json(b.ctx.S.meta.dayCases[id].ruledOut), []);
+  b.surface('physical');
+  b.click('observe', 'printer_self_test');
+  b.click('hypothesis', 'paper_jam');
+  assert.deepEqual(json(b.ctx.S.meta.dayCases[id].ruledOut), ['paper_jam']);
+  assert.equal(hasAction(b, 'hypothesis', 'paper_jam'), false);
+});
+test('Shipping describes service and verification independently on reopened tickets', () => {
+  for (const verification of ['partial', 'strong']) {
+    for (const humanOutcome of ['restored', 'degraded', 'unmet']) {
+      const b = boot(), state = b.C.load(b.storage);
+      b.C.resolveTicket(state, SHIPPING, {technicalResolution: true, verification, humanOutcome});
+      b.C.save(state, b.storage);
+      b.open('shipping_workstation');
+      b.surface('screen');
+      b.click('doors-open', 'order');
+      const html = b.ctx.document.getElementById('dlg-text').innerHTML;
+      if (verification === 'strong' && humanOutcome === 'restored') {
+        assert.match(html, /Service restored\. Task verified/);
+      } else {
+        assert.match(html, /Handoff recorded/);
+        assert.ok(html.includes(humanOutcome) && html.includes(verification));
+        assert.doesNotMatch(html, /Service restored\. Task verified/);
+        assert.ok(!html.includes(b.I.definition(SHIPPING).humanVerification), 'Case notes must agree with the recorded outcome');
+      }
+    }
+  }
+});
+test('Shipping handoff records a clerk’s report separately from witnessing a restored label', () => {
+  const b = boot(), state = b.C.load(b.storage);
+  b.I.recordEvidence(state, SHIPPING, 'printer_self_test');
+  b.I.recordEvidence(state, SHIPPING, 'queue_trace');
+  b.I.chooseHypothesis(state, SHIPPING, 'permissions');
+  b.I.applyFix(state, SHIPPING);
+  b.I.runTechnicalCheck(state, SHIPPING);
+  b.C.save(state, b.storage);
+  const clerk = b.ctx.S.meta.campaignAct1Native.shipping;
+  b.ctx.S.px = clerk.x; b.ctx.S.py = clerk.y + 1;
+  assert.ok(b.X.talk(SHIPPING));
+  const report = b.ctx.dialog.options.find(option => /clerk.s report/i.test(option.t));
+  assert.ok(report, 'The requester conversation offers a reported outcome');
+  b.storage.fail = true;
+  report.f();
+  assert.equal(b.C.load(b.storage).tickets[SHIPPING], undefined);
+  b.storage.fail = false;
+  report.f();
+  const result = b.C.load(b.storage);
+  assert.equal(result.tickets[SHIPPING].humanOutcome, 'restored');
+  assert.equal(result.tickets[SHIPPING].verification, 'partial');
+  assert.equal(result.verificationHistory.length, 1);
+  report.f();
+  assert.equal(b.C.load(b.storage).verificationHistory.length, 1);
 });
 test('optional failed-save mutation rolls back and successful replay is idempotent',()=>{
   const b=boot();b.open('laptop_dock_link');const def=b.cases.definition('laptop_dock_link'),e=def.evidence[0];b.ctx.failGameSave=true;
@@ -175,7 +347,7 @@ test('an inherited workaround can be verified as limited service without false r
   const b=boot(),state=b.C.load(b.storage);b.I.recordEvidence(state,SHIPPING,'printer_self_test');b.I.recordEvidence(state,SHIPPING,'queue_trace');b.I.chooseHypothesis(state,SHIPPING,'permissions');b.I.applyWorkaround(state,SHIPPING);b.C.save(state,b.storage);b.open('shipping_workstation');assert(b.button('requester-route'));assert(!b.ctx.document.getElementById('dlg-text').children.some(x=>x.dataset.dayAction==='repair'));b.X.exit();const p=b.ctx.S.meta.campaignAct1Native.shipping;b.ctx.S.px=p.x;b.ctx.S.py=p.y+1;b.X.talk(SHIPPING);assert.equal(b.ctx.dialog.options[0].t,'Requester confirms limited service');b.ctx.dialog.options[0].f();const closed=b.C.load(b.storage).tickets[SHIPPING];assert.equal(closed.verification,'partial');assert.equal(closed.humanOutcome,'degraded');
 });
 test('Day 2 field workstation reopens its follow-up while unfinished carryover retains original investigation',()=>{
-  const b=boot(),state=b.C.load(b.storage);b.C.resolveTicket(state,SHIPPING,{technicalResolution:true,verification:'partial',humanOutcome:'degraded'});b.C.recordGhostEvidence(state,{id:'badge_impossible_access',perspective:'delegated_partial',discoveredBy:'security'});b.C.enterSector04(state);b.C.insightAccessGuard(state);b.C.severAccessController(state);b.C.transitionToTuesday(state);b.C.save(state,b.storage);b.ctx.S.day=2;b.W.ensureWorld();b.ctx.TechOpsCampaignNativeAct1.openWorkdayFollowup=function(id){b.ctx.followupOpened=id;return true;};b.open('shipping_workstation');assert.equal(b.ctx.followupOpened,SHIPPING);assert.equal(b.X.active(),null);b.open('plating_workstation');assert.equal(b.X.active().stationId,'plating_workstation');
+  const b=boot(),state=b.C.load(b.storage);b.C.resolveTicket(state,SHIPPING,{technicalResolution:true,verification:'partial',humanOutcome:'degraded'});b.C.recordGhostEvidence(state,{id:'badge_impossible_access',perspective:'delegated_partial',discoveredBy:'security'});b.C.enterSector04(state);b.C.insightAccessGuard(state);b.C.severAccessController(state);completeServiceGate(state,{model:b.ctx.TechOpsServiceGate,sector:b.ctx.TechOpsSector04});b.C.transitionToTuesday(state);b.C.save(state,b.storage);b.ctx.S.day=2;b.W.ensureWorld();b.ctx.TechOpsCampaignNativeAct1.openWorkdayFollowup=function(id){b.ctx.followupOpened=id;return true;};b.open('shipping_workstation');assert.equal(b.ctx.followupOpened,SHIPPING);assert.equal(b.X.active(),null);b.open('plating_workstation');assert.equal(b.X.active().stationId,'plating_workstation');
 });
 test('progress list closes before evidence and action layout begins',()=>{
   const b=boot();b.open('laptop_dock_link');const html=b.ctx.document.getElementById('dlg-text').innerHTML;assert.match(html,/<ol class="day-progress">(?:<li[^>]*>[^<]+<\/li>){4}<\/ol><h3>Evidence/);
@@ -197,8 +369,6 @@ test('talking to Security does not read the nearby computer or grant badge evide
   b.click('doors-open','log');assert.equal(reads,0);
   b.click('doors-badge');assert.equal(reads,1);
 });
-console.log('Day experience integration: '+count+' tests passed');
-
 for(const name of ['NICK','AMIT','BRANDON','DANIEL'])test(name+' remains a talk target beside a tracked workstation',()=>{
   const b=boot();b.move('mike_desk');
   b.ctx.COWORKERS=[{id:name.toLowerCase(),name,x:b.ctx.S.px+1,y:b.ctx.S.py}];
@@ -238,3 +408,4 @@ test('inspection freezes only the backdrop, repaints on resize, and resumes floo
   assert.equal(r.paint,4);
   assert.equal(r.ticks,5);assert.equal(r.hud,5);
 });
+console.log('Day experience integration: '+count+' tests passed');
