@@ -1785,7 +1785,11 @@ function loop(t) {
   }
   if (nightFrame) inspectionBackdropWidth = inspectionBackdropHeight = 0;
   window.techOpsDayMixFrame?.(S,nightFrame||panelOpen||eodOpen);
-  window.TechOpsNightAmbience?.frame(S,S?.nightMode,!nightFrame||S?.nightMode?._nightwalker||nightRuntime?.blocked());
+  if (window.TechOpsNightAmbience || window.TechOpsRideRadio) {
+    const quiet = !nightFrame || S?.nightMode?._nightwalker || nightRuntime?.blocked();
+    window.TechOpsNightAmbience?.frame(S,S?.nightMode,quiet);
+    window.TechOpsRideRadio?.frame(S,S?.nightMode,quiet);
+  }
   if (window.TechOpsDayExperience) window.TechOpsDayExperience.syncHud();
   requestAnimationFrame(loop);
 }

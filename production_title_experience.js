@@ -10,7 +10,7 @@
   if (!root || !root.document || root.TechOpsProductionTitleExperience) return;
 
   var VERSION = 3;
-  var BUILD = "20261212-night-drive";
+  var BUILD = "20261212-radio-roam";
   var RESULT_KEY = "techops_nightcrawler_last_result_v1";
   var READY_TIMEOUT = Math.max(4000, Number(root.TECHOPS_TITLE_READY_TIMEOUT) || 20000);
   var POLL_MS = 100;
@@ -141,7 +141,7 @@
     else if (night && (night.status === "invalid" || night.status === "unavailable")) detail = night.message;
     if (night?.state?.nightMode?.drive?.ride) {
       const dest = root.TechOpsNightDistricts?.[night.state.nightMode.drive.to]?.name;
-      detail = dest ? "Resume the drive to " + dest + "." : "Resume your drive across New Haven.";
+      detail = dest ? (night.state.nightMode.drive.roam ? "Resume free roam near " : "Resume the drive to ") + dest + "." : "Resume your drive across New Haven.";
     }
     button.textContent = "";
     button.type = "button";

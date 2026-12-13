@@ -155,23 +155,23 @@
     const opts = [];
     if (NM.district !== "waldo" && !NM.done.waldoSocial) {
       opts.push({
-        t: `🛰️ WALDO'S PLACE <small>· no danger · mow, wrench, hang out</small>`,
+        driveTo:'waldo', t: `🛰️ WALDO'S PLACE <small>· no danger · mow, wrench, hang out</small>`,
         f: () => { closeDlg(); NM.drive = { t: 0, dur: 1500, to: "waldo" }; sfx("portal"); },
       });
     }
     NM_ORDER.filter(id => !NM.done[id]).forEach(id => {
       const D = NM_DISTRICTS[id];
       opts.push({
-        t: `🚗 ${D.name} <small>· DANGER ${Math.round(D.danger * 100)}% · ${NM_ORDER.indexOf(id) === 0 ? "" : "+" + Math.round((D.danger - 1) * 100) + "% pay"}</small>`,
+        driveTo:id, t: `🚗 ${D.name} <small>· DANGER ${Math.round(D.danger * 100)}% · ${NM_ORDER.indexOf(id) === 0 ? "" : "+" + Math.round((D.danger - 1) * 100) + "% pay"}</small>`,
         f: () => { closeDlg(); NM.drive = { t: 0, dur: 1500, to: id }; sfx("portal"); },
       });
     });
-    opts.push({ t: `🏠 HOME STREET <small>· call it a night</small>`, f: () => { closeDlg(); NM.drive = { t: 0, dur: 1500, to: "home" }; sfx("portal"); } });
+    opts.push({ driveTo:"home", t: `🏠 HOME STREET <small>· call it a night</small>`, f: () => { closeDlg(); NM.drive = { t: 0, dur: 1500, to: "home" }; sfx("portal"); } });
     opts.push({ t: "Back to the street.", f: closeDlg });
     const c = car733(), worst = c ? c[worstPart733()] : 100;
     dlg("🚗 THE CHARGER — where to?", `The engine idles. New Haven glows wet and neon.<br><small>Cleared districts stay cleared tonight. Pay scales with danger.` +
       (worst < 40 ? ` <b style="color:#ffb347">The ${worstPart733()} ${worst < 25 ? "is shot" : "is worn"} (${worst}%) — Waldo can fix that.</b>` : "") + `</small>`, opts);
-    window.TechOpsRide?.menu(NM);
+    window.TechOpsRide?.menu(NM,opts);
   };
 
   // ---------- district load: scene setup + greeting ----------

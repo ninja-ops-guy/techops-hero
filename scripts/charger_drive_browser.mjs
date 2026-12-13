@@ -151,6 +151,10 @@ async function run([name,width,height,touch]) {
     await page.locator('#night-ride').waitFor({state:'visible'});
     record.phase='drive';
     if(!touch){
+      // GPS and parking are exclusive to Free roam, including shortcuts.
+      for(const key of ['f','t','m'])await page.keyboard.press(key);
+      assert(!await page.locator('#ride-atlas').isVisible());
+      assert(await page.evaluate(()=>S.nightMode.drive?.to==='longwharf'&&!S.nightMode.drive.roam));
       await page.keyboard.press('Tab');
       assert(await page.evaluate(()=>document.activeElement?.closest('#night-ride')!==null),'Tab must stay in the drive overlay');
       assert(!await page.locator('#ride-resume').isVisible(),'Moving focus within the drive must not pause it');

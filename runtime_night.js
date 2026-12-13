@@ -158,7 +158,7 @@
   function checkpointFrame(dt){
     const s=state(),n=world();if(!standalone(s)||!checkpointEligible(n)||n._sector04||n._nightwalker||blocked())return;
     checkpointAge+=Math.min(.1,Math.max(0,Number(dt)||0));
-    const mark=[n.district,n.street,n.cash,n.kills,Object.keys(n.done||{}).join(','),n.drive&&n.drive.to||''].join('|');
+    const mark=[n.district,n.street,n.cash,n.kills,Object.keys(n.done||{}).join(','),n.drive&&n.drive.to||'',n.drive?.roam?.next,n.drive?.roam?.goal].join('|');
     if(checkpointAge>=5||mark!==checkpointMark){saveCheckpoint(s);checkpointAge=0;checkpointMark=mark;}
   }
   function returnToTitle(){
@@ -232,8 +232,9 @@
   function prepareRoad(){
     if(loadingRoad||!root.document?.head?.appendChild||!root.document.createElement)return;
     loadingRoad=true;
-    const files=['runtime_ride.css','runtime_ride_art.js','runtime_ride.js','runtime_night_ambience.js'];
-    let pending=3,failed=false;
+    const essential=['runtime_ride.css','runtime_ride_art.js','runtime_ride.js'];
+    const files=[...essential,'runtime_ride_roam.js','runtime_ride_map.js','runtime_ride_map.css','runtime_ride_radio.js','runtime_night_ambience.js'];
+    let pending=essential.length+1,failed=false;
     function ready(){
       roadReady=true;
       if(failed||!root.TechOpsRide||!root.TechOpsRideArt)root.__rideUnavailable=true;
@@ -241,11 +242,11 @@
     for(const file of files){
       const css=file.endsWith('.css');
       const tag=root.document.createElement(css?'link':'script');
-      const url=file+'?v=20261212-night-drive';
+      const url=file+'?v=20261212-radio-roam';
       if(css){tag.rel='stylesheet';tag.href=url;}else tag.src=url;
-      if(file!=='runtime_night_ambience.js'){
+      if(essential.includes(file)||file==='runtime_ride_roam.js'){
         tag.onload=()=>{if(!--pending)ready();};
-        tag.onerror=()=>{failed=true;if(!--pending)ready();};
+        tag.onerror=()=>{if(essential.includes(file))failed=true;if(!--pending)ready();};
       }
       root.document.head.appendChild(tag);
     }
@@ -464,10 +465,15 @@
   function frame(dt){
     const s=state(),n=world();
     if(root.__productionDesiredMode==='nightcrawler'||(active(n)&&!n._nightwalker&&!n._sector04))prepareRoad();
-    if(n?.drive?.ride&&active(n)){
+    if((n?.drive?.ride||n?.drive?.roam!==undefined)&&active(n)){
       if(loadingRoad&&!roadReady)return true;
       if(root.__rideUnavailable||!root.TechOpsRide?.valid(n.drive)){
-        n.drive={to:n.drive.to,t:0,dur:1500};
+        // Broken free-roam data may point through a cleared district.
+        // Retain the street we actually entered instead of reopening it.
+        if(n.drive.roam!==undefined){
+          n.drive=null;resetInput();
+          root.toast?.('Drive unavailable. Returned to your parked Charger.',4300);
+        }else n.drive={to:n.drive.to,t:0,dur:1500};
       }
     }
     if(!n?.drive?.ride||s.inDialog||!active(n))root.TechOpsRide?.release();

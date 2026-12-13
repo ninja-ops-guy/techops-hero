@@ -341,15 +341,15 @@ function nmCarMenu() {
   const opts = NM_ORDER.filter(id => !NM.done[id]).map(id => {
     const D = NM_DISTRICTS[id];
     return {
-      t: `🚗 ${D.name} <small>· DANGER ${Math.round(D.danger * 100)}% · ${NM_ORDER.indexOf(id) === 0 ? "" : "+" + Math.round((D.danger - 1) * 100) + "% pay"}</small>`,
+      driveTo:id, t: `🚗 ${D.name} <small>· DANGER ${Math.round(D.danger * 100)}% · ${NM_ORDER.indexOf(id) === 0 ? "" : "+" + Math.round((D.danger - 1) * 100) + "% pay"}</small>`,
       f: () => { closeDlg(); NM.drive = { t: 0, dur: 1500, to: id }; sfx("portal"); },
     };
   });
-  opts.push({ t: `🏠 HOME STREET <small>· call it a night</small>`, f: () => { closeDlg(); NM.drive = { t: 0, dur: 1500, to: "home" }; sfx("portal"); } });
+  opts.push({ driveTo:"home", t: `🏠 HOME STREET <small>· call it a night</small>`, f: () => { closeDlg(); NM.drive = { t: 0, dur: 1500, to: "home" }; sfx("portal"); } });
   if(typeof window!=="undefined"&&window.TechOpsCombatAudio)opts.push({t:"Combat sound & captions",f:()=>window.TechOpsCombatAudio.openSettings(nmCarMenu)});
   opts.push({ t: "Back to the street.", f: closeDlg });
   dlg("🚗 THE CHARGER — where to?", `The engine idles. New Haven glows wet and neon.<br><small>Cleared districts stay cleared tonight. Pay scales with danger.</small>`, opts);
-  globalThis.TechOpsRide?.menu(NM);
+  globalThis.TechOpsRide?.menu(NM,opts);
 }
 
 function nmNextStage() {
@@ -473,7 +473,7 @@ function stepNM(dt) {
   if (NM.drive) {
     if (NM.drive.ride && window.TechOpsRide) window.TechOpsRide.advance(NM,dt);
     else NM.drive.t += dt * 1000;
-    if (NM.drive.t >= NM.drive.dur) { const to = NM.drive.to; NM.drive = null; nmLoadDistrict(to); }
+    if (NM.drive && NM.drive.t >= NM.drive.dur) { const to = NM.drive.to; NM.drive = null; nmLoadDistrict(to); }
     return;
   }
   // hit-stop: the world freezes for a beat on impact

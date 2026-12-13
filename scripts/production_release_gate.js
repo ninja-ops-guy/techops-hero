@@ -19,6 +19,8 @@ const tests = [
   "test_shift_guard.js",
   "test_night_ambience.js",
   "test_charger_drive.js",
+  "test_ride_roam.js",
+  "test_ride_radio.js",
   "test_day_sound.js",
   "test_day_ambience.js",
   "test_day_film.js",
