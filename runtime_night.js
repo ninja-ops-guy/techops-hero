@@ -50,7 +50,7 @@
   }
   function validCheckpoint(s){
     const n=s&&s.nightMode;
-    if(!standalone(s)||!n||n._v736||n._sector04||n._nightwalker||n._nightSettled||![...districts,'waldo'].includes(n.district)||!finite(n.street,1,['home','waldo'].includes(n.district)?1:2)||!Number.isInteger(n.street))return false;
+    if(!standalone(s)||!n||n._v736||n._sector04||n._nightwalker||n._livingWorld||n._nightSettled||![...districts,'waldo'].includes(n.district)||!finite(n.street,1,['home','waldo'].includes(n.district)?1:2)||!Number.isInteger(n.street))return false;
     if(!finite(s.day,1,100000)||!finite(s.clock,1080,10000000)||![.7,1,1.3].includes(s.diff)||!Array.isArray(s.map)||!s.map.length||s.gameOver||s.inBattle)return false;
     if(!finite(n.x,-100,1900)||!finite(n.y,-2000,900)||!finite(n.w,1,200)||!finite(n.h,1,200)||!finite(n.hp,.001,10000)||!finite(n.cash,0,100000000)||!Number.isInteger(n.kills)||n.kills<0)return false;
     if(!finite(n.vx,-1000,1000)||!finite(n.vy,-1000,1000)||![-1,1].includes(n.face)||!finite(n.cam,-100,1900))return false;
@@ -79,7 +79,7 @@
   function normalizedSnapshot(s){
     // Combat targets are object references. Persist the world once, clear queued
     // player actions, and retain enemy reaction timers/damage without replaying a hit.
-    const snapshot=JSON.parse(JSON.stringify(s,(key,value)=>key==='_nightCombat'&&value&&Array.isArray(value.events)?Object.assign({},value,{attack:null,grab:null,dash:null,follow:null,events:[],fx:[],hits:0,stage:0,beat:false}):value));
+    const snapshot=JSON.parse(JSON.stringify(s,(key,value)=>key==='_nightCombat'&&value&&Array.isArray(value.events)?Object.assign({},value,{attack:null,grab:null,dash:null,slide:null,gravity:null,follow:null,events:[],fx:[],hits:0,stage:0,beat:false}):value));
     const n=snapshot.nightMode;
     snapshot.inDialog=false;snapshot.inBattle=false;snapshot.paused=false;snapshot.moving=false;
     n.block=false;n.jHeld=false;n._737sHeld=false;n.dashT=0;n.vx=0;n.jabAnim=0;n.combo=0;n.hitStop=0;
@@ -96,6 +96,11 @@
   function saveCheckpoint(s){
     s=s||state();if(!standalone(s))return false;
     if(!s.nightMode){if(s.meta.nightVisit&&s.meta.nightVisit.active===false)return completeCheckpoint(s);return false;}
+    if(s.nightMode._combatLab){
+      const returnNight=root.TechOpsCombatLab&&root.TechOpsCombatLab.checkpointNight();
+      if(!returnNight)return false;
+      s=Object.assign({},s,{nightMode:returnNight});
+    }
     if(!validCheckpoint(s)){checkpointError='Night progress could not be checkpointed safely. Keep this tab open.';root.__nightCheckpointError='invalid-night-world';return false;}
     try{return writeCheckpoint({version:CHECKPOINT_VERSION,mode:'nightcrawler',status:'active',savedAt:Date.now(),state:normalizedSnapshot(s)});}
     catch(e){checkpointError='Night progress could not be checkpointed safely. Keep this tab open.';root.__nightCheckpointError=String(e&&e.message||e);return false;}
@@ -110,7 +115,7 @@
     root.__nightCheckpointResumed={savedAt:record.savedAt,district:n.district,street:n.street};return true;
   }
   function checkpointFrame(dt){
-    const s=state(),n=world();if(!standalone(s)||!checkpointEligible(n)||n._sector04||n._nightwalker||blocked())return;
+    const s=state(),n=world();if(!standalone(s)||!checkpointEligible(n)||n._sector04||n._nightwalker||n._livingWorld||blocked())return;
     checkpointAge+=Math.min(.1,Math.max(0,Number(dt)||0));
     const mark=[n.district,n.street,n.cash,n.kills,Object.keys(n.done||{}).join(','),n.drive&&n.drive.to||''].join('|');
     if(checkpointAge>=5||mark!==checkpointMark){saveCheckpoint(s);checkpointAge=0;checkpointMark=mark;}
@@ -157,6 +162,7 @@
   }
   function tick(dt){
     const s=state(),n=world();if(!s||!active(n)||blocked())return false;
+    if(n._combatLab)return true; // practice does not advance campaign time
     if(!n._nightLifecycle)onEntered(s,n);
     const raw=Number(dt),delta=Number.isFinite(raw)?Math.min(.1,Math.max(0,raw)):0,rt=n._nightLifecycle;
     rt.seconds+=delta;
@@ -208,20 +214,33 @@
     });
   }
   function dialog(title,text,options){if(!root.dlg)return false;const box=el('dialogue');if(box){box.style.removeProperty('display');box.style.removeProperty('visibility');}root.dlg(title,text,options);return true;}
+  function combatGuide(){
+    const iona=root.TechOpsNightCombat&&root.TechOpsNightCombat.actor(world())==='iona';
+    return dialog('NIGHT WALKER // DIRECTIONAL COMBOS',
+      '<b>LIGHT / E</b> · neutral: jab → cross → launcher on the gold beat; ↑: uppercut; ↓: low strike.<br><b>KICK / J</b> · neutral: kick launch; ↑: rising kick; ↓: sweep.<br><br><b>AIR</b> · Light: punch; ↓ + Light: quick downward strike at enemies below; Kick: air kick; ↓ + Kick: heavy slam.'+
+      (iona?'<br><b>IONA</b> · ↑ + Kick in the air: bicycle kick. Each kick spends one of the three air contacts.':'')+
+      '<br><br><b>GRAVITY CANCEL</b> · In air, ↓ + Dash briefly holds you in place; attack during that window for a grounded move. Once per airtime, costs dash cooldown; no invulnerability.<br><br><b>CHAIN IT</b> · Land an ↑ attack, press Jump / Space to follow, then Light → '+(iona?'↑ + Kick for the bicycle finish.':'Kick → Light.')+'<br>Jump above the enemy, then ↓ + Light to drive them toward the ground. Aim toward the target. Three aerial contacts end the juggle; a missed launcher cannot cancel into a follow-up jump.',
+      [{t:'Back to the run menu',f:openCampaign},{t:'Back to the street',f:root.closeDlg}]);
+  }
   function openCampaign(){
     if(!active(world())||transition)return false;
+    if(world()._combatLab&&root.TechOpsCombatLab)return root.TechOpsCombatLab.sessionMenu();
+    if(world()._livingWorld&&root.TechOpsLivingWorldRuntime)return root.TechOpsLivingWorldRuntime.openJournal();
     if(world()._nightwalker){
       const runtime=world()._nightwalker.runtimeId==='deadAir'?root.TechOpsDeadAirRuntime:root.TechOpsNightwalkerRuntime;
       if(runtime)return runtime.openJournal();
     }
     if(standalone(state())){
-      const options=[{t:'Save Night and return to title',f:saveAndReturn},{t:'Back to the street',f:root.closeDlg}];
+      const options=[{t:'Save Night and return to title',f:saveAndReturn},{t:'Combat moves & combos',f:combatGuide},{t:'Back to the street',f:root.closeDlg}];
+      if(root.TechOpsNightProgression)options.push({t:'Stats & skills',f:()=>root.TechOpsNightProgression.open(openCampaign)});
       if(root.TechOpsNightwalkerRuntime)options.unshift({t:'NIGHTWALKER — West Annex field report',f:()=>{if(root.closeDlg)root.closeDlg();root.TechOpsNightwalkerRuntime.enterBrowser();}});
       if(root.TechOpsDeadAirRuntime)options.unshift({t:'NIGHTWALKER — Dead Air at Pier 7',f:()=>{if(root.closeDlg)root.closeDlg();root.TechOpsDeadAirRuntime.enterBrowser();}});
-      return dialog('AFTER HOURS — STANDALONE RUN','Your Night route saves separately. Each field report has its own save; neither route can change Day-campaign story objectives.',options);
+      if(root.TechOpsCombatLab)options.unshift({t:'Combat Lab — training & arena',f:()=>root.TechOpsCombatLab.menu(openCampaign)});
+      return dialog('AFTER HOURS — STANDALONE RUN','<b>Combat Lab</b> includes six guided drills, free training and AI matches. Return to a safe street before starting.<br><br>Your Night route and field reports save separately from the Day campaign.',options);
     }
     const c=campaignState();if(!c)return dialog('NIGHT WALKER // CAMPAIGN','Campaign data is unavailable. Your progress has not been changed.',[{t:'Back',f:root.closeDlg}]);
     const f=c.flags,options=[],evidence=c.evidence&&c.evidence.ghostIdentityEvidence;let text;
+    if(root.TechOpsCombatLab)options.push({t:'Combat Lab — training & arena',f:()=>root.TechOpsCombatLab.menu(openCampaign)});
     if(f.tuesday_morning_reached){text='<b>AFTER HOURS — COMPLETE</b><br>The next campaign beat continues in the day shift. Your evidence and choices are preserved.';options.push({t:'Return to the day campaign',f:resumeDay});}
     else if(!f.day_work_unlocked){text='<b>CHAPTER I — AFTER HOURS</b><br>Complete the Day 1 standup and workstation opening to unlock Sector 04. Free roam is not the story campaign.';options.push({t:'Resume the daytime opening',f:resumeDay});}
     else{
@@ -229,7 +248,8 @@
       if(root.TechOpsSector04Runtime)options.push({t:world()._sector04?'Continue Sector 04 investigation':'Enter Sector 04 — story campaign',f:()=>{if(root.closeDlg)root.closeDlg();root.TechOpsSector04Runtime.enterBrowser();}});
       options.push({t:'Return to daytime investigation',f:resumeDay});
     }
-    options.push({t:'Back to Night Walker',f:root.closeDlg});return dialog('NIGHT WALKER // CAMPAIGN',text,options);
+    if(root.TechOpsNightProgression&&root.TechOpsNightProgression.eligible(world()))options.push({t:'Stats & skills',f:()=>root.TechOpsNightProgression.open(openCampaign)});
+    options.push({t:'Combat moves & combos',f:combatGuide},{t:'Back to Night Walker',f:root.closeDlg});return dialog('NIGHT WALKER // CAMPAIGN',text,options);
   }
   function openHome(){
     const n=world();if(!atHome()||transition||n._nightLifecycle&&n._nightLifecycle.exitCommitted)return false;
@@ -354,7 +374,7 @@
     }
     view.checkpoint.hidden=!checkpointError||!standalone(state())||!!(world()&&world()._nightwalker);view.checkpoint.textContent=world()&&world()._nightwalker?'':checkpointError||'';
     if(!active(n))return;
-    view.chapter.style.display=n._nightwalker?'none':'';
+    view.chapter.style.display=n._nightwalker||n._livingWorld?'none':'';
     const key=n.district+':'+n.street;if(key!==chapterKey){chapterKey=key;chapterAge=0;const d=root.TechOpsNightDistricts&&root.TechOpsNightDistricts[n.district];view.chapter.textContent=n._nightwalker?'NIGHTWALKER / WEST ANNEX':n._sector04?'CHAPTER I — AFTER HOURS / SECTOR 04':n.district==='home'?"HOME STREET / MIKE'S HOUSE":(d&&d.name||n.district.toUpperCase())+' / STREET '+n.street;}
     if(shown)chapterAge+=Math.min(.1,Math.max(0,Number(dt)||0));view.chapter.style.opacity=chapterAge<2.6?'1':'0';
     if(el('v55-nmbtns'))el('v55-nmbtns').classList.toggle('on',shown);
@@ -370,7 +390,7 @@
     // Repair only a flag with no visible modal/claim before deciding to pause.
     // The older dispatch paused before the guard could perform this repair.
     const guard=root.TechOpsProductionWrapperGuard;if(guard&&guard.repairStaleDialog)guard.repairStaleDialog();
-    if(tick(dt)&&root.stepNM)root.stepNM(dt);
+    if(tick(dt)&&root.stepNM){root.stepNM(dt);if(root.TechOpsCombatLab)root.TechOpsCombatLab.afterStep(world());}
     if(active(world())){
       ensureUI(); // Resolve safe-area padding before the first canvas HUD draw.
       if(root.drawNM)root.drawNM();
@@ -388,14 +408,14 @@
     if(root.fmtClock)root.fmtClock=clockLabel;
     const oldInteract=root.interact;if(oldInteract)root.interact=function(){if(atHome()&&!blocked())return openHome();return oldInteract.apply(this,arguments);};
     const oldExit=root.exitNight;if(oldExit)root.exitNight=function(){
-      const n=world();if(!active(n))return n?oldExit.apply(this,arguments):false;
+      const n=world();if(n&&n._combatLab&&root.TechOpsCombatLab)return root.TechOpsCombatLab.finish(false);if(n&&n._livingWorld&&root.TechOpsLivingWorldRuntime)return root.TechOpsLivingWorldRuntime.onDefeat();if(!active(n))return n?oldExit.apply(this,arguments):false;
       n._nightLifecycle=n._nightLifecycle||{};if(n._nightLifecycle.exitCommitted)return false;
       // Retire the recovery snapshot before reward settlement. If storage fails,
       // no completed-run claim is made and a reload cannot pay the same run twice.
       if(standalone(state())&&!completeCheckpoint(state())){const homeSafe=arguments[0];dialog('NIGHT RESULT NOT SAVED',checkpointError,[{t:'Retry saving this result',f:()=>{if(root.closeDlg)root.closeDlg();root.exitNight(homeSafe);}}]);return false;}
       n._nightLifecycle.exitCommitted=true;clearNightSelection();return oldExit.apply(this,arguments);
     };
-    const oldCar=root.nmCarMenu;if(oldCar)root.nmCarMenu=function(){const result=oldCar.apply(this,arguments),options=el('dlg-options');if(active(world())&&!world()._sector04&&!world()._nightwalker&&options&&!el('night-campaign-route')){const b=root.document.createElement('button');b.id='night-campaign-route';b.textContent='CAMPAIGN — After Hours / Sector 04';b.onclick=openCampaign;options.prepend(b);}return result;};
+    const oldCar=root.nmCarMenu;if(oldCar)root.nmCarMenu=function(){const result=oldCar.apply(this,arguments),options=el('dlg-options');if(active(world())&&!world()._sector04&&!world()._nightwalker&&!world()._livingWorld&&options&&!el('night-campaign-route')){const b=root.document.createElement('button');b.id='night-campaign-route';b.textContent='CAMPAIGN — After Hours / Sector 04';b.onclick=openCampaign;options.prepend(b);}return result;};
     if(root.document)root.document.addEventListener('keydown',e=>{if(!active(world()))return;if(transition&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(root.v725)root.v725.skip();return;}if(blocked())return;if(e.key.toLowerCase()==='c'){e.preventDefault();e.stopImmediatePropagation();openCampaign();}else if(atHome()&&e.key.toLowerCase()==='e'){e.preventDefault();e.stopImmediatePropagation();openHome();}},true);
     if(root.addEventListener)root.addEventListener('pagehide',()=>{if(standalone(state())&&checkpointEligible(world()))saveCheckpoint();});
     if(root.document)root.document.addEventListener('visibilitychange',()=>{if(root.document.hidden&&standalone(state())&&checkpointEligible(world()))saveCheckpoint();});

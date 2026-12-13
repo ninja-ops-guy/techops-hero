@@ -79,7 +79,7 @@
     if (!c) return null;
     const dashReady = c.dash && !c.dash.spent && c.time <= c.dash.until;
     if (!c.grab && !c.attack && !c.hits && !dashReady && c.stunUntil <= c.time) return null;
-    return { hint:c.grab ? '← / → THROW · ↑ LAUNCH · ↓ SLAM' : c.stunUntil > c.time ? 'RECOVER' : dashReady ? 'DASH → ATTACK TO GRAB' : c.attack && c.attack.kind && c.attack.kind.startsWith('air') ? 'AIR COMBO · THREE HITS MAX' : '↑ / ↓ AIM · JUMP TO FOLLOW', age:c.time - c.lastInput, lastHit:c.lastHit };
+    return { hint:c.grab ? '← / → THROW · ↑ LAUNCH · ↓ SLAM' : c.stunUntil > c.time ? 'RECOVER' : dashReady ? 'DASH → ATTACK TO GRAB' : c.attack?.kind==='bicycle-kick'?'BICYCLE · THREE AIR HITS MAX':c.attack?.kind==='air-down'?'DOWN LIGHT · AIM BELOW':c.attack && c.attack.kind && c.attack.kind.startsWith('air') ? 'AIR COMBO · THREE HITS MAX' : '↑ / ↓ AIM · JUMP TO FOLLOW', age:c.time - c.lastInput, lastHit:c.lastHit };
   }
   function drawNight(ctx, n, options) {
     if (!handles(n)) return false;
@@ -87,7 +87,7 @@
     options = options || {};
     const view = viewport(ctx.canvas), l = layout(view), d = options.district || {}, now = Number(options.now) || 0;
     const guide = root.TechOpsGameplayExperience;
-    const status = guide && guide.streetStatus(n) || (n.clear ? 'STREET SECURED' : 'HOSTILES ' + (n.enemies || []).filter(e => e.alive).length);
+    const status = options.status || guide && guide.streetStatus(n) || (n.clear ? 'STREET SECURED' : 'HOSTILES ' + (n.enemies || []).filter(e => e.alive).length);
     const combat = combatModel(n), audio = root.TechOpsCombatAudio;
     const caption = audio && typeof audio.caption === 'function' ? audio.caption(n) : '';
     const receipt = { mode:'night', viewport:view, bodyFont:BODY, headingFont:HEADING, panels:[], text:[], menu:l.menu, blocked:false };
@@ -112,9 +112,9 @@
       text(ctx, 'HP ' + hp, leftX + 8, l.top + 19, hp > 35 ? '#b0f0b6' : '#ff91a3', true);
       ctx.fillStyle = '#304053'; ctx.fillRect(leftX + 73, l.top + 9, hpWidth, 10);
       ctx.fillStyle = hp > 35 ? '#7ee787' : '#ff6b81'; ctx.fillRect(leftX + 73, l.top + 9, hpWidth * hp / 100, 10);
-      text(ctx, 'FOCUS', leftX + 8, l.top + 40);
+      text(ctx, 'F '+Math.round(root.TechOpsNightCombat?.focus?.(n)||0), leftX + 8, l.top + 40);
       const pipWidth = Math.max(3, Math.min(11, (l.left - 76) / 6 - 3));
-      for (let i = 0; i < 6; i++) { ctx.fillStyle = i < Math.min(Number(n.combo) || 0, 6) ? (n.perfectT > now ? '#ffd24a' : '#7ec8ff') : '#304053'; ctx.fillRect(leftX + 64 + i * (pipWidth + 3), l.top + 30, pipWidth, 9); }
+      for (let i = 0; i < 6; i++) { ctx.fillStyle = i < (root.TechOpsNightCombat?.focus?.(n)||0)*6/100 ? (n.perfectT > now ? '#ffd24a' : '#7ec8ff') : '#304053'; ctx.fillRect(leftX + 64 + i * (pipWidth + 3), l.top + 30, pipWidth, 9); }
       text(ctx, cashText, leftX + 8, l.top + 63, '#98e7ab');
       if (comboText) { ctx.textAlign = 'right'; text(ctx, comboText, leftX + l.left - 8, l.top + (separateCombo ? 81 : 63), n.perfectT > now ? '#ffd24a' : '#d8e7f5'); ctx.textAlign = 'left'; }
       // A short header keeps clock, threat and location on distinct baselines.

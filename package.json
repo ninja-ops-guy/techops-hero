@@ -7,6 +7,7 @@
     "lint": "node scripts/check_js_syntax.js",
     "review:guide": "node scripts/generate_review_guide.js",
     "review:check": "node scripts/generate_review_guide.js --check && node test_review_contracts.js",
+    "test:browser:fieldcraft": "node scripts/fieldcraft_browser.mjs",
     "test:browser:revision": "node scripts/revision_acceptance_browser.mjs",
     "test:browser:coldstart": "node test_cold_start_reliability.mjs",
     "test:browser:quality": "node scripts/quality_acceptance_browser.mjs",
@@ -14,7 +15,15 @@
     "test:browser:act4": "node scripts/act4_acceptance_browser.mjs",
     "release:assess": "node scripts/quality_release_receipt.mjs",
     "release:r1:assess": "node scripts/quality_release_receipt.mjs",
-    "runtime-bot": "node --check scripts/runtime_bot_v13.mjs && node scripts/runtime_bot_v13.mjs"
+    "runtime-bot": "node --check scripts/runtime_bot_v13.mjs && node scripts/runtime_bot_v13.mjs",
+    "arena:prototype": "node arena/server.cjs",
+    "test:arena": "node --test arena/test.cjs arena/*.test.cjs",
+    "test:browser:arena": "node scripts/arena_pvp_browser.mjs",
+    "test:browser:arena-core": "node scripts/arena_core_browser.mjs",
+    "test:browser:arena-advanced": "node scripts/arena_advanced_browser.mjs",
+    "arena:private": "node arena/private.cjs",
+    "arena:lan": "node arena/private.cjs --lan",
+    "test:browser:practice": "node scripts/combat_lab_browser.mjs && node scripts/combat_drills_browser.mjs && node scripts/night_character_skills_browser.mjs && node scripts/felicia_specials_browser.mjs && node scripts/night_progression_browser.mjs"
   },
   "devDependencies": {
     "playwright": "1.55.1"

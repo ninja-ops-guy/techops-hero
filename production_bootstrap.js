@@ -1,4 +1,4 @@
-/* TechOps Hero — production runtime bootstrap v48.
+/* TechOps Hero — production runtime bootstrap v55.
  * Infrastructure / Night / Good Boys production stack only. Story Bible campaign
  * completion is loaded by campaign_late_game_bootstrap.js after canonical
  * campaign and native Act II dependencies exist, eliminating duplicate loaders.
@@ -7,7 +7,7 @@
 (function(root){
   "use strict";
   if(!root||root.TechOpsProductionBootstrap)return;
-  var VERSION=54,BUILD="20261130-world-depth",started=false,done=false;
+  var VERSION=55,BUILD="20261212-arena-r1",started=false,done=false;
   var FILES=[
     "runtime_mode_shell.js",
     "production_asset_registry.js",
@@ -16,9 +16,13 @@
     "state_validator.js",
     "runtime_combat_audio.js",
     "runtime_hud.js",
+    "night_progression.js",
+    "arena/k-fighter.js",
+    "night_combat_lab.js",
     "night_combat.js",
     "night_move_atlas.js",
     "night_move_visuals.js",
+    "iona_nightwalker.js",
     "runtime_scene_art.js",
     "good_dogs_retro.js",
     "runtime_world_depth.js",

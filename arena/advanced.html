@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d18">
+<title>Night Walker · Private Arena</title>
+<style>
+:root{color-scheme:dark;--ink:#f0f7ff;--muted:#aec0d2;--teal:#65f9d7;--gold:#ffb16e;--edge:#334358;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at 25% 25%,#112537,transparent 60%),#070d18;color:var(--ink);font:1rem/1.4 system-ui,sans-serif;min-height:100vh}
+main{max-width:1110px;margin:auto;padding:max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+header,.actions,.eyebrow,.split,.room,.brand,.board,.line{display:flex;align-items:center}
+header,.split,.line{justify-content:space-between}
+header{margin:14px 0 24px}
+.brand{gap:14px}
+.brand svg{width:40px;fill:var(--teal)}
+.eyebrow,.label,label,.tag{font:700 .78rem/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.eyebrow{color:var(--teal);gap:7px}
+h1,h2,p{margin:0}
+h1,h2,.title{font:italic 950 2rem/1 system-ui,sans-serif;letter-spacing:-.055em;text-transform:uppercase}
+h1{font-size:clamp(1.25rem,3vw,2.25rem)}
+h1 span{color:var(--teal)}
+.tag{display:flex;gap:9px;align-items:center;border:1px solid #3e6868;color:var(--teal);background:#0d252b;padding:8px 12px;border-radius:5px}
+.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,31%);border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:#101a29;box-shadow:0 22px 52px #0004}
+.screen{position:relative;min-width:0;display:flex;flex-direction:column;justify-content:center;background:#09121f}
+canvas{width:100%;height:auto;display:block}
+body:not(.playing) canvas{position:absolute;height:100%;object-fit:cover;object-position:58% 50%}
+#intro{position:relative;padding:clamp(20px,3vw,40px);display:flex;flex-direction:column;justify-content:space-between;min-height:420px;flex:1;background:linear-gradient(102deg,#030912c9,transparent 62%),linear-gradient(transparent 65%,#020811d9);text-shadow:0 2px 12px #000;pointer-events:none}
+#intro .eyebrow{color:#ffbd85}
+#intro .title{font-size:clamp(3.1rem,6vw,5.4rem);line-height:.96;margin:14px 0}
+#intro .title span{display:block;color:var(--teal)}
+#intro .location{font:700 .8rem var(--mono);text-transform:uppercase;letter-spacing:.15em}
+#intro .location span{color:var(--gold)}
+#lobby{padding:25px;align-self:center}
+label{display:block;color:var(--muted);margin-bottom:8px}
+button,select,input{font:inherit;min-height:46px;min-width:0;padding:10px 14px;border-radius:6px;border:1px solid #465a71;background:#142234;color:var(--ink)}
+button,select{cursor:pointer;font-weight:700}
+select,input{width:100%;background:#09131f}
+button:hover,select:hover{border-color:var(--teal);background:#193644}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:active{box-shadow:0 0 0 2px var(--teal) inset}
+select{font-size:1.15rem}
+.primary{background:var(--teal);border-color:var(--teal);color:#052023}
+.primary:hover{background:#acfbea}
+#create,#resume{width:100%;margin-top:12px}
+#resume{color:var(--teal)}
+#code{text-transform:uppercase;letter-spacing:.08em;font:700 1rem var(--mono)}
+#kit{white-space:pre-line;font-size:.92rem;line-height:1.6;min-height:3.4em;margin:10px 0 4px;color:#d1deec}
+.sep{display:flex;align-items:center;gap:12px;color:var(--muted);font:700 .78rem var(--mono);margin:20px 0}
+.sep:before,.sep:after{content:"";height:1px;background:var(--edge);flex:1}
+.room,.actions{gap:8px}
+.actions{flex-wrap:wrap;margin:15px 0}
+#status{flex:1 1 225px;color:#dbe8f6;font-size:.95rem}
+#copy{font-size:.9rem}
+#leave{color:#ffd3ae}
+#help{padding-top:18px;border-top:1px solid var(--edge);font-size:.92rem;color:#c5d1df}
+summary{font-weight:700;cursor:pointer;width:max-content;color:var(--ink);padding:8px 0}
+#help div{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;padding:7px 0 12px}
+footer{color:var(--muted);font-size:.82rem;margin-top:12px}
+strong{color:var(--ink)}
+kbd{font:700 .85em var(--mono);color:var(--teal)}
+.playing main{max-width:1010px;padding-top:max(6px,env(safe-area-inset-top))}
+.playing header{margin:7px 0 15px}
+.playing .stage,.waiting .stage{display:block}
+.playing #intro,body:not(.playing) #controls{display:none}
+.waiting #intro{min-height:min(46vw,430px)}
+#board{display:grid;grid-template-columns:1fr auto 1fr;padding:12px 16px;gap:20px;align-items:center;background:linear-gradient(#101e31,#09111e)}
+.pilot{min-width:0;color:var(--teal);--accent:var(--teal)}
+.pilot:last-child{--accent:var(--gold);color:var(--gold)}
+.pilot:last-child .line{flex-direction:row-reverse}
+.pilot:last-child .track{transform:scaleX(-1)}
+.pilot .line{gap:4px;flex-wrap:wrap;font:700 1rem var(--mono)}
+.pilot .hp{color:white}
+.track{height:10px;background:#263748;margin:5px 0;border-radius:2px;overflow:hidden}
+.track i{display:block;background:var(--accent);height:100%}
+.pilot .resources{font-size:.85rem;color:var(--muted)}
+#clock{text-align:center;color:var(--muted);font:700 .8rem var(--mono)}
+#clock b{color:var(--ink);font-size:1.8rem;line-height:1;display:block}
+#controls{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:12px 0 18px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pad button{display:flex;justify-content:center;gap:9px;align-items:center;padding:6px 2px;touch-action:none;min-height:48px}
+.pad button:active{background:#367e78}
+.pad:last-child kbd{color:var(--gold)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:830px){
+  main{max-width:720px;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+  .stage{display:block}
+  #intro{min-height:min(52vw,324px)}
+  #intro .title{font-size:clamp(2.3rem,8.8vw,4rem)}
+  #intro .location,#intro .eyebrow{font-size:.7rem}
+  #lobby{padding:18px}
+  #kit{min-height:0;margin:8px 0}
+  .sep{margin:14px 0}
+  header{margin:4px 0 18px}
+  #controls{gap:10px}
+  .pad button{gap:4px;font-size:.9rem}
+  .pad kbd{display:none}
+}
+@media(max-width:610px){
+  .tag{font-size:.67rem;letter-spacing:.05em;padding:6px}
+  .brand{gap:8px}
+  .brand svg{width:28px}
+  .eyebrow{font-size:.7rem}
+  #intro{padding:15px;min-height:180px}
+  #intro .location{font-size:.63rem}
+  #intro .title{margin:9px 0}
+  #lobby{padding:16px}
+  #board{gap:6px;padding:9px 8px}
+  #clock{font-size:.72rem}
+  #clock b{font-size:1.25rem}
+  .pilot .line{font-size:.8rem}
+  .pilot .resources{font-size:.72rem}
+  #controls{grid-template-columns:1fr;gap:7px}
+  .pad button{min-height:50px;font-size:.92rem}
+  #help div{grid-template-columns:1fr}
+  #status{font-size:.85rem;flex-basis:190px}
+  .actions{margin:10px 0}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:620px){
+  .playing main{max-width:1100px;padding-top:max(4px,env(safe-area-inset-top))}
+  .playing header{display:none}
+  .playing .shell{display:grid;grid-template-columns:minmax(116px,16%) 1fr minmax(116px,16%);align-items:center;gap:7px}
+  .playing .stage{grid-column:2;grid-row:1}
+  .playing #controls{display:contents}
+  .pad{grid-template-columns:repeat(2,minmax(0,1fr));grid-row:1;gap:4px}
+  [data-key=right]{grid-row:1;grid-column:2}
+  [data-key=up]{grid-row:2;grid-column:1}
+  [data-key=down]{grid-row:2;grid-column:2}
+  .pad button{min-height:60px;font-size:.85rem}
+  .pad kbd{display:none}
+  #board{gap:8px;padding:5px 10px}
+  .pilot .line{font-size:.83rem}
+  .pilot .resources{font-size:.73rem}
+  .actions{margin:5px 0}
+  #status{font-size:.85rem}
+  .playing canvas{max-height:calc(100dvh - 126px - env(safe-area-inset-bottom));object-fit:contain}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 44 44" aria-hidden="true"><path d="M24 0 27 15 44 18 29 25 25 44 18 29 0 26 16 18Z"/><path fill="#070d18" d="m24 10-2 10-11 5 12-2 1 10 2-11 9-3-10 1Z"/></svg>
+    <div><div class="eyebrow">TechOps Hero</div><h1>Night <span>Walker</span></h1></div>
+  </div>
+  <div class="tag">Local 1v1</div>
+</header>
+<div class="shell">
+<section class="stage" aria-label="Private arena">
+  <div class="screen">
+    <div id="board" hidden>
+      <div class="pilot"><div class="line"><span class="name"></span><span class="hp"></span></div><div class="track"><i></i></div><div class="resources line"><span class="focus"></span><span class="won"></span></div></div>
+      <div id="clock"><span></span><b></b></div>
+      <div class="pilot"><div class="line"><span class="name"></span><span class="hp"></span></div><div class="track"><i></i></div><div class="resources line"><span class="focus"></span><span class="won"></span></div></div>
+    </div>
+    <canvas id="arena" width="960" height="420" aria-label="Fighter preview at Long Wharf"></canvas>
+    <div id="intro">
+      <div><div class="eyebrow">First to two wins</div><h2 class="title">Private <span>Arena</span></h2></div>
+      <div class="location">Long Wharf <span> / </span> Pier 7</div>
+    </div>
+  </div>
+  <div id="lobby">
+    <label for="character">Choose your fighter</label>
+    <select id="character" aria-describedby="kit"><option value="mike">Mike</option><option value="k">K</option><option value="iona">Iona</option><option value="felicia">Felicia</option></select>
+    <p id="kit" aria-live="polite"></p>
+    <button id="create" class="primary">Create room</button>
+    <button id="resume" hidden>Resume room</button>
+    <div class="sep">OR</div>
+    <label for="code">Room code</label>
+    <div class="room"><input id="code" placeholder="8 characters" maxlength="8" autocapitalize="characters" spellcheck="false" autocomplete="off"><button id="join">Join</button></div>
+  </div>
+</section>
+<div id="controls" role="group" aria-label="Combat controls">
+  <div class="pad">
+    <button data-key="left" aria-label="Move left"><kbd>A</kbd>← Left</button>
+    <button data-key="up"><kbd>W</kbd>Aim up</button>
+    <button data-key="right" aria-label="Move right"><kbd>D</kbd>Right →</button>
+    <button data-key="dash"><kbd>Shift</kbd>Dash</button>
+    <button data-key="down"><kbd>S</kbd>Aim down</button>
+    <button data-key="jump"><kbd>Space</kbd>Jump</button>
+  </div>
+  <div class="pad">
+    <button data-key="light"><kbd>E</kbd>Light</button>
+    <button data-key="heavy"><kbd>J</kbd>Heavy</button>
+    <button data-key="block"><kbd>Q</kbd>Block</button>
+    <button data-key="special1"><kbd>H</kbd>Spec 1</button>
+    <button data-key="special2"><kbd>Y</kbd>Spec 2</button>
+    <button data-key="grab"><kbd>G</kbd>Grab</button>
+  </div>
+</div>
+</div>
+<div class="actions">
+  <p id="status" role="status" aria-live="polite">Open this address in two browsers on the same device. Create a room and enter its code in the other browser.</p>
+  <button id="copy" hidden>Copy code</button>
+  <button id="ready" class="primary" hidden>Ready for next round / rematch</button>
+  <button id="leave" hidden>Leave room</button>
+</div>
+<p id="health" class="sr" aria-label="Fighter health"></p>
+<div id="help"><details><summary>Controls &amp; combos</summary>
+  <div>
+  <p><strong>Movement</strong> · Use <kbd>A/D</kbd> to move and <kbd>W/S</kbd> to aim, or use the arrow keys. Press <kbd>Space</kbd> to jump and again to double jump. Use <kbd>Shift</kbd> to dash. Hold down and dash to slide or gravity cancel in the air.</p>
+  <p><strong>Combat</strong> · Press <kbd>E</kbd> for light, <kbd>J</kbd> for heavy, <kbd>Q</kbd> to block or <kbd>G</kbd> to grab. Time three light hits to launch your opponent. Jump after contact to follow.</p>
+  <p><strong>Specials</strong> · Build Focus by landing hits. Special 1 <kbd>H</kbd> costs 16 Focus and Special 2 <kbd>Y</kbd> costs 24. <span id="specials"></span></p>
+  <p><strong>Touch</strong> · Hold movement with one thumb and attack with the other. Rotate to landscape for split controls. The countdown ends before controls activate.</p>
+  </div>
+</details></div>
+<footer>Private playtest · Provisional art and balance · No campaign progress or rewards</footer>
+</main>
+<script src="/advanced-input.js"></script>
+<script src="/advanced-moves.js"></script>
+<script src="/k-fighter.js"></script>
+<script src="/arena-view.js"></script>
+<script src="/advanced-client.js"></script>
+</body>
+</html>
