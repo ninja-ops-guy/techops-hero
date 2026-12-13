@@ -236,7 +236,7 @@
       if(root.TechOpsNightwalkerRuntime)options.unshift({t:'NIGHTWALKER — West Annex field report',f:()=>{if(root.closeDlg)root.closeDlg();root.TechOpsNightwalkerRuntime.enterBrowser();}});
       if(root.TechOpsDeadAirRuntime)options.unshift({t:'NIGHTWALKER — Dead Air at Pier 7',f:()=>{if(root.closeDlg)root.closeDlg();root.TechOpsDeadAirRuntime.enterBrowser();}});
       if(root.TechOpsCombatLab)options.unshift({t:'Combat Lab — training & arena',f:()=>root.TechOpsCombatLab.menu(openCampaign)});
-      return dialog('AFTER HOURS — STANDALONE RUN','<b>Combat Lab</b> includes six guided drills, free training and AI matches. Return to a safe street before starting.<br><br>Your Night route and field reports save separately from the Day campaign.',options);
+      return dialog('AFTER HOURS — STANDALONE RUN','<b>Combat Lab</b> includes six guided drills, free training and AI matches. Return to a safe street before starting.<br><br>Your Night route saves separately from the Day campaign. Each field report has its own save.',options);
     }
     const c=campaignState();if(!c)return dialog('NIGHT WALKER // CAMPAIGN','Campaign data is unavailable. Your progress has not been changed.',[{t:'Back',f:root.closeDlg}]);
     const f=c.flags,options=[],evidence=c.evidence&&c.evidence.ghostIdentityEvidence;let text;
