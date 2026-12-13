@@ -28,7 +28,7 @@ assert.ok(/function drawNightPlayerAtlas/.test(nightHooks) && /PLAYER_ATLAS/.tes
 assert.ok(/loadNightReference/.test(world));
 assert.ok(/night_walker_reference_v1\.js/.test(world));
 assert.ok(/night_reference_visuals\.js/.test(world));
-assert.ok(/var VERSION = 3/.test(reference));
+assert.ok(/var VERSION = 5/.test(reference));
 assert.ok(/root\.drawNightPlayerAtlas = drawReferenceNightWalker/.test(reference),
   "production Night mode must override the daytime PLAYER_ATLAS consumer");
 assert.ok(!/typeof\s+PLAYER_ATLAS/.test(reference) && !/\bplayerImg\b/.test(reference),

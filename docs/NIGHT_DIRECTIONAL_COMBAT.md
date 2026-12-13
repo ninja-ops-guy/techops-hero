@@ -1,5 +1,11 @@
 # Night Crawler: directional combat and movement combos
 
+The December 12, 2026 [fighting-sprite review candidate](production/FIGHTING-SPRITE-FLOW.md)
+adds smooth pose articulation and an explicit buffered punch link. A confirmed
+ground jab can continue to cross, then launcher, when a fresh neutral PUNCH is
+queued in the final 120 ms of recovery. The original 260–500 ms rhythm bonuses
+remain separate. This candidate is staged above PR #187 and is not deployed.
+
 Integrated in PR #29 on main `a7fa4066a4945bbcdc9d3e1259f61f2c18e3223b`,
 preserving the consolidated Night lifecycle and Good Dogs HUD. The September 13
 visual/combat integration adds movement gestures and an authored move atlas; see

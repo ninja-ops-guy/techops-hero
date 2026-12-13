@@ -2,7 +2,7 @@
  * step; it owns no timer, input listener, renderer wrapper or campaign state. */
 (function(root){
   'use strict';
-  const RULES=Object.freeze({beatMin:260,beatMax:500,chainLife:900,windup:70,recovery:230,buffer:65,grabLife:1600,stun:240,maxAirHits:3,grabReach:58,doubleTap:260,dashGrabWindow:340,followVertical:155});
+  const RULES=Object.freeze({beatMin:260,beatMax:500,chainLife:900,windup:70,recovery:230,buffer:65,linkBuffer:120,grabLife:1600,stun:240,maxAirHits:3,grabReach:58,doubleTap:260,dashGrabWindow:340,followVertical:155});
   let nextEnemyId=0;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function active(n){return !!n&&Array.isArray(n.enemies)&&typeof n.district==='string'&&!n._v736&&!n._sector04&&n.district!=='waldo';}
@@ -37,6 +37,7 @@
   }
   function direction(k){return k.arrowup||k.w?'up':k.arrowdown||k.s?'down':k.arrowleft||k.a?'left':k.arrowright||k.d?'right':null;}
   function faceInput(n,k){if(k.arrowleft||k.a)n.face=-1;else if(k.arrowright||k.d)n.face=1;}
+  function inputFace(n,k){return k.arrowleft||k.a?-1:k.arrowright||k.d?1:n.face||1;}
   const MOVES=Object.freeze({
     'felicia-notes':Object.freeze({actor:'felicia',damage:9,reach:420,windup:100,recovery:580,contacts:Object.freeze([100,230,360]),focus:35,notes:true,visual:'cross'}),
     'felicia-missile':Object.freeze({actor:'felicia',damage:52,reach:550,windup:900,recovery:1120,focus:70,missile:true,groundOnly:true,visual:'jab'}),
@@ -88,8 +89,9 @@
     const c=state(n);if(c.grab||n.dashT>0||c.stunUntil>c.time)return false;
     if(c.attack){
       const a=c.attack,entry=root.TechOpsNightProgression?.selected(n,slot);
-      if(c.time-a.at>=a.duration-RULES.buffer&&!a.buffer&&entry&&has(n,entry[0]))
-        a.buffer={specialSlot:slot,keys:Object.assign({},readInput(k)),actor:actor(n),skill:entry[0]};
+      const keys=readInput(k);
+      if((!a.actor||a.actor===actor(n))&&c.time-a.at>=a.duration-RULES.buffer&&!a.buffer&&entry&&has(n,entry[0]))
+        a.buffer={specialSlot:slot,keys:Object.assign({},keys),face:inputFace(n,keys),actor:actor(n),skill:entry[0]};
       return false;
     }
     const entry=root.TechOpsNightProgression?.selected(n,slot);
@@ -99,8 +101,9 @@
     // Failed prerequisites must not consume the slide or gravity window.
     if(c.slide&&!cancelSlide(n))return false;
     if(c.gravity)c.gravity=null;
+    if(buffered&&buffered.face)n.face=buffered.face;
     faceInput(n,buffered?k:readInput(k));gainFocus(n,-move.focus);c.dash=null;c.lastInput=c.time;
-    c.attack={kind:entry[1].move,stage:0,beat:false,at:c.time,hit:false,contactIndex:0,connected:false,launch:!!move.launch,windup:move.windup,duration:Math.max((move.contacts?.at(-1)||move.windup)+45,move.recovery*(root.TechOpsNightProgression?.modifiers(n).recovery||1)),face:n.face||1};
+    c.attack={kind:entry[1].move,actor:actor(n),stage:0,beat:false,at:c.time,hit:false,contactIndex:0,connected:false,launch:!!move.launch,windup:move.windup,duration:Math.max((move.contacts?.at(-1)||move.windup)+45,move.recovery*(root.TechOpsNightProgression?.modifiers(n).recovery||1)),face:n.face||1};
     if(move.missile){const e=target(n,{},false,{face:n.face,reach:move.reach});c.attack.impactX=clamp(e?e.x+e.w/2:n.x+n.w/2+(n.face||1)*220,30,1770);c.attack.impactY=e?e.y+e.h/2:n.y+n.h-17;}
     if(move.evade)n.ifr=Math.max(n.ifr||0,move.evade);n.jabAnim=20;event(n,'special',null,{kind:entry[1].move});say(n,entry[1].name+' · −'+move.focus+' FOCUS');return true;
   }
@@ -142,7 +145,7 @@
     if(g.air){const ec=enemy(e);ec.airHits=RULES.maxAirHits;ec.locked=true;if(dir==='down')ec.vy=10;}
     else if(dir==='down')enemy(e).locked=true;
     damage(n,e,dir==='up'?16:dir==='down'?22:24,'throw');
-    c.attack={kind:dir==='up'?'throw-up':dir==='down'?'throw-down':'throw',at:c.time,hit:true,connected:true,launch:dir!=='down',stage:0,duration:270,face:sign};
+    c.attack={kind:dir==='up'?'throw-up':dir==='down'?'throw-down':'throw',actor:actor(n),at:c.time,hit:true,connected:true,launch:dir!=='down',stage:0,duration:270,face:sign};
     n.jabAnim=17;c.hits++;c.lastHit=c.time;n.combo=c.hits;n.comboT=wallClock()+RULES.chainLife;
     say(n,dir==='up'?'LAUNCH · JUMP + ATTACK':dir==='down'?'SLAM':'THROW · LINE THEM UP');return true;
   }
@@ -154,11 +157,28 @@
     k=readInput(k);
     if(c.slide&&!cancelSlide(n))return false;
     if(c.grab)return throwHeld(n,direction(k)||((n.face||1)<0?'left':'right'));
-    if(c.attack){const age=c.time-c.attack.at;if(age>=c.attack.duration-RULES.buffer&&!c.attack.buffer)c.attack.buffer={at:c.time,keys:Object.assign({},k),action};return false;}
+    if(c.attack){
+      const a=c.attack,age=c.time-a.at;
+      if(a.buffer||a.actor&&a.actor!==actor(n))return false;
+      const queued={at:c.time,keys:Object.assign({},k),action,actor:actor(n),face:inputFace(n,k),grounded:!!n.onGround};
+      const window=bufferedStage(n,a,queued)?RULES.linkBuffer:RULES.buffer;
+      if(age>=a.duration-window){queued.requiresLink=age<a.duration-RULES.buffer;a.buffer=queued;}
+      return false;
+    }
     return begin(n,k,c.time,action);
   }
-  function begin(n,k,pressedAt,action='legacy'){
-    const c=state(n);faceInput(n,k);
+  // An explicit neutral punch can link a confirmed ground jab/cross through
+  // its one input slot. Confirmed links have a 120ms input window so touch
+  // presses can be received before recovery ends; other actions keep 65ms.
+  // This selects the next move, not a rhythm bonus: original beat timing stays.
+  function bufferedStage(n,a,q){
+    const c=state(n);
+    if(a.action!=='punch'||q.action!=='punch'||!a.connected||!a.groundContact||!a.grounded||!q.grounded||!n.onGround||
+      direction(q.keys)||q.face!==a.face||q.actor!==a.actor||a.actor!==actor(n)||c.gravity||c.lastHit<0||c.time-c.lastHit>=RULES.chainLife)return 0;
+    return a.kind==='jab'?1:a.kind==='cross'?2:0;
+  }
+  function begin(n,k,pressedAt,action='legacy',buffered=null){
+    const c=state(n);if(buffered)n.face=buffered.face;faceInput(n,k);
     const dir=direction(k),implicit=action==='legacy'&&n.onGround&&(dir==='left'||dir==='right');
     const dashGrab=c.dash&&!c.dash.spent&&c.time<=c.dash.until&&n.onGround&&dir!=='up'&&dir!=='down'&&(n.face||1)===c.dash.face;
     const e=(action==='grab'||implicit||dashGrab)?target(n,k,true):null;
@@ -171,7 +191,7 @@
     const gap=pressedAt-c.lastInput,connected=c.lastHit>=0&&c.time-c.lastHit<RULES.chainLife;
     const beat=connected&&gap>=RULES.beatMin&&gap<=RULES.beatMax+(root.TechOpsNightProgression?.modifiers(n).combo||0);
     const eq=!n._combatLab&&root.v733&&root.v733.equipped?root.v733.equipped():[];
-    const stage=beat?(c.stage+1)%3:0;
+    const linked=!!(connected&&buffered&&buffered.stage),stage=linked?buffered.stage:beat?(c.stage+1)%3:0;
     const f=c.follow,fe=f&&f.enemy,fec=fe&&enemy(fe);
     const followAir=!!(f&&f.engaged&&fe&&fe.alive&&n.enemies.includes(fe)&&fec.air&&!fec.locked&&Math.abs((fe.y+fe.h)-(n.y+n.h))<RULES.followVertical);
     const groundedCancel=!!(c.gravity&&action!=='grab');if(groundedCancel)c.gravity=null;
@@ -180,7 +200,7 @@
     else if(action==='kick')kind=dir==='up'?'rising-kick':dir==='down'?'sweep':'kick';
     else kind=dir==='up'?'uppercut':dir==='down'?'low':stage===2||stage===1&&eq.includes('pivot')?'launcher':stage===1?'cross':'jab';
     const move=MOVES[kind];c.lastInput=pressedAt;
-    c.attack={kind,stage,beat,at:c.time,hit:false,contactIndex:0,connected:false,launch:!!move.launch,windup:move.windup,duration:Math.max((move.contacts?.at(-1)||move.windup)+45,move.recovery*(root.TechOpsNightProgression?.modifiers(n).recovery||1)),face:n.face||1};
+    c.attack={kind,actor:actor(n),action,grounded:!!n.onGround,linked,stage,beat,at:c.time,hit:false,contactIndex:0,connected:false,launch:!!move.launch,windup:move.windup,duration:Math.max((move.contacts?.at(-1)||move.windup)+45,move.recovery*(root.TechOpsNightProgression?.modifiers(n).recovery||1)),face:n.face||1};
     n.jabAnim=16;n.jabStage=stage+1;n.lastJab=wallClock();event(n,'windup',null,{kind});return true;
   }
   // A confirmed launcher may cancel recovery into a player-requested jump.
@@ -245,6 +265,7 @@
     else{c.hits++;c.stage=a.stage;c.beat=a.beat;c.lastHit=c.time;n.combo=c.hits;n.comboT=wallClock()+RULES.chainLife;if(a.beat)n.perfectT=wallClock()+550;}
     if(eq.includes('orbital')&&(ec.air||move.launch)){e.marked=true;value+=4;}
     a.connected=damage(n,e,value,a.kind,{guarded:!!shield})&&!shield;
+    a.groundContact=a.connected&&!ec.air;
     if(a.connected&&!move.focus)gainFocus(n,8+(a.beat?4:0)+(has(n,'ionaRhythm')&&['jab','cross','low','air','air-down'].includes(a.kind)?4:0));
     if(a.connected&&c.follow&&c.follow.enemy===e)c.follow=null;
     if(move.focus)say(n,Object.values(root.TechOpsNightProgression?.SKILLS||{}).find(s=>s.move===a.kind)?.name||'SPECIAL');
@@ -268,7 +289,7 @@
       e.kb=a.face*3;ec.stunUntil=c.time+420;ec.recoverUntil=c.time+420;say(n,'LOW SWEEP');
     }else{
       e.kb=a.face*(shield?1.5:3);ec.stunUntil=c.time+(a.beat?360:RULES.stun);
-      if(!shield)say(n,move.low?'LOW STRIKE':a.beat?'ON BEAT · '+(a.stage===1?'CROSS':'JAB'):'JAB · TAP ON THE GOLD BEAT');
+      if(!shield)say(n,move.low?'LOW STRIKE':a.beat?'ON BEAT · '+(a.stage===1?'CROSS':'JAB'):a.linked?'CROSS · TAP AGAIN NEAR RECOVERY':'JAB · TAP ON THE GOLD BEAT');
     }
     if(eq.includes('telemetry')&&c.hits>=5)e.showHp=wallClock()+4000;
     if(a.beat&&eq.includes('intercept'))e.exposed=wallClock()+2500;
@@ -279,7 +300,23 @@
     if(c.slide&&c.time>=c.slide.until)c.slide=null;
     if(n.onGround){c.gravity=null;c.gravityUsed=false;}else if(c.gravity&&c.time>=c.gravity.until)c.gravity=null;
     if(c.grab){const g=c.grab,ec=enemy(g.enemy),dir=direction(k);if(!g.enemy.alive||!n.enemies.includes(g.enemy)||c.time-g.at>RULES.grabLife){ec.held=false;ec.stunUntil=c.time+180;c.grab=null;event(n,'escape',g.enemy);}else{g.enemy.x=clamp(n.x+(n.face>0?n.w+3:-g.enemy.w-3),0,1800-g.enemy.w);g.enemy.y=n.y+n.h-g.enemy.h;ec.stunUntil=c.time+180;if(!dir)g.armed=true;if(g.pending)throwHeld(n,g.pending);else if(dir&&(g.armed||dir!==g.entry))throwHeld(n,dir);}}
-    if(c.attack){const a=c.attack,age=c.time-a.at;n.jabAnim=Math.max(1,(a.duration-age)/16);const move=MOVES[a.kind]||{};if(move.actor&&actor(n)!==move.actor)a.finished=true;const contacts=a.hit&&a.contactIndex===undefined?[]:move.contacts||[a.windup||RULES.windup];while(!a.finished&&(a.contactIndex||0)<contacts.length&&age>=contacts[a.contactIndex||0]){a.hit=true;strike(n,a);a.contactIndex=(a.contactIndex||0)+1;}if(age>=a.duration){const queued=a.buffer;c.attack=null;n.jabAnim=0;if(queued&&c.stunUntil<=c.time){if(queued.specialSlot){if(actor(n)===queued.actor&&root.TechOpsNightProgression?.selected(n,queued.specialSlot)?.[0]===queued.skill)special(n,queued.specialSlot,queued.keys,true);}else begin(n,queued.keys,queued.at,queued.action);}}}
+    if(c.attack){
+      const a=c.attack,age=c.time-a.at,move=MOVES[a.kind]||{};n.jabAnim=Math.max(1,(a.duration-age)/16);
+      if(a.actor&&actor(n)!==a.actor||move.actor&&actor(n)!==move.actor){a.finished=true;a.buffer=null;clearChain(n);}
+      const contacts=a.hit&&a.contactIndex===undefined?[]:move.contacts||[a.windup||RULES.windup];
+      while(!a.finished&&(a.contactIndex||0)<contacts.length&&age>=contacts[a.contactIndex||0]){a.hit=true;strike(n,a);a.contactIndex=(a.contactIndex||0)+1;}
+      if(age>=a.duration){
+        const queued=a.buffer;c.attack=null;n.jabAnim=0;
+        if(queued&&queued.actor===actor(n)&&n.hp>0&&!n.block&&c.stunUntil<=c.time){
+          if(queued.specialSlot){
+            if(root.TechOpsNightProgression?.selected(n,queued.specialSlot)?.[0]===queued.skill)special(n,queued.specialSlot,queued.keys,{face:queued.face});
+          }else{
+            const stage=bufferedStage(n,a,queued);
+            if(!queued.requiresLink||stage)begin(n,queued.keys,queued.at,queued.action,{face:queued.face,stage});
+          }
+        }
+      }
+    }
     tickNotes(n,dt);
     followAir(n,dt,k);
     if(c.time-c.lastHit>RULES.chainLife)clearChain(n);c.fx=c.fx.filter(e=>c.time-e.time<650);
@@ -315,7 +352,7 @@
       else{const swing=calm?.3:Math.sin(weaponAge/45)*1.2;ctx.rotate(swing);ctx.strokeStyle='#9ee8d0';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(27,-4);ctx.stroke();ctx.strokeStyle='#bac7cf';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(27,-4);ctx.lineTo(35,-14);ctx.stroke();ctx.strokeStyle='#9ee8d0';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(35,-14);ctx.lineTo(49,-24);ctx.stroke();}ctx.restore();
     }
     for(const p of c.notes||[]){ctx.fillStyle='#9fe4ff';ctx.font='bold 24px serif';ctx.fillText('♪',p.x-(n.cam||0),p.y+8);}
-    if(weapon?.kind==='felicia-notes'){const x=n.x+(n.w||22)/2-(n.cam||0),y=n.y+(n.h||34)-28;ctx.save();ctx.translate(x,y);ctx.scale(weapon.face,1);ctx.fillStyle='#b8743d';ctx.beginPath();ctx.ellipse(14,0,7,12,-.6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ebd7b2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(5,-13);ctx.lineTo(30,8);ctx.stroke();ctx.strokeStyle='#623c25';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(16,-6);ctx.lineTo(27,-18);ctx.stroke();ctx.restore();}
+    if(weapon?.kind==='felicia-notes'&&!root.TechOpsNightReferenceVisuals?.usesInstrumentPose?.(n)){const x=n.x+(n.w||22)/2-(n.cam||0),y=n.y+(n.h||34)-28;ctx.save();ctx.translate(x,y);ctx.scale(weapon.face,1);ctx.fillStyle='#b8743d';ctx.beginPath();ctx.ellipse(14,0,7,12,-.6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ebd7b2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(5,-13);ctx.lineTo(30,8);ctx.stroke();ctx.strokeStyle='#623c25';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(16,-6);ctx.lineTo(27,-18);ctx.stroke();ctx.restore();}
     if(weapon?.kind==='felicia-missile'&&weaponAge<900){
       const x=weapon.impactX-(n.cam||0),y=weapon.impactY;ctx.strokeStyle='#f1c96b';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+16,85,14,0,0,Math.PI*2);ctx.stroke();ctx.font='bold 11px monospace';ctx.fillStyle='#ffe3a5';ctx.fillText('MR. KALI · INBOUND',x,y-46);
       // Provisional long-haired black cat silhouette at Felicia's feet.

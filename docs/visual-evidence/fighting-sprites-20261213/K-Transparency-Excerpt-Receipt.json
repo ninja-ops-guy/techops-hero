@@ -1,0 +1,49 @@
+{
+  "schema": "techops.transparency-excerpt.v1",
+  "video": "TechOps-Hero-K-Transparency-Preview.mp4",
+  "durationSeconds": 3,
+  "fps": 24,
+  "frames": 72,
+  "width": 960,
+  "height": 616,
+  "face": 1,
+  "backgrounds": [
+    "dark",
+    "magenta"
+  ],
+  "simulationSpeed": 0.7,
+  "fixture": true,
+  "gameplayCapture": false,
+  "fullPlannedCaptureCompleted": false,
+  "plannedFrames": 288,
+  "attempts": [
+    {
+      "range": [
+        0,
+        288
+      ],
+      "completedRange": [
+        0,
+        72
+      ],
+      "failureRange": [
+        72,
+        96
+      ],
+      "signal": "SIGKILL",
+      "log": "native-video.log"
+    },
+    {
+      "range": [
+        72,
+        80
+      ],
+      "exitCode": 137,
+      "framesCompleted": 0
+    }
+  ],
+  "rootCauseEstablished": false,
+  "runtimeCommit": "57b728cfd8c29e46b859d3052ee111b3147e8cb8",
+  "snapshotSha256": "1e1bebbdc2b33ee0f71c4614e331cc40438bc87d0ca48067505991317b7e36d8",
+  "sha256": "a974ff8db9229e202064a4c4df058c2c6c898458057eb7d1a7e77022aaf8fa75"
+}

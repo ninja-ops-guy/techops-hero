@@ -1,0 +1,938 @@
+{
+  "schema": "techops.k-transparency-review.v1",
+  "renderBackend": "@napi-rs/canvas",
+  "fixture": true,
+  "gameplayEvidence": false,
+  "physicalDeviceAcceptance": false,
+  "sourceAssetsModified": false,
+  "source": {
+    "commit": "5ffbf00fdec8277fba582e61739a7bb2484e4200",
+    "tree": "817d18d8a4075dc78cb4cd7ec9a78f8e103c6d9b",
+    "trackedSourceDirty": true,
+    "runtimePath": "night_k_fighter.js",
+    "runtimeSha256": "7aa32097547e2ee5e7ca4abc245a0258338f1e4a0598e7a8057b1309adc80374",
+    "authoringPath": "scripts/fighting_transparency_review.mjs",
+    "authoringSha256": "893aafa26a6529856561ebb21d18d11a6a7df7ea1522ab78b46249fb21ee5e4c"
+  },
+  "assets": [
+    {
+      "atlas": "action",
+      "path": "assets/v736/k_action_atlas.png",
+      "bytes": 382380,
+      "sha256": "6811803c6bf5c322fdf3f8b27729ccfefdbf7dfd7450172c4f6f320a7e50b8fb",
+      "width": 2016,
+      "height": 920
+    },
+    {
+      "atlas": "studio",
+      "path": "assets/v736/k_studio_atlas.png",
+      "bytes": 392707,
+      "sha256": "6558c062da5316ddf471676edf07cc02a9638284a54e0e8980ecee6096ee0667",
+      "width": 1632,
+      "height": 1024
+    }
+  ],
+  "maskSha256": "812b4af2bdc66a8b2bcfec9dd6d73a295aac9c523d4f1bd1f07080e6cf28708c",
+  "alphaStatus": {
+    "action": {
+      "prepared": true,
+      "preparations": 1,
+      "removedPixels": 38402,
+      "failed": false
+    },
+    "studio": {
+      "prepared": true,
+      "preparations": 1,
+      "removedPixels": 31186,
+      "failed": false
+    }
+  },
+  "completePixelChecks": [
+    {
+      "atlas": "action",
+      "maskSpans": 1671,
+      "maskedPixels": 38402,
+      "originallyVisibleMaskedPixels": 38402,
+      "changedPixels": 38402,
+      "unmaskedPixelsCompared": 1816318,
+      "unmaskedRgbaDifferences": 0,
+      "allMaskedAlphaZero": true
+    },
+    {
+      "atlas": "studio",
+      "maskSpans": 1485,
+      "maskedPixels": 31186,
+      "originallyVisibleMaskedPixels": 31186,
+      "changedPixels": 31186,
+      "unmaskedPixelsCompared": 1639982,
+      "unmaskedRgbaDifferences": 0,
+      "allMaskedAlphaZero": true
+    }
+  ],
+  "independentSamples": [
+    {
+      "expect": "remove",
+      "atlas": "action",
+      "cell": 28,
+      "local": [
+        140,
+        165
+      ],
+      "absolute": [
+        140,
+        901
+      ],
+      "label": "ready leg gap",
+      "original": [
+        230,
+        233,
+        240,
+        255
+      ],
+      "prepared": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "expect": "remove",
+      "atlas": "action",
+      "cell": 6,
+      "local": [
+        164,
+        162
+      ],
+      "absolute": [
+        1892,
+        162
+      ],
+      "label": "crouch gap",
+      "original": [
+        230,
+        233,
+        240,
+        255
+      ],
+      "prepared": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "expect": "remove",
+      "atlas": "action",
+      "cell": 18,
+      "local": [
+        110,
+        165
+      ],
+      "absolute": [
+        1262,
+        533
+      ],
+      "label": "reach gap",
+      "original": [
+        230,
+        233,
+        240,
+        255
+      ],
+      "prepared": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "expect": "remove",
+      "atlas": "action",
+      "cell": 20,
+      "local": [
+        90,
+        160
+      ],
+      "absolute": [
+        1818,
+        528
+      ],
+      "label": "orb pose gap",
+      "original": [
+        234,
+        236,
+        242,
+        255
+      ],
+      "prepared": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "expect": "remove",
+      "atlas": "action",
+      "cell": 22,
+      "local": [
+        80,
+        162
+      ],
+      "absolute": [
+        368,
+        714
+      ],
+      "label": "guard pose gap",
+      "original": [
+        234,
+        236,
+        242,
+        255
+      ],
+      "prepared": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "expect": "remove",
+      "atlas": "action",
+      "cell": 27,
+      "local": [
+        160,
+        165
+      ],
+      "absolute": [
+        1888,
+        717
+      ],
+      "label": "down pose gap",
+      "original": [
+        230,
+        233,
+        240,
+        255
+      ],
+      "prepared": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "expect": "remove",
+      "atlas": "action",
+      "cell": 4,
+      "local": [
+        120,
+        150
+      ],
+      "absolute": [
+        1272,
+        150
+      ],
+      "label": "slide gap",
+      "original": [
+        230,
+        233,
+        240,
+        255
+      ],
+      "prepared": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "expect": "remove",
+      "atlas": "action",
+      "cell": 28,
+      "local": [
+        90,
+        182
+      ],
+      "absolute": [
+        90,
+        918
+      ],
+      "label": "ready painted floor",
+      "original": [
+        154,
+        155,
+        163,
+        255
+      ],
+      "prepared": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "expect": "remove",
+      "atlas": "studio",
+      "cell": 18,
+      "local": [
+        56,
+        252
+      ],
+      "absolute": [
+        56,
+        1020
+      ],
+      "label": "kick painted floor",
+      "original": [
+        168,
+        170,
+        173,
+        255
+      ],
+      "prepared": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "pass": true
+    },
+    {
+      "expect": "keep",
+      "atlas": "action",
+      "cell": 28,
+      "local": [
+        100,
+        176
+      ],
+      "absolute": [
+        100,
+        912
+      ],
+      "label": "left boot",
+      "original": [
+        30,
+        33,
+        57,
+        255
+      ],
+      "prepared": [
+        30,
+        33,
+        57,
+        255
+      ],
+      "pass": true
+    },
+    {
+      "expect": "keep",
+      "atlas": "action",
+      "cell": 28,
+      "local": [
+        171,
+        177
+      ],
+      "absolute": [
+        171,
+        913
+      ],
+      "label": "right boot",
+      "original": [
+        12,
+        13,
+        13,
+        255
+      ],
+      "prepared": [
+        12,
+        13,
+        13,
+        255
+      ],
+      "pass": true
+    },
+    {
+      "expect": "keep",
+      "atlas": "action",
+      "cell": 28,
+      "local": [
+        140,
+        25
+      ],
+      "absolute": [
+        140,
+        761
+      ],
+      "label": "beanie",
+      "original": [
+        38,
+        40,
+        44,
+        255
+      ],
+      "prepared": [
+        38,
+        40,
+        44,
+        255
+      ],
+      "pass": true
+    },
+    {
+      "expect": "keep",
+      "atlas": "action",
+      "cell": 20,
+      "local": [
+        248,
+        122
+      ],
+      "absolute": [
+        1976,
+        490
+      ],
+      "label": "green orb",
+      "original": [
+        180,
+        243,
+        181,
+        255
+      ],
+      "prepared": [
+        180,
+        243,
+        181,
+        255
+      ],
+      "pass": true
+    },
+    {
+      "expect": "keep",
+      "atlas": "action",
+      "cell": 22,
+      "local": [
+        179,
+        101
+      ],
+      "absolute": [
+        467,
+        653
+      ],
+      "label": "shield",
+      "original": [
+        47,
+        96,
+        56,
+        255
+      ],
+      "prepared": [
+        47,
+        96,
+        56,
+        255
+      ],
+      "pass": true
+    },
+    {
+      "expect": "keep",
+      "atlas": "studio",
+      "cell": 18,
+      "local": [
+        120,
+        242
+      ],
+      "absolute": [
+        120,
+        1010
+      ],
+      "label": "planted boot",
+      "original": [
+        20,
+        25,
+        27,
+        255
+      ],
+      "prepared": [
+        20,
+        25,
+        27,
+        255
+      ],
+      "pass": true
+    },
+    {
+      "expect": "keep",
+      "atlas": "studio",
+      "cell": 18,
+      "local": [
+        240,
+        109
+      ],
+      "absolute": [
+        240,
+        877
+      ],
+      "label": "kick glow",
+      "original": [
+        157,
+        209,
+        146,
+        255
+      ],
+      "prepared": [
+        157,
+        209,
+        146,
+        255
+      ],
+      "pass": true
+    },
+    {
+      "expect": "keep",
+      "atlas": "studio",
+      "cell": 19,
+      "local": [
+        98,
+        209
+      ],
+      "absolute": [
+        370,
+        977
+      ],
+      "label": "airborne boot",
+      "original": [
+        15,
+        25,
+        37,
+        255
+      ],
+      "prepared": [
+        15,
+        25,
+        37,
+        255
+      ],
+      "pass": true
+    },
+    {
+      "expect": "keep",
+      "atlas": "studio",
+      "cell": 20,
+      "local": [
+        137,
+        226
+      ],
+      "absolute": [
+        681,
+        994
+      ],
+      "label": "WHITE impact core",
+      "original": [
+        250,
+        251,
+        251,
+        255
+      ],
+      "prepared": [
+        250,
+        251,
+        251,
+        255
+      ],
+      "pass": true
+    },
+    {
+      "expect": "keep",
+      "atlas": "studio",
+      "cell": 20,
+      "local": [
+        105,
+        211
+      ],
+      "absolute": [
+        649,
+        979
+      ],
+      "label": "hand",
+      "original": [
+        218,
+        188,
+        98,
+        255
+      ],
+      "prepared": [
+        218,
+        188,
+        98,
+        255
+      ],
+      "pass": true
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "dark",
+      "label": "Dark",
+      "colors": [
+        "#0c1724"
+      ]
+    },
+    {
+      "id": "magenta",
+      "label": "Magenta",
+      "colors": [
+        "#d72b98"
+      ]
+    },
+    {
+      "id": "checker",
+      "label": "Checkerboard",
+      "colors": [
+        "#cbd7e1",
+        "#8294a5"
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "key": "ready",
+      "aliases": [
+        "ready"
+      ],
+      "atlas": "action",
+      "index": 28,
+      "face": 1,
+      "source": [
+        0,
+        736,
+        288,
+        184
+      ],
+      "pivot": [
+        144,
+        183
+      ]
+    },
+    {
+      "key": "run0",
+      "aliases": [
+        "run0"
+      ],
+      "atlas": "action",
+      "index": 0,
+      "face": 1,
+      "source": [
+        0,
+        0,
+        288,
+        184
+      ],
+      "pivot": [
+        144,
+        183
+      ]
+    },
+    {
+      "key": "run1",
+      "aliases": [
+        "run1"
+      ],
+      "atlas": "action",
+      "index": 2,
+      "face": 1,
+      "source": [
+        576,
+        0,
+        288,
+        184
+      ],
+      "pivot": [
+        144,
+        183
+      ]
+    },
+    {
+      "key": "run2",
+      "aliases": [
+        "run2"
+      ],
+      "atlas": "action",
+      "index": 3,
+      "face": 1,
+      "source": [
+        864,
+        0,
+        288,
+        184
+      ],
+      "pivot": [
+        144,
+        183
+      ]
+    },
+    {
+      "key": "dash",
+      "aliases": [
+        "dash"
+      ],
+      "atlas": "action",
+      "index": 1,
+      "face": 1,
+      "source": [
+        288,
+        0,
+        288,
+        184
+      ],
+      "pivot": [
+        144,
+        183
+      ]
+    },
+    {
+      "key": "slide",
+      "aliases": [
+        "slide"
+      ],
+      "atlas": "action",
+      "index": 4,
+      "face": 1,
+      "source": [
+        1152,
+        0,
+        288,
+        184
+      ],
+      "pivot": [
+        144,
+        183
+      ]
+    },
+    {
+      "key": "crouch",
+      "aliases": [
+        "crouch"
+      ],
+      "atlas": "action",
+      "index": 6,
+      "face": 1,
+      "source": [
+        1728,
+        0,
+        288,
+        184
+      ],
+      "pivot": [
+        144,
+        183
+      ]
+    },
+    {
+      "key": "punch",
+      "aliases": [
+        "punch",
+        "rise"
+      ],
+      "atlas": "studio",
+      "index": 19,
+      "face": 1,
+      "source": [
+        272,
+        768,
+        272,
+        256
+      ],
+      "pivot": [
+        128,
+        255
+      ]
+    },
+    {
+      "key": "kick",
+      "aliases": [
+        "kick"
+      ],
+      "atlas": "studio",
+      "index": 18,
+      "face": 1,
+      "source": [
+        0,
+        768,
+        272,
+        256
+      ],
+      "pivot": [
+        110,
+        255
+      ]
+    },
+    {
+      "key": "slam",
+      "aliases": [
+        "slam"
+      ],
+      "atlas": "studio",
+      "index": 20,
+      "face": 1,
+      "source": [
+        544,
+        768,
+        272,
+        256
+      ],
+      "pivot": [
+        136,
+        255
+      ]
+    },
+    {
+      "key": "hurt",
+      "aliases": [
+        "hurt"
+      ],
+      "atlas": "studio",
+      "index": 17,
+      "face": 1,
+      "source": [
+        1360,
+        512,
+        272,
+        256
+      ],
+      "pivot": [
+        136,
+        255
+      ]
+    },
+    {
+      "key": "down",
+      "aliases": [
+        "down"
+      ],
+      "atlas": "action",
+      "index": 27,
+      "face": 1,
+      "source": [
+        1728,
+        552,
+        288,
+        184
+      ],
+      "pivot": [
+        144,
+        183
+      ]
+    },
+    {
+      "key": "guard",
+      "aliases": [
+        "guard"
+      ],
+      "atlas": "action",
+      "index": 22,
+      "face": 1,
+      "source": [
+        288,
+        552,
+        288,
+        184
+      ],
+      "pivot": [
+        144,
+        183
+      ]
+    },
+    {
+      "key": "orb",
+      "aliases": [
+        "orb"
+      ],
+      "atlas": "action",
+      "index": 20,
+      "face": 1,
+      "source": [
+        1728,
+        368,
+        288,
+        184
+      ],
+      "pivot": [
+        144,
+        183
+      ]
+    },
+    {
+      "key": "reach",
+      "aliases": [
+        "reach"
+      ],
+      "atlas": "action",
+      "index": 18,
+      "face": 1,
+      "source": [
+        1152,
+        368,
+        288,
+        184
+      ],
+      "pivot": [
+        144,
+        183
+      ]
+    },
+    {
+      "key": "kick",
+      "aliases": [
+        "kick — mirrored"
+      ],
+      "atlas": "studio",
+      "index": 18,
+      "face": -1,
+      "source": [
+        0,
+        768,
+        272,
+        256
+      ],
+      "pivot": [
+        110,
+        255
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "name": "K-Transparency-All-Frames.png",
+      "bytes": 862301,
+      "sha256": "fa628ad88ed9770123e44d0af424d40e72f8bca22be49a0ac4210d507962b0a6",
+      "width": 1070,
+      "height": 4496
+    },
+    {
+      "name": "K-Transparency-Before-After.png",
+      "bytes": 116392,
+      "sha256": "7196cd3710de937c05f28869a3e9b1dfb3ef11ff07f1932347cb518ca8893be3",
+      "width": 1070,
+      "height": 650
+    }
+  ],
+  "limits": [
+    "Selected original cels do not provide full authored punch/sweep cycles.",
+    "The review renders the actual K raster adapter, without combat simulation or game-world input."
+  ]
+}

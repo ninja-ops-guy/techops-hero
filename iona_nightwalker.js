@@ -36,12 +36,15 @@
   }
   function sample(n, now) {
     const pose = root.TechOpsNightMoves && root.TechOpsNightMoves.sample(n, now);
+    const motion = pose?.motion || root.TechOpsNightMoves?.motion?.(n, now);
     let cell = 0, kind = 'idle', face = n.face || 1;
     if (pose) {
       kind = pose.kind; face = pose.face;
       if (kind === 'bicycle-kick') {
-        const cell = pose.age < 75 || pose.age >= 275 ? 0 : pose.age < 145 ? 1 : pose.age < 215 ? 2 : 3;
-        return {kind, cell, face, bicycle: true, rect: [cell % 2 * 627, Math.floor(cell / 2) * 627, 627, 627], pivot: [260, 596], standingHeight: 520};
+        const contacts=root.TechOpsNightCombat?.MOVES[kind]?.contacts||[75,145,215];
+        const contact=Number.isInteger(pose.contactIndex)?pose.contactIndex:contacts.filter(at=>pose.age>=at).length-1;
+        const cell=contact<0||pose.frame===3||pose.phase==='anticipation'?0:Math.min(3,contact+1);
+        return {kind, cell, face, motion, bicycle: true, rect: [cell % 2 * 627, Math.floor(cell / 2) * 627, 627, 627], pivot: [260, 596], standingHeight: 520};
       }
       if (kind === 'get-up') cell = [23, 10, 6, 0][pose.frame];
       else {
@@ -57,7 +60,7 @@
       const time = n._nightCombat ? n._nightCombat.time : now || 0;
       cell = 1 + Math.floor(time / 125) % 4;
     }
-    return {kind, cell, face, ...frame(cell)};
+    return {kind, cell, face, motion, ...frame(cell)};
   }
   function draw(ctx, n, px, py, now, height) {
     if (!owns(n)) return false;
@@ -88,11 +91,13 @@
       ctx.fillStyle = '#0005'; ctx.beginPath();
       ctx.ellipse(cx, base - 1, 18, 4, 0, 0, Math.PI * 2); ctx.fill();
     }
-    if (n.ifr > 0 && Math.floor((now || 0) / 80) % 2) ctx.globalAlpha = .55;
+    const time = n._nightCombat ? n._nightCombat.time : now || 0;
+    if (n.ifr > 0 && Math.floor(time / 80) % 2) ctx.globalAlpha = .55;
     ctx.translate(Math.round(cx), Math.round(base)); ctx.scale(pose.face < 0 ? -1 : 1, 1);
+    if (pose.motion && root.TechOpsNightMoves?.apply) root.TechOpsNightMoves.apply(ctx, pose.motion, (height || 75) / 75);
     ctx.drawImage(drawnImage, ...pose.rect, -pose.pivot[0] * scale, -pose.pivot[1] * scale, pose.rect[2] * scale, pose.rect[3] * scale);
     ctx.restore(); return true;
   }
-  root.TechOpsIonaNightwalker = {VERSION: 2, SRC, BICYCLE_SRC, CELLS, owns, warm, warmBicycle, frame, sample, draw, drawCompanion};
+  root.TechOpsIonaNightwalker = {VERSION: 3, SRC, BICYCLE_SRC, CELLS, owns, warm, warmBicycle, frame, sample, draw, drawCompanion};
   warm(); warmBicycle();
 })(typeof globalThis !== 'undefined' ? globalThis : this);
