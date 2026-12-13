@@ -1,4 +1,5 @@
 const assert = require("assert");
+const { completeServiceGate } = require("./test_helpers/service_gate_fixture.js");
 
 global.localStorage = {
   data: {},
@@ -7,6 +8,8 @@ global.localStorage = {
 };
 
 global.TechOpsCampaign = require("./campaign_act1.js");
+global.TechOpsServiceGate = require("./campaign_service_gate.js");
+global.TechOpsSector04 = require("./campaign_sector04.js");
 global.TechOpsStory = require("./campaign_story.js");
 global.mikeDesk = function () { global.__mikeDeskOpened = true; };
 const fakeOptions = {
@@ -65,6 +68,14 @@ assert.strictEqual(insight.success, true);
 assert.strictEqual(insight.dependency, "identity_controller");
 
 state = runtime.defeatAccessGuard();
+assert.strictEqual(state.flags.sector04_completed, true);
+assert.strictEqual(state.flags.tuesday_morning_reached, false, "the compatibility route must stop at annex isolation");
+assert.strictEqual(state.campaign.day, 1);
+assert.strictEqual(state.encounters.serviceGate.phase, "arrival");
+assert.strictEqual(runtime.currentSummary().serviceGateComplete, false);
+completeServiceGate(state);
+global.TechOpsSector04.complete(state);
+global.TechOpsCampaign.save(state, global.localStorage);
 assert.strictEqual(state.flags.tuesday_morning_reached, true);
 assert.strictEqual(state.flags.tuesdayMorningReached, true);
 assert.strictEqual(state.campaign.day, 2);
@@ -76,6 +87,7 @@ assert.strictEqual(summary.assignmentsConfirmed, true);
 assert.strictEqual(summary.standupComplete, true);
 assert.strictEqual(summary.dayWorkUnlocked, true);
 assert.strictEqual(summary.tuesdayMorningReached, true);
+assert.strictEqual(summary.serviceGateComplete, true);
 
 // Deliberate video skip still commits the canonical watched state, but only after video start.
 resetStorage();

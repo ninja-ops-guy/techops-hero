@@ -51,6 +51,40 @@ async function tapDirection(page,direction,ms){
   try{await page.waitForTimeout(ms);}finally{await page.keyboard.up(key).catch(()=>{});}
 }
 
+// A wall-clock key hold does not guarantee that gameplay frames ran. Observe
+// actual movement, fail early on cross-player movement, and always release the
+// one trusted key edge. This is an input contract, not a performance benchmark.
+export async function assertIndependentCoopMove(page,player,before=null){
+  if(player!==1&&player!==2)throw new RangeError('Expected co-op player 1 or 2');
+  const key=player===2?'KeyD':'ArrowRight',otherLimit=player===2?5:10;
+  if(!before)before=await page.evaluate(()=>({a:NM.x,b:NM._v736.partner.x}));
+  const started=Date.now();let observed=null,cause=null;
+  try{
+    await page.keyboard.down(key);
+    const handle=await page.waitForFunction(({before,player,otherLimit})=>{
+      const n=window.NM,p=n?._v736?.partner;
+      if(!n||!p||!Number.isFinite(n.x)||!Number.isFinite(p.x))return false;
+      const movement=player===2?p.x-before.b:n.x-before.a;
+      const otherMovement=Math.abs(player===2?n.x-before.a:p.x-before.b);
+      return movement>=25||otherMovement>otherLimit?{a:n.x,b:p.x,movement,otherMovement}:false;
+    },{before,player,otherLimit},{timeout:2000});
+    observed=await handle.jsonValue();await handle.dispose();
+  }catch(error){cause=error;}
+  finally{await page.keyboard.up(key);}
+  // Retain the existing post-release observation for P2 inertia during P1 input.
+  if(player===1)await page.waitForTimeout(150);
+  const after=await page.evaluate(()=>({a:NM.x,b:NM._v736.partner.x}));
+  const movement=player===2?after.b-before.b:after.a-before.a;
+  const otherMovement=Math.abs(player===2?after.a-before.a:after.b-before.b);
+  const evidence={player,key,before,observed,after,movement,otherMovement,minMovement:25,otherLimit,timeoutMs:2000,elapsedMs:Date.now()-started};
+  if(cause||![before.a,before.b,after.a,after.b,movement,otherMovement].every(Number.isFinite)||movement<25||otherMovement>otherLimit||observed?.otherMovement>otherLimit){
+    const message=player===2?'P2 input moved P1 or failed to move P2':'P1 input moved P2 or failed to move P1';
+    const error=new Error(message+': '+JSON.stringify(evidence),cause?{cause}:undefined);
+    error.inputEvidence=evidence;throw error;
+  }
+  return evidence;
+}
+
 export async function mountFreshProperty(page,{onEvent=()=>{},onHomeShot=async()=>{}}={}){
   await page.locator('#gd-mode-solo').click();
   await page.locator('#gd-home-next').waitFor({state:'visible',timeout:12000});

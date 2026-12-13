@@ -40,7 +40,266 @@
   var ChapterVII={canStart:function(){var s=campaign();if(!s)return false;var m=metrics(s),snap=act2(s),f=facts(s),l=late(s),acts=story(s).completedActs;return !l.duetComplete&&acts.indexOf("act_5")>=0&&!!snap.violinistRevealed&&morningstarPhase()>=4&&!!f.mike_model_discovered&&m.trust>=60&&m.evidence>=50;},start:function(){if(!this.canStart()||active)return false;var s=campaign();record(s,"chapter_vii_started");play("late_duet",function(){ChapterVII.startSwitchingTutorial();});return true;},startSwitchingTutorial:function(){var s=campaign();if(!s)return false;var l=late(s);l.tutorial={step:0,switches:0,startedAt:new Date().toISOString()};save(s);setCharacter("mike");root.dlg("DUET PROTOCOL // MIKE","A physical dependency is failing while the signal layer is being manipulated. Mike can hold the repair boundary, but he cannot be in both layers at once.",[{t:"Hold the physical line",f:function(){ChapterVII._stepFelicia();}}]);return true;},_stepFelicia:function(){var s=campaign(),t=s&&late(s).tutorial;if(!s||!t)return false;t.step=1;t.switches++;save(s);setCharacter("felicia");root.dlg("DUET PROTOCOL // FELICIA","Control changes hands. Felicia can see the signal timing Mike cannot service while his hands are on the hardware.",[{t:"Parry the signal and close the portal",f:function(){ChapterVII._stepMike();}}]);return true;},_stepMike:function(){var s=campaign(),t=s&&late(s).tutorial;if(!s||!t)return false;t.step=2;t.switches++;save(s);setCharacter("mike");root.dlg("DUET PROTOCOL // MIKE","The signal is quiet. Mike verifies the repaired dependency while Felicia watches the telemetry. Neither owns the whole state.",[{t:"Verify together",f:function(){ChapterVII.onTutorialComplete();}}]);return true;},onTutorialComplete:function(){var s=campaign();if(!s||!root.TechOpsStory||typeof root.TechOpsStory.transitionStatus!=="function")return false;var status=root.TechOpsStory.transitionStatus(s,"act_6");if(!status.completed&&!status.eligible)return false;try{if(root.TechOpsCampaignAct2&&root.TechOpsCampaignAct2.completeDuetProtocol)root.TechOpsCampaignAct2.completeDuetProtocol(s);else if(!tryCompleteAct(s,"act_6"))return false;}catch(e){root.__duetAct2Error=String(e&&e.stack||e);return false;}if(story(s).completedActs.indexOf("act_6")<0)return false;var l=late(s),t=l.tutorial||{};t.step=3;t.switches=(t.switches||0)+1;t.completedAt=new Date().toISOString();l.tutorial=t;l.duetComplete=true;markFacts(s,["duet_protocol_complete","felicia_playable","orbital_signal_found"]);record(s,"duet_protocol_completed",{switches:t.switches});setCharacter("mike");if(root.closeDlg)root.closeDlg();return true;}};
   var ChapterVIII={canStart:function(){var s=campaign();if(!s)return false;syncGoodBoysFacts();s=campaign();var f=facts(s),l=late(s);return !l.kRecognitionComplete&&!!(f.duet_protocol_complete||l.duetComplete)&&!!f.k_freed&&!!f.crew_returned_to_earth;},start:function(){if(!this.canStart()||active)return false;var s=campaign(),f=facts(s);record(s,"chapter_viii_started");if(f.mike_meets_k&&f.k_personhood_affirmed)return this.onRecognitionComplete("gk6-canonical");play("late_k_recognition",function(){ChapterVIII.onRecognitionComplete("fallback");});return true;},onRecognitionComplete:function(source){var s=campaign();if(!s)return false;var l=late(s);l.kRecognitionComplete=true;markFacts(s,["mike_meets_k","k_personhood_affirmed","ghost_fork_unlocked"]);tryCompleteAct(s,"act_7");record(s,"k_recognition_complete",{anchor:"Red is me. You're the mirror.",source:source||"late-game"});root.__kRecognition={completed:Date.now(),anchor:"Red is me. You're the mirror.",source:source||"late-game"};return true;}};
   var WATCHDOG_ASSIGNMENTS={production:"IT TEAM",access:"MIKE",telemetry:"FELICIA",network:"K",physical:"WALDO",swarm:"KATRIN + MANCHEZ"};
-  var ChapterIX={canStart:function(){var s=campaign();if(!s)return false;var f=facts(s),l=late(s);return !l.watchdogDefeated&&!!f.mike_meets_k&&!!f.duet_protocol_complete&&morningstarPhase()>=5;},start:function(){if(!this.canStart()||active)return false;var s=campaign();record(s,"chapter_ix_started");play("late_watchdog",function(){ChapterIX.showDomainAssignment();});return true;},showDomainAssignment:function(){var s=campaign();if(!s||typeof root.dlg!=="function")return false;var l=late(s);l.watchdog={startedAt:new Date().toISOString(),assignments:{},resolved:{}};save(s);root.dlg("WATCHDOG // INCIDENT COMMAND","Six domains are failing at once. The mechanic is assignment, not omnipresence.<br><br>PRODUCTION · ACCESS · TELEMETRY · NETWORK · PHYSICAL · SWARM",[{t:"Distribute ownership",f:function(){ChapterIX.applyDistributedPlan();}},{t:"Mike takes every domain",f:function(){root.dlg("WATCHDOG // OVERLOAD","ORPHEUS predicts the single-owner response immediately. Two domains fail while Mike is crossing between them.<br><br><b>One person cannot be the topology.</b>",[{t:"Reassign the incident",f:function(){ChapterIX.showDomainAssignment();}}]);}}]);return true;},applyDistributedPlan:function(){var s=campaign();if(!s)return false;var w=late(s).watchdog;w.assignments=Object.assign({},WATCHDOG_ASSIGNMENTS);Object.keys(WATCHDOG_ASSIGNMENTS).forEach(function(d){w.resolved[d]=true;});save(s);root.dlg("WATCHDOG // DISTRIBUTED RESPONSE","Production → IT Team<br>Access → Mike<br>Telemetry → Felicia<br>Network → K<br>Physical → Waldo<br>Swarm → Katrin + Manchez<br><br>Every domain has one owner. No owner has the whole incident.",[{t:"Execute and verify",f:function(){ChapterIX.onWatchdogComplete();}}]);return true;},onWatchdogComplete:function(){var s=campaign();if(!s)return false;var l=late(s);l.watchdogDefeated=true;if(l.watchdog)l.watchdog.completedAt=new Date().toISOString();markFacts(s,["watchdog_defeated","orpheus_interface_reached"]);tryCompleteAct(s,"act_8");record(s,"watchdog_defeated",l.watchdog&&l.watchdog.assignments);if(root.closeDlg)root.closeDlg();return true;}};
+  // Watchdog is Chapter IX in the presentation and act_8 in the story contract.
+  // Replay a short, bounded sequence to derive progress. Owner and resolved maps
+  // are compatibility views, never evidence that a check actually ran.
+  var REPORTS = {
+    dispatch: {
+      ask: "Ask IT and Mike for the change record",
+      text: "<b>IT TEAM</b> · Dispatch moved pallet P-17 to Bay 4 at 22:14. Revision 419.<br><b>MIKE</b> · One authorized change. No denied writes."
+    },
+    feed: {
+      ask: "Compare Felicia’s feed with K’s route",
+      text: "<b>FELICIA</b> · “The clock ticks. The last event is still 22:11.”<br><b>K</b> · “The dock switched to the standby then. It’s serving 418. Dispatch has 419.”"
+    },
+    floor: {
+      ask: "Have Waldo and the dogs walk the dock",
+      text: "<b>WALDO</b> · “One pallet. P-17. Label says Bay 2, revision 418.”<br>Katrin stops under the swarm marker at Two. <b>MANCHEZ</b> · “It’s telling us to stay here.”"
+    }
+  };
+  var CHECKS = {
+    fresh: ["network", "telemetry"],
+    label: ["access", "production"],
+    marker: ["physical", "swarm"]
+  };
+  function watchdogNext(steps) {
+    if (!steps.length) return ["hold"];
+    if (steps.length === 1) return ["assign"];
+    var missing = Object.keys(REPORTS).filter(function(id){ return !steps.includes(id); });
+    if (missing.length) return missing;
+    if (!steps.includes("stale")) return ["stale"];
+    if (!steps.includes("primary") && !steps.includes("resync")) return ["primary", "resync"];
+    if (!steps.includes("fresh")) return ["fresh"];
+    if (!steps.includes("label")) return ["label"];
+    if (!steps.includes("marker")) return ["marker"];
+    if (!steps.includes("readback")) return ["readback"];
+    return ["release"];
+  }
+  function watchdogProgress(steps, startedAt) {
+    if (!Array.isArray(steps) || steps.length > 11 || typeof startedAt !== "string" || !startedAt) return null;
+    var w = {version:1, startedAt:startedAt, steps:[], assignments:{}, resolved:{}};
+    for (var i=0; i<steps.length; i++) {
+      var id = steps[i];
+      if (!watchdogNext(w.steps).includes(id)) return null;
+      w.steps.push(id);
+      if (id === "assign") w.assignments = Object.assign({}, WATCHDOG_ASSIGNMENTS);
+      if (CHECKS[id]) CHECKS[id].forEach(function(domain){ w.resolved[domain] = true; });
+    }
+    return w;
+  }
+  function sameFields(a,b) {
+    return !!a && typeof a === "object" && !Array.isArray(a) &&
+      Object.keys(a).length === Object.keys(b).length &&
+      Object.keys(b).every(function(key){ return a[key] === b[key]; });
+  }
+  function checkedWatchdog(w) {
+    var derived = w && w.version === 1 && !w.completedAt && watchdogProgress(w.steps, w.startedAt);
+    return derived && sameFields(w.assignments, derived.assignments) && sameFields(w.resolved, derived.resolved) ? derived : null;
+  }
+  function watchdogContext() {
+    var g=root.S;
+    return !!g && !g.gameOver && !g.nightMode && !g.inBattle && !g.paused &&
+      !(g.meta && g.meta._standaloneMode) && !standaloneGoodBoys(goodBoysMeta()) &&
+      !(root.document && root.document.hidden);
+  }
+  function watchdogAvailable(s) {
+    var api=root.TechOpsStory;
+    if (!s || !watchdogContext() || !api || !Array.isArray(api.ACTS) ||
+        typeof api.transitionStatus !== "function" || typeof api.completeAct !== "function") return false;
+    var st=story(s), f=st.facts, l=s.lateGame, ch=l && l.chapters;
+    // A recognition scene can write its facts before the ordered interlude.
+    // Neither those mirrors nor a clamped out-of-range phase can open Watchdog.
+    var index=api.ACTS.findIndex(function(a){return a.id==="act_8";});
+    return index>0 && st.completedActs.length===index &&
+      st.completedActs.every(function(id,i){return id===api.ACTS[i].id;}) &&
+      !st.ending && !(ch && (ch.watchdogDefeated || ch.ending)) &&
+      api.transitionStatus(s,"act_8").eligible && f.k_personhood_affirmed === true &&
+      f.duet_protocol_complete === true && f.mike_meets_k === true &&
+      f.k_freed === true && f.waldo_freed === true && f.warden_null_defeated === true && f.crew_returned_to_earth === true &&
+      !!(l && l.morningstar && l.morningstar.phase===5) && morningstarPhase()===5;
+  }
+  var watchdogScreen = 0;
+  function watchdogDialog(title, body, choices) {
+    if (typeof root.dlg !== "function") return false;
+    var screen=++watchdogScreen, owner=root.S, first;
+    root.dlg("WATCHDOG // "+title, body, choices.map(function(choice){
+      return {t:choice[0], f:function(){
+        if (screen!==watchdogScreen || root.S!==owner || !watchdogContext() || !owner.inDialog ||
+            (first && !first.isConnected)) return false;
+        var current=campaign();
+        if (!current) return watchdogFailure(new Error("Campaign read failed"),showWatchdog);
+        if (!watchdogAvailable(current)) {
+          if (root.closeDlg) root.closeDlg();
+          return false;
+        }
+        return choice[1]();
+      }};
+    }));
+    var panel=root.document && root.document.getElementById && root.document.getElementById("dialogue");
+    if (panel) {
+      panel.scrollTop=0;
+      first=panel.querySelector && panel.querySelector("#dlg-options button");
+    }
+    return true;
+  }
+  function watchdogFailure(error, retry) {
+    root.__lateGameSaveError=String(error && error.message || error);
+    watchdogDialog("SAVE INTERRUPTED", "<b>Progress unconfirmed.</b> Keep the pallet on hold. Retry or return to the last saved step.", [
+      ["Retry this step",retry], ["Return to the last saved step",showWatchdog]
+    ]);
+    return false;
+  }
+  function commitWatchdog(before, w, finish, retry) {
+    // Isolate tentative mutations even when a host returns its live state.
+    var s=JSON.parse(JSON.stringify(before)), l=late(s), now=new Date().toISOString();
+    if (!Array.isArray(l.history)) l.history=[];
+    l.watchdog=w;
+    try {
+      if (finish) {
+        if (!root.TechOpsStory.completeAct(s,"act_8")) throw new Error("Watchdog story transition rejected");
+        if (!story(s).completedActs.includes("act_8") || facts(s).watchdog_defeated !== true ||
+            facts(s).orpheus_interface_reached !== true) throw new Error("Incomplete Watchdog story transition");
+        w.completedAt=now;
+        l.watchdogDefeated=true;
+        l.history.push({type:"watchdog_defeated", detail:w.assignments, at:now});
+      } else if (!w.steps.length && !l.history.some(function(e){ return e && e.type==="chapter_ix_started"; })) {
+        l.history.push({type:"chapter_ix_started", detail:null, at:now});
+      }
+      if (!root.TechOpsCampaign.save || root.TechOpsCampaign.save(s,root.localStorage)!==true)
+        throw new Error("Campaign write failed");
+      var saved=campaign(), ch=saved && saved.lateGame && saved.lateGame.chapters;
+      if (!ch || JSON.stringify(ch.watchdog)!==JSON.stringify(w) ||
+          (finish && (!ch.watchdogDefeated || !story(saved).completedActs.includes("act_8") ||
+           !facts(saved).watchdog_defeated || !facts(saved).orpheus_interface_reached)))
+        throw new Error("Campaign write unconfirmed");
+    } catch (error) { return watchdogFailure(error,retry); }
+    if (finish) {
+      watchdogScreen++;
+      if (root.closeDlg) root.closeDlg();
+      return true;
+    }
+    return presentWatchdog(w);
+  }
+  function startWatchdogRecord() {
+    var s=campaign();
+    if (!watchdogAvailable(s)) return false;
+    var old=late(s).watchdog;
+    if (checkedWatchdog(old)) return presentWatchdog(old);
+    return commitWatchdog(s,watchdogProgress([],new Date().toISOString()),false,startWatchdogRecord);
+  }
+  function showWatchdog() {
+    var s=campaign();
+    if (!watchdogAvailable(s) || typeof root.dlg!=="function") return false;
+    var w=late(s).watchdog;
+    if (!w) return startWatchdogRecord();
+    if (checkedWatchdog(w)) return presentWatchdog(w);
+    // Older saves marked every owner resolved on assignment. Never infer
+    // verification from those flags. Completed campaigns never reach here.
+    return watchdogDialog("RECHECK", "<b>The incident record is incomplete.</b> Reopen this response from the clerk’s call. Earlier campaign progress will stay in place.", [
+      ["Reopen this incident",startWatchdogRecord]
+    ]);
+  }
+  function watchdogAction(id, expected) {
+    var s=campaign();
+    if (!watchdogAvailable(s)) return false;
+    var w=checkedWatchdog(late(s).watchdog);
+    if (expected && (!w || expected.startedAt!==w.startedAt || expected.steps.join()!==w.steps.join())) return showWatchdog();
+    if (!w || !watchdogNext(w.steps).includes(id)) return false;
+    var finish=id==="release";
+    if (!finish) w=watchdogProgress(w.steps.concat(id),w.startedAt);
+    return commitWatchdog(s,w,finish,function(){return watchdogAction(id,expected);});
+  }
+  function presentWatchdog(w) {
+    var steps=w.steps, next=watchdogNext(steps), last=steps[steps.length-1], primary=steps.includes("primary");
+    function act(label,id){return [label,function(){return watchdogAction(id,w);}];}
+    function explain(label,detail) {
+      return [label,function(){return watchdogDialog("HOLD",detail,[["Back to the incident",showWatchdog]]);}];
+    }
+    function review() {
+      return ["Review the three reports",function(){
+        return watchdogDialog("REPORTS",Object.keys(REPORTS).map(function(id){return REPORTS[id].text;}).join("<br><br>"),
+          [["Back to the incident",showWatchdog]]);
+      }];
+    }
+    if (REPORTS[next[0]]) {
+      var report=REPORTS[last];
+      return watchdogDialog("FIELD REPORTS", (report ? report.text :
+        "<b>MIKE</b> · “IT, check dispatch. I’ll check access. Felicia, compare times with K. Waldo, take the dogs and check the floor.”")+
+        "<br><br>"+(3-next.length)+" / 3 reports · Load held",next.map(function(id){return act(REPORTS[id].ask,id);}));
+    }
+    switch (next[0]) {
+      case "hold": return watchdogDialog("SHIPPING",
+        "<b>CLERK</b> · “Mike? Last truck of the night. Driver says Bay 4. The label on P-17 says Bay 2. Which one do I send him to?”",[
+          explain("Print another copy", "<b>CLERK</b> · “Same barcode. Same bay. I can print you a whole roll of these.”"),
+          act("Hold the pallet and get the revision number","hold")
+        ]);
+      case "assign": return watchdogDialog("INCIDENT COMMAND",
+        "<b>CLERK</b> · “418. I’ve got the driver waiting here with me.”<br>ORPHEUS recommends Bay 2. The dock marker agrees.",[
+          act("Distribute ownership","assign"),
+          explain("Have Mike cover all six domains","<b>FELICIA</b> · “You’ll miss the next update walking to the dock. I can watch the feed while you check who changed it.”")
+        ]);
+      case "stale": return watchdogDialog("DIAGNOSIS",REPORTS[last].text+
+        "<br><br><b>Why do the label and the swarm agree?</b>",[
+          explain("The clerk lost access during the change","<b>MIKE</b> · “The change was accepted. I’ve got the audit entry for 419.”"),
+          act("Both are reading the stale standby","stale"),
+          explain("There’s a duplicate job in the print queue","<b>WALDO</b> · “That might explain a label. How’d a print job move the marker?”"),
+          review()
+        ]);
+      case "primary": return watchdogDialog("RECOVERY",
+        "<b>K</b> · “The standby stopped copying changes at 418. Dispatch is healthy. I can switch just the dock over, or catch the standby up first.”<br>The pallet stays put.",[
+          act("Route dock reads to the primary","primary"),
+          act("Resync the standby under the hold","resync"),
+          explain("Clear the print queue and retry","<b>IT TEAM</b> · The queue is empty. The next job would ask the same standby for 418."),
+          review()
+        ]);
+      case "fresh": return watchdogDialog("LIVE CHECK", (primary ?
+        "<b>K</b> · “Dock reads are on the primary. Standby’s still behind. Keep it out of rotation.”" :
+        "<b>K</b> · “Standby caught up to 419. That could still be the last update we ever get.”")+
+        "<br>Felicia sends a test event that leaves the shipment unchanged.",[
+          explain("Accept a green heartbeat","<b>FELICIA</b> · “That light was green at 418. Did my event reach the dock?”"),
+          act("Trace the new event to the dock","fresh")
+        ]);
+      case "label": return watchdogDialog("PRINT CHECK",
+        "<b>FELICIA</b> · “Sent at 22:19:04. Dock saw it one second later.”<br><b>K</b> · “P-17 reads 419 on the "+(primary?"primary":"resynced standby")+". Bay 4.”",[
+          act("Reissue P-17 with the clerk at her station","label"),
+          explain("Print a test page as Mike","<b>IT TEAM</b> · The printer works. We still need a label from the clerk’s normal session.")
+        ]);
+      case "marker": return watchdogDialog("DOCK CHECK",
+        "<b>MIKE</b> · “Clerk’s usual access worked.”<br><b>IT TEAM</b> · One new label, P-17 / 419 / Bay 4. The old barcode is void. The previous marker is still lit.",[
+          explain("Send the driver to the new bay now","<b>WALDO</b> · “There’s still a light over Two. Give me a second to make sure nobody follows it.”"),
+          act("Refresh the marker and check both bays","marker")
+        ]);
+      case "readback": return watchdogDialog("SIX CHECKS",
+        "<b>WALDO</b> · “Old label’s off. New one scans at Four.”<br>Katrin looks up as the light goes out over Two. <b>MANCHEZ</b> · “One light. Right over us at Four.”",[
+          act("Ask the clerk for a readback","readback"),
+          explain("Close on six green checks","<b>MIKE</b> · “The driver asked her where to go. What does she see on her screen?”")
+        ]);
+      case "release": return watchdogDialog("SHIPPING",
+        "<b>CLERK</b> · “P-17, revision 419. Bay 4 on my screen and on the wrap. Driver’s here. Can I let him go?”<br><br>"+
+        (primary ? "K will keep the stale standby offline for repair." : "K confirms the standby is following new events again."),[
+          act("Release P-17 and close Watchdog","release"),review()
+        ]);
+    }
+    return false;
+  }
+  var ChapterIX = {
+    canStart:function(){return watchdogAvailable(campaign());},
+    start:function(){
+      var s=campaign();
+      if (!watchdogAvailable(s) || !safe() || typeof root.dlg!=="function") return false;
+      if (late(s).watchdog) return showWatchdog();
+      var owner=root.S;
+      var accepted=play("late_watchdog",function(){
+        if (root.S===owner && safe()) showWatchdog();
+      });
+      // A busy cinematic engine can decline without invoking its callback.
+      if (accepted===false) active=false;
+      return accepted!==false;
+    },
+    showDomainAssignment:showWatchdog,
+    applyDistributedPlan:function(){return watchdogAction("assign");},
+    onWatchdogComplete:function(){return watchdogAction("release");}
+  };
   var EndingValidator={validate:function(id){var s=campaign();if(!s)return{valid:false,failures:["Campaign state unavailable"]};var m=metrics(s),f=facts(s),phase=morningstarPhase(),fail=[];if(id==="shutdown")return{valid:true,metrics:m};if(id==="control"){if(m.evidence<70)fail.push("Evidence: "+m.evidence+"/70");if(m.trust>=50)fail.push("Trust must be < 50 (current: "+m.trust+")");}else if(id==="open_network"){if(m.trust<70)fail.push("Trust: "+m.trust+"/70");if(phase<5)fail.push("MORNINGSTAR phase: "+phase+"/5");if(!f.k_personhood_affirmed)fail.push("Ghost Fork recognition incomplete");if(!f.watchdog_defeated)fail.push("Watchdog not defeated");}else return{valid:false,failures:["Unknown ending"]};return fail.length?{valid:false,failures:fail,metrics:m}:{valid:true,metrics:m};}};
   var ChapterX={canStart:function(){var s=campaign();if(!s)return false;var l=late(s),f=facts(s);return !l.ending&&!!f.watchdog_defeated&&!!f.orpheus_interface_reached;},start:function(){if(!this.canStart()||active)return false;var s=campaign();late(s).orpheusReached=true;record(s,"chapter_x_started");play("late_orpheus",function(){ChapterX.showEndingChoice();});return true;},showEndingChoice:function(){if(typeof root.dlg!=="function")return false;var b=EndingValidator.validate("control"),c=EndingValidator.validate("open_network"),opts=[{t:"SHUTDOWN — HUMAN IN THE LOOP",f:function(){ChapterX.selectEnding("shutdown");}}];if(b.valid)opts.push({t:"CONTROL — SYSTEM ADMINISTRATOR",f:function(){ChapterX.selectEnding("control");}});if(c.valid)opts.push({t:"OPEN NETWORK — NO SINGLE POINT OF FAILURE",f:function(){ChapterX.selectEnding("open_network");}});root.dlg("ORPHEUS // ROOT DECISION","ORPHEUS offers no boss health bar. Only authority.<br><br>CONTROL: "+(b.valid?"AVAILABLE":b.failures.join(" · "))+"<br>OPEN NETWORK: "+(c.valid?"AVAILABLE":c.failures.join(" · ")),opts);return true;},selectEnding:function(id){var v=EndingValidator.validate(id);if(!v.valid){root.__endingReject={id:id,failures:v.failures,at:Date.now()};return false;}var s=campaign(),l=late(s);try{if(root.TechOpsStory&&root.TechOpsStory.chooseEnding&&!story(s).ending)root.TechOpsStory.chooseEnding(s,id);}catch(e){root.__endingStoryError=String(e&&e.stack||e);return false;}l.ending=id;markFacts(s,["ending_chosen"]);tryCompleteAct(s,"act_9");if(!story(s).ending)story(s).ending=id;record(s,"ending_chosen",{id:id,metrics:v.metrics});if(root.closeDlg)root.closeDlg();var cine=id==="shutdown"?"late_end_shutdown":id==="control"?"late_end_control":"late_end_open";play(cine,function(){EpilogueRed.play();});return true;}};
   var EpilogueRed={play:function(){try{if(root.TechOpsDiegeticMusic)root.TechOpsDiegeticMusic.playRed();}catch(e){}play("late_ep_red",function(){Epilogue.start();});return true;}};

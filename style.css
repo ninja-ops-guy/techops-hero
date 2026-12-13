@@ -683,3 +683,89 @@ html body.good-boys-controls #good-dogs-touch button[data-utility]{transform:non
   html body #game-wrap #v55-nmbtns[data-night-combat-input="active"]{right:max(102px,calc(env(safe-area-inset-right) + 102px))!important;gap:1px!important}
   html body #game-wrap #v55-nmbtns[data-night-combat-input="active"]>.v55-nbtn{width:44px!important;min-width:44px!important}
 }
+
+/* Day investigations: show the current decision, keep prior reasoning in reach. */
+.ticket-interview-notes,.day-console .day-case-notes{margin-top:12px;font-size:14px;line-height:1.45;text-align:left}
+.ticket-interview-notes summary,.day-console .day-case-notes summary{display:list-item;min-height:44px;padding:10px 4px;color:#99e8d5;cursor:pointer;font-weight:600}
+.ticket-interview-notes summary:focus-visible,.day-console .day-case-notes summary:focus-visible{outline:2px solid #ffd47f;outline-offset:2px}
+.ticket-interview-notes ol,.ticket-interview-notes ul,.day-case-notes ol{margin:4px 0 10px;padding-left:24px}
+.ticket-interview-notes li,.day-case-notes li{margin-bottom:8px;overflow-wrap:anywhere}
+.ticket-interview-notes li p{margin:2px 0}
+.ticket-observation,.day-console .day-latest{border-left:3px solid #71d5b0;margin:8px 0 12px;padding:6px 10px;background:#10332f;color:#e7faf5}
+#battle-interview{width:min(100%,420px);color:#e6f5f6}
+#battle-interview .ticket-interview-notes{margin:0;background:#112129;border-radius:5px;padding:0 8px}
+#battle-interview details[open]{max-height:min(24vh,180px);overflow:auto}
+.day-console .day-pilot{min-width:0;color:inherit}
+.day-console .day-question{margin:0 0 10px;font-size:clamp(17px,2vw,22px);line-height:1.25}
+.day-console .day-pilot-actions{display:grid;gap:8px;min-width:0}
+.day-console .day-pilot-actions button{min-height:44px;white-space:normal;text-align:left}
+.day-console .doors-pane .day-case-notes summary{color:#17574d}
+.day-console .day-latest button{display:inline-block;min-height:44px;margin:0;padding:5px 2px;border:0;background:transparent;color:#a5efdd;text-decoration:underline;text-underline-offset:3px}
+.day-console .day-latest button:hover{background:transparent;color:#fff}
+#v62-phase{width:min(100%,420px);padding:7px 12px;background:#112129;color:#e6f5f6;border-radius:5px;text-align:left;font-size:13px;line-height:1.35}
+#v62-phase strong{margin-right:8px;color:#ffe08d}
+
+/* Day-only instruments. Keep the existing toolbar commands and touch targets. */
+body.day-route-visible #game-wrap #hud-top {
+  background:linear-gradient(110deg,#091b2af7,#0d2131e8);align-items:center;
+  border-bottom:1px solid #7194a864;box-shadow:0 4px 18px #050d153b;
+  padding-block:max(8px,env(safe-area-inset-top)) 8px
+}
+body.day-route-visible #game-wrap #hud-left {border-left:3px solid #ffbf69;padding-left:10px}
+body.day-route-visible #game-wrap #hud-title {font:600 13px/1.4 system-ui,Arial,sans-serif;color:#e5f2ff}
+body.day-route-visible #game-wrap #hud-clock {color:#9ee6de;font-size:12px}
+body.day-route-visible #game-wrap #hud-right {text-align:center}
+body.day-route-visible #game-wrap #hud-right [data-control-label] {
+  border-radius:4px;background:#112d40;border-color:#315269;box-shadow:inset 0 1px #709cb81a
+}
+body.day-route-visible #game-wrap #hud-right [data-control-label]:hover{background:#294c61;border-color:#93e7ea}
+body.day-route-visible #hud-right [data-control-label]::after{top:23px;font-size:10px;color:#e8f5f9}
+body.day-route-visible #hud-right [data-control-label]::before{
+  content:"";position:absolute;top:4px;left:calc(50% - 10px);width:20px;height:20px;
+  background:url("assets/day/shift-tools.svg") var(--tool,0px) 0 no-repeat
+}
+#btn-twin{--tool:-20px}#btn-music{--tool:-40px}#v67-gear{--tool:-60px}#v67-gal{--tool:-80px}#btn-menu{--tool:-100px}#btn-sweep{--tool:-120px}
+body.day-route-visible #hud-bars .bar-label{font:700 10px/1.2 'Courier New',monospace;color:#cfdeeb}
+body.day-route-visible #hud-bars .bar-track{background:#06131d;border-color:#385366;border-radius:2px;height:10px}
+body.day-route-visible #bar-xp{background:#74dfea}
+body.day-route-visible #bar-stress{background:linear-gradient(90deg,#ffc168,#fe846f)}
+body.day-route-visible #see-world-linked-button{border:1px solid #58778a;border-radius:4px;color:#c6e8f1;background:#102839;top:max(96px,calc(env(safe-area-inset-top) + 88px))}
+body.day-route-visible #day-route-hud{top:max(96px,calc(env(safe-area-inset-top) + 88px));background:#0b1e2cf7;overflow:hidden}
+.day-step-head{color:var(--day-cyan);font:700 11px/1.2 'Courier New',monospace;letter-spacing:.09em;text-transform:uppercase}
+.day-steps{float:right;color:var(--day-gold);letter-spacing:normal}
+#day-route-hud button{font-family:system-ui,Arial,sans-serif}
+#day-route-hud [data-day-route]{background:#81dfe8;color:#092333}
+#day-route-hud [data-day-route]:hover{background:#abf7fa}
+#day-route-hud [data-day-route]:focus-visible{outline:3px solid #102839}
+body.day-route-visible #game-wrap #toast {
+  left:auto;right:var(--ops-safe-right);top:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:none;
+  background:#0c2030f5;border:1px solid #997f5c;border-left:3px solid #ffc67b;pointer-events:none;
+  font:600 13px/1.4 system-ui,Arial,sans-serif;text-align:left;max-width:min(400px,45vw);border-radius:4px;animation:none
+}
+body.day-route-visible #touch-ui :is(.tbtn,.dpad-btn){box-shadow:inset 0 1px #a8e5ff2e,0 2px 5px #050e1833;background:#0c2439ba;border:1px solid #90c3d8}
+body.day-route-visible #touch-ui :is(.tbtn,.dpad-btn):active{background:#a5e8ea;color:#0a2839}
+@media(max-width:720px) and (min-height:501px){
+  body.day-route-visible #game-wrap #hud-top{gap:4px!important}
+  body.day-route-visible #game-wrap #hud-title{font-size:11px}
+  body.day-route-visible #game-wrap #hud-clock{font-size:10px}
+  body.day-route-visible #day-route-hud{top:max(146px,calc(env(safe-area-inset-top) + 138px))}
+  body.day-route-visible #game-wrap #toast{bottom:calc(160px + env(safe-area-inset-bottom));left:12px;right:12px;max-width:none;padding:8px 10px;font-size:12px}
+  #day-route-hud .day-objective small{font-size:12px}
+}
+@media(max-width:360px) and (min-height:501px){
+  #day-route-hud .day-objective small,.day-step-head:has(.day-steps:empty){display:none}
+  #day-route-hud .day-objective{gap:2px}
+  body.day-route-visible #game-wrap #toast{bottom:calc(154px + env(safe-area-inset-bottom));font-size:11px;padding:6px 8px}
+}
+@media(max-height:500px){
+  body.day-route-visible #game-wrap #hud-top{padding-block:3px!important}
+  body.day-route-visible #day-route-hud{top:78px;max-height:calc(100dvh - 220px);overflow:auto}
+  body.day-route-visible #see-world-linked-button{top:78px}
+  #day-route-hud .day-objective{padding:6px 10px;gap:2px}
+  #day-route-hud .day-objective strong{font-size:13px}
+  body.day-route-visible #game-wrap #toast{right:50%;transform:translateX(50%);max-width:50vw;bottom:max(8px,env(safe-area-inset-bottom));font-size:12px;padding:6px 10px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #day-route-hud .day-nearby{animation:day-pin-in .14s ease-out}
+  #day-route-hud button:active{filter:brightness(1.2)}
+}

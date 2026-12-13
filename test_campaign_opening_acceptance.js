@@ -1,6 +1,7 @@
 "use strict";
 const assert = require("assert");
 const fs = require("fs");
+const { completeServiceGate } = require("./test_helpers/service_gate_fixture.js");
 
 const html = fs.readFileSync("index.html", "utf8");
 const gameSource = fs.readFileSync("game.js", "utf8");
@@ -24,7 +25,7 @@ assert.ok(scriptIndex("game.js") < scriptIndex("campaign_act1.js"), "campaign au
 assert.ok(scriptIndex("campaign_act1.js") < scriptIndex("campaign_native_act1.js"), "native presentation must load after canonical campaign state");
 
 // Minimal production journey: New Day -> standup -> workstation -> MUSIC -> COMPANY
-// -> CLOCK IN -> ordinary ticket -> Impossible Access -> Sector 04 -> Tuesday Morning.
+// -> CLOCK IN -> ordinary ticket -> Impossible Access -> Sector 04 -> service-gate rescue -> Tuesday Morning.
 global.localStorage = {
   data: {},
   getItem(key) { return this.data[key] || null; },
@@ -33,6 +34,7 @@ global.localStorage = {
 };
 
 global.TechOpsCampaign = require("./campaign_act1.js");
+global.TechOpsServiceGate = require("./campaign_service_gate.js");
 global.TechOpsCampaignRuntime = require("./campaign_runtime.js");
 global.TechOpsSector04 = require("./campaign_sector04.js");
 global.TechOpsCampaignAssets = require("./campaign_assets.js");
@@ -119,9 +121,19 @@ assert.strictEqual(lastDialog.name, "ACCESS GUARD");
 choose("Suppress manifestation");
 assert.strictEqual(lastDialog.name, "ACCESS GUARD SUPPRESSED");
 choose("Sever identity controller");
-
+assert.strictEqual(lastDialog.name, "SECTOR 04 // ANNEX ISOLATED");
+assert.strictEqual(state().flags.tuesday_morning_reached, false);
+assert.strictEqual(state().encounters.serviceGate.phase, "arrival");
+assert.strictEqual(native.currentWorldProgress().serviceGate, false);
+choose("Continue to the service gate");
+assert.strictEqual(lastDialog.name, "SERVICE GATE");
+const rescued = state();
+completeServiceGate(rescued);
+global.TechOpsSector04.complete(rescued);
+global.TechOpsCampaign.save(rescued, global.localStorage);
 assert.strictEqual(state().flags.tuesday_morning_reached, true);
 assert.strictEqual(state().campaign.day, 2);
-assert.strictEqual(lastDialog.name, "TUESDAY MORNING");
+assert.strictEqual(native.currentWorldProgress().serviceGate, true);
+assert.strictEqual(native.currentWorldProgress().tuesday, true);
 
 console.log("Campaign production opening acceptance: PASS");
