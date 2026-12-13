@@ -30,6 +30,8 @@ for(const required of [
   'see-world/engine.mjs',
   'see-world/campaigns.mjs',
   'night_k_fighter.js',
+  'assets/v736/k_action_atlas.png',
+  'assets/v736/k_studio_atlas.png',
   'night_combat_lab.js',
   'night_progression.js',
   'iona_nightwalker.js',

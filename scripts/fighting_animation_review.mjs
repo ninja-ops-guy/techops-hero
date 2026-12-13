@@ -3,6 +3,7 @@
  * Usage: node scripts/fighting_animation_review.mjs --out /absolute/output
  *        node scripts/fighting_animation_review.mjs --out /absolute/output --capture
  *        node --expose-gc scripts/fighting_animation_review.mjs --out /absolute/output --native-video
+ *        node scripts/fighting_animation_review.mjs --out /absolute/output --native-video --k-only
  */
 import {readFileSync, writeFileSync, mkdirSync, existsSync, renameSync} from 'node:fs';
 import {resolve, join, extname} from 'node:path';
@@ -13,8 +14,12 @@ import {createRequire} from 'node:module';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2), arg = name => args.includes(name) ? args[args.indexOf(name) + 1] : null;
-const out = resolve(arg('--out') || join(root, 'art-review/fighting-flow'));
-const baseline = arg('--baseline') || '69327bc8b0b0339dcd0f4c1b68e61002407253bf';
+const out = resolve(arg('--out') || join(root, 'art-review/fighting-flow-k-approved'));
+const baseline = arg('--baseline') || 'f02fb9f956ff0d81c4e1997dd3255c1350e4effb';
+const kOnly = args.includes('--k-only');
+const nativeCapture = {fps: 24, framesPerSegment: 144, simulationPlaybackSpeed: .7,
+  segments: kOnly ? [{actor: 'k', face: 1}, {actor: 'k', face: -1}]
+    : ['mike', 'k', 'iona', 'felicia'].map(actor => ({actor, face: 1}))};
 const sourcePaths = ['night_walker_reference_v1.js', 'night_combat.js', 'night_k_fighter.js', 'night_move_atlas.js', 'night_move_visuals.js', 'iona_nightwalker.js', 'night_reference_visuals.js'];
 const digest = value => createHash('sha256').update(value).digest('hex');
 const read = path => readFileSync(join(root, path));
@@ -40,7 +45,7 @@ for (const [variant, load] of [['baseline', before], ['candidate', read]]) {
   sourceReceipt.push({variant, path: 'cinematic_systems.js#passive-handoff', sha256: digest(passive)});
   variants[variant].unshift({path: 'cinematic_systems.js#passive-handoff', code: passive});
 }
-const assetPaths = ['assets/visual-combat/mike-moves.png', 'assets/iona-nightwalker/iona-band-v1.webp', 'assets/iona-nightwalker/iona-bicycle-v1.webp', 'assets/handoff/mike.png'];
+const assetPaths = ['assets/visual-combat/mike-moves.png', 'assets/iona-nightwalker/iona-band-v1.webp', 'assets/iona-nightwalker/iona-bicycle-v1.webp', 'assets/handoff/mike.png', 'assets/v736/k_action_atlas.png', 'assets/v736/k_studio_atlas.png'];
 const assets = {}, assetReceipt = [];
 for (const path of assetPaths) {
   const bytes = read(path);
@@ -50,7 +55,7 @@ for (const path of assetPaths) {
 const felicia = Array.from({length: 12}, (_, i) => read('felicia_p' + (i + 1) + '.js').toString('utf8')).join('\n') + '\n' + read('felicia.js').toString('utf8');
 sourceReceipt.push({variant: 'shared-original', path: 'felicia_p1..p12.js + felicia.js', sha256: digest(felicia)});
 const manifest = JSON.parse(read('assets/handoff/atlas.json'));
-const data = {baseline, variants, assets, manifest, felicia};
+const data = {baseline, variants, assets, manifest, felicia, nativeCapture};
 const encoded = JSON.stringify(data).replace(/</g, '\\u003c');
 const html = `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -59,18 +64,18 @@ const html = `<!doctype html>
 :root{color-scheme:dark;--bg:#090e17;--panel:#111c29;--text:#eaf0ed;--muted:#93a9b6;--green:#8effbd;--gold:#efc576}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}main{max-width:1300px;margin:auto;padding:22px 26px 18px}header{display:flex;justify-content:space-between;gap:16px;align-items:center}.eyebrow{color:var(--green);font:700 11px ui-monospace,monospace;letter-spacing:.18em}h1{font-size:32px;line-height:1.15;margin:7px 0 6px;font-weight:760;letter-spacing:-.04em}p{margin:6px 0;color:var(--muted);font-size:13px;line-height:1.5}.status{font:700 10px ui-monospace,monospace;letter-spacing:.08em;color:var(--gold);border:1px solid #6a5836;padding:10px 13px;white-space:nowrap;border-radius:999px}.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:20px 0 16px;padding:14px;background:var(--panel);border:1px solid #253744;border-radius:12px}label{font-size:10px;letter-spacing:.09em;color:var(--muted);display:flex;flex-direction:column;gap:6px;text-transform:uppercase}select,button{background:#192938;color:var(--text);border:1px solid #3b5262;border-radius:7px;font:600 13px system-ui;padding:9px 12px;min-height:38px}button{cursor:pointer}button.primary{color:#092116;background:var(--green);border-color:var(--green);min-width:88px}button:hover{filter:brightness(1.13)}.toggle{display:flex;flex-direction:row;align-items:center;text-transform:none;letter-spacing:0;font-size:12px;margin-bottom:10px}input[type=checkbox]{accent-color:var(--green)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:#0d1722;border:1px solid #2c3d49;border-radius:12px;overflow:hidden}.head{padding:12px 16px;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #263b49;font-size:12px;font-weight:700}.head span:last-child{color:var(--muted);font-weight:500;font-family:ui-monospace,monospace}.candidate{border-color:#3b6b56}.candidate .head{color:var(--green)}canvas{display:block;width:100%;height:auto;background:#0d1722;image-rendering:pixelated}.timeline{margin:14px 0 8px;display:flex;gap:14px;align-items:center}input[type=range]{flex:1;accent-color:var(--green)}output{font:12px ui-monospace,monospace;color:var(--muted);min-width:100px;text-align:right}.notes{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin:12px 0 0}.notes p{font-size:11px;margin:4px 0}.notes strong{font-weight:650;color:#c9d9de}.pill{color:var(--green)}a{color:#9ed6ff}.error{color:#ffab9d}details{font-size:11px;color:var(--muted);margin-top:12px}summary{cursor:pointer}.loading{color:var(--gold)}@media(max-width:680px){main{padding:16px 14px}header{display:block}h1{font-size:28px}.status{display:inline-block;margin-top:8px}.grid{grid-template-columns:1fr}.notes{grid-template-columns:1fr;gap:4px}.controls{gap:9px}select,button{font-size:12px;padding:8px}.head{font-size:11px}.controls label{flex:1}canvas{height:auto}}
 </style>
 <main><header><div><div class="eyebrow">DEFIED STARS / ANIMATION REVIEW</div><h1>Fighting Flow</h1><p>Shared timing. Connected motion. Original character art.</p></div><div class="status">REVIEW CANDIDATE · RELEASE HELD</div></header>
-<div class="controls"><label>Fighter<select id="actor"><option value="mike">Mike</option><option value="k">K</option><option value="iona">Iona</option><option value="felicia">Felicia</option></select></label><label>Sequence<select id="sequence"><option value="combo">Connected combat phrase</option><option value="single">Inspect one move</option><option value="locomotion">Run, jump & land</option></select></label><label>Move<select id="move"></select></label><label>Speed<select id="speed"><option value="1">1× real time</option><option value="0.5" selected>½× slow motion</option><option value="0.25">¼× frame study</option></select></label><button class="primary" id="play">Pause</button><button id="restart">Restart</button><button id="step">+16 ms</button><button id="face">Face left</button><label class="toggle"><input type="checkbox" id="reduced">Reduced motion</label></div>
-<div class="grid"><section class="card"><div class="head"><span>BASELINE</span><span>PR #187 · 69327bc8</span></div><canvas id="baseline" width="560" height="370" aria-label="Baseline fighter animation"></canvas></section><section class="card candidate"><div class="head"><span>ANIMATION PASS</span><span>Candidate source snapshot</span></div><canvas id="candidate" width="560" height="370" aria-label="Candidate fighter animation"></canvas></section></div>
+<div class="controls"><label>Fighter<select id="actor"><option value="mike">Mike</option><option value="k" selected>K</option><option value="iona">Iona</option><option value="felicia">Felicia</option></select></label><label>Sequence<select id="sequence"><option value="combo">Connected combat phrase</option><option value="single">Inspect one move</option><option value="locomotion">Run, jump & land</option></select></label><label>Move<select id="move"></select></label><label>Speed<select id="speed"><option value="1">1× real time</option><option value="0.5" selected>½× slow motion</option><option value="0.25">¼× frame study</option></select></label><button class="primary" id="play">Pause</button><button id="restart">Restart</button><button id="step">+16 ms</button><button id="face">Face left</button><label class="toggle"><input type="checkbox" id="reduced">Reduced motion</label></div>
+<div class="grid"><section class="card"><div class="head"><span>PREVIOUS REVIEW</span><span>${baseline.slice(0, 8)}</span></div><canvas id="baseline" width="560" height="370" aria-label="Previous review fighter animation"></canvas></section><section class="card candidate"><div class="head"><span>SPRITE CORRECTION</span><span>Candidate source snapshot</span></div><canvas id="candidate" width="560" height="370" aria-label="Candidate fighter animation"></canvas></section></div>
 <div class="timeline"><input id="time" aria-label="Simulation time" type="range" min="0" max="4000" step="1" value="0"><output id="clock">0 / 4000 ms</output></div>
 <div class="notes"><div><p><strong>What this shows:</strong> the game's actual player renderers, driven by a declared animation fixture. Both sides receive identical move timings and state. Characters are enlarged 3× to make poses readable.</p><p><strong>Evidence boundary:</strong> this is a staged sprite comparison, not recorded gameplay, combat-balance proof, or physical-device acceptance. Damage, hitboxes, and input behavior require the separate runtime tests.</p></div><div><p id="ready" class="loading">Loading original sprites…</p><p><strong>Focus:</strong> anticipation → contact → follow-through → recovery. Pause or scrub to inspect feet, hands, facing, and transitions.</p></div></div>
-<details><summary>Source and visual-review notes</summary><p>Baseline: <a href="https://github.com/ninja-ops-guy/techops-hero/commit/${baseline}">69327bc8</a>. The accompanying JSON receipt records the exact candidate source hashes used to build this file.</p><p>No raster art is regenerated in this comparison. Existing Mike and Iona sheets and Felicia's original atlas are embedded unchanged. K's procedural drawing remains a provisional identity reference. Four-cel raster moves remain four authored cels; eased movement does not add hand-drawn in-between artwork.</p><p>Playback loops and controls belong to this review page only. Runtime animation itself remains a passive consumer of the combat clock.</p></details></main>
+<details><summary>Source and visual-review notes</summary><p>Previous review: <a href="https://github.com/ninja-ops-guy/techops-hero/commit/${baseline}">${baseline.slice(0, 12)}</a>. The accompanying JSON receipt records the exact candidate source and asset hashes used to build this file.</p><p>K reuses the original action and studio sprite sheets registered as approved production art in <a href="https://github.com/ninja-ops-guy/techops-hero/commit/b16a77b5ebb03cb7b48ab3f7e38f95a36d236d74">b16a77b5</a>. Their original dark lenses, painted floor lines and opaque light pockets remain in the source pixels. This reuse does not certify a new clear-lens likeness. The sheets have incomplete jab/cross and transition coverage.</p><p>No raster art is regenerated in this comparison. Existing Mike and Iona sheets and Felicia's original atlas are embedded unchanged. Eased movement does not add authored in-between artwork. Playback loops and controls belong to this review page only; runtime animation remains a passive consumer of the combat clock.</p></details></main>
 <script id="data" type="application/json">${encoded}</script>
 <script>
 'use strict';
 const DATA=JSON.parse(document.getElementById('data').textContent);
 const childFunction=${childRuntime.toString()};
 const runtimes={};
-let config={actor:'mike',sequence:'combo',move:'jab',time:0,speed:.5,playing:true,face:1,reduced:false},last=0,total=4000;
+let config={actor:'k',sequence:'combo',move:'jab',time:0,speed:.5,playing:true,face:1,reduced:false},last=0,total=4000;
 const controls=Object.fromEntries(['actor','sequence','move','speed','play','restart','step','face','reduced','time','clock','ready'].map(id=>[id,document.getElementById(id)]));
 const moves=['jab','cross','launcher','uppercut','low','kick','rising-kick','sweep','air','air-kick','air-slam','air-down','bicycle-kick','grab','throw','throw-up','throw-down','dash','block','hurt','down','get-up','mike-breaker','mike-sweep','k-rise','k-descent','iona-flurry','iona-burst','felicia-notes','felicia-missile','felicia-sweep','felicia-precision'];
 for(const move of moves){const o=document.createElement('option');o.value=move;o.textContent=move.replaceAll('-',' ');controls.move.append(o);}
@@ -93,7 +98,7 @@ function loop(stamp){if(last&&config.playing&&window.reviewReady){config.time=(c
 mkdirSync(out, {recursive: true});
 const htmlPath = join(out, 'TechOps-Hero-Fighting-Flow.html');
 writeFileSync(htmlPath, html);
-const receipt = {schema: 'techops.sprite-review.v1', baseline, sourceReceipt, assetReceipt, fixture: true, gameplayEvidence: false, physicalDeviceAcceptance: false, sourceTree: execFileSync('git', ['rev-parse', 'HEAD^{tree}'], {cwd: root}).toString().trim(), candidateHasUncommittedEdits: !!execFileSync('git', ['status', '--porcelain'], {cwd: root}).toString().trim(), html: {name: 'TechOps-Hero-Fighting-Flow.html', bytes: Buffer.byteLength(html), sha256: digest(html)}};
+const receipt = {schema: 'techops.sprite-review.v1', baseline, sourceReceipt, assetReceipt, defaultActor: 'k', nativeCapture, fixture: true, gameplayEvidence: false, physicalDeviceAcceptance: false, sourceTree: execFileSync('git', ['rev-parse', 'HEAD^{tree}'], {cwd: root}).toString().trim(), candidateHasUncommittedEdits: !!execFileSync('git', ['status', '--porcelain'], {cwd: root}).toString().trim(), html: {name: 'TechOps-Hero-Fighting-Flow.html', bytes: Buffer.byteLength(html), sha256: digest(html)}};
 writeFileSync(join(out, 'TechOps-Hero-Fighting-Flow-Source-Receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
 console.log(JSON.stringify({html: htmlPath, bytes: Buffer.byteLength(html), sources: sourceReceipt.length, assets: assetReceipt.length}));
 if (args.includes('--capture')) await capture();
@@ -104,7 +109,7 @@ function childRuntime(payload, canvas) {
   const images=[], NativeImage=window.Image, descriptor=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
   let lastConfig=null;
   const realm={console,performance:window.performance,S:{nightMode:null,meta:{}}};
-  realm.Image=function(width,height){const image=new NativeImage(width,height);Object.defineProperty(image,'src',{get(){return descriptor.get.call(image);},set(value){descriptor.set.call(image,payload.assets[String(value).split('?')[0]]||value);}});image.addEventListener('load',()=>{if(lastConfig)render(lastConfig);});images.push(image);return image;};
+  realm.Image=function(width,height){const image=new NativeImage(width,height);Object.defineProperty(image,'src',{get(){return descriptor.get.call(image);},set(value){image.reviewSource=String(value).startsWith('data:')?'embedded original sprite':String(value).split('?')[0];descriptor.set.call(image,payload.assets[String(value).split('?')[0]]||value);}});image.addEventListener('load',()=>{if(lastConfig)render(lastConfig);});images.push(image);return image;};
   let reduced=false;
   realm.matchMedia=()=>({get matches(){return reduced;}});
   realm.fetch=async()=>({ok:true,json:async()=>payload.manifest});
@@ -154,8 +159,31 @@ function childRuntime(payload, canvas) {
     ctx.fillStyle='#b9d9ed';ctx.fillRect(left+width*Math.min(1,age/segment.duration)-1,339,3,12);
     return {actor,kind,age,phase,frame:pose?.frame,motion:pose?.motion,duration,source:payload.variant};
   }
-  async function ready(){TechOpsArtHandoff.load();await new Promise(r=>setTimeout(r,0));TechOpsArtHandoff.image('mike');render({actor:'mike',sequence:'combo',move:'jab',time:0,face:1,reduced:false});await Promise.all(images.map(image=>image.decode().catch(()=>{})));}
-  return {render,ready};
+  function status(){return {variant:payload.variant,images:images.length,k:typeof realm.TechOpsKFighter?.status==='function'?realm.TechOpsKFighter.status():'previous renderer'};}
+  async function ready(){
+    const k=realm.TechOpsKFighter;
+    if(payload.variant==='candidate'&&(typeof k?.ready!=='function'||typeof k?.status!=='function'))throw Error('Candidate K renderer must expose ready() and status()');
+    // ready() starts both atlas requests; false here means loading, not failure.
+    if(typeof k?.ready==='function')k.ready();
+    await TechOpsArtHandoff.load();
+    TechOpsArtHandoff.image('mike');
+    render({actor:'mike',sequence:'combo',move:'jab',time:0,face:1,reduced:false});
+    let decoded=0;
+    while(decoded<images.length){
+      const pending=images.slice(decoded);decoded=images.length;
+      await Promise.all(pending.map(async image=>{
+        try{await image.decode();}catch(error){throw Error(payload.variant+' sprite decode failed: '+image.reviewSource+' ('+error.message+')');}
+        if(!image.naturalWidth||!image.naturalHeight)throw Error(payload.variant+' decoded an empty sprite: '+image.reviewSource);
+      }));
+    }
+    if(payload.variant==='candidate'){
+      for(const path of ['assets/v736/k_action_atlas.png','assets/v736/k_studio_atlas.png'])if(!images.some(image=>image.reviewSource===path))throw Error('Candidate K did not request '+path);
+      if(k.status()!=='ready')throw Error('Candidate K atlas readiness failed: '+k.status());
+    }
+    render({actor:'k',sequence:'combo',move:'jab',time:0,face:1,reduced:false});
+    return status();
+  }
+  return {render,ready,status};
 }
 
 async function capture() {
@@ -171,47 +199,59 @@ async function capture() {
     await page.goto(pathToFileURL(htmlPath).href);
     await page.waitForFunction(()=>window.reviewReady||window.reviewError);
     if(await page.evaluate(()=>window.reviewError))throw Error(await page.evaluate(()=>window.reviewError));
-    for(const [actor,move,at] of [['mike','cross',320],['k','kick',350],['iona','bicycle-kick',395],['felicia','felicia-notes',480]]) {
-      await page.evaluate(({actor,move,at})=>setReview({actor,sequence:'single',move,time:at,playing:false}),{actor,move,at});
+    const shots=kOnly ? [['k','kick',350,1,'k-kick-right'],['k','kick',350,-1,'k-kick-left'],['k','jab',315,1,'k-jab'],['k','block',400,1,'k-guard'],['k','down',650,1,'k-down'],['k','k-descent',370,1,'k-descent']]
+      : [['mike','cross',320,1,'mike'],['k','kick',350,1,'k'],['iona','bicycle-kick',395,1,'iona'],['felicia','felicia-notes',480,1,'felicia']];
+    for(const [actor,move,at,face,name] of shots) {
+      await page.evaluate(({actor,move,at,face})=>setReview({actor,sequence:'single',move,time:at,face,playing:false}),{actor,move,at,face});
       await page.waitForTimeout(80);
-      const file=join(out,'fighting-flow-'+actor+'.png');await page.screenshot({path:file});
-      evidence.push({actor,move,fixtureTime:at,file: fileURLToPath(pathToFileURL(file)),sha256:digest(readFileSync(file))});
+      const file=join(out,'fighting-flow-'+name+'.png');await page.screenshot({path:file});
+      evidence.push({actor,move,face,fixtureTime:at,file: fileURLToPath(pathToFileURL(file)),sha256:digest(readFileSync(file))});
     }
+    const readiness=await page.evaluate(()=>Object.fromEntries(Object.entries(window.reviewRuntimes).map(([key,runtime])=>[key,runtime.status()])));
     await context.close();
     if(errors.length)throw Error(errors.join('\n'));
     if(args.includes('--stills-only')) {
-      const result={fixture:true,gameplayEvidence:false,htmlSha256:digest(html),sourceReceipt,screenshots:evidence,browserErrors:errors};
-      writeFileSync(join(out,'fighting-flow-capture.json'),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));return;
+      const result={fixture:true,gameplayEvidence:false,physicalDeviceAcceptance:false,htmlSha256:digest(html),sourceReceipt,assetReceipt,readiness,screenshots:evidence,browserErrors:errors};
+      writeFileSync(join(out,'fighting-flow-capture.json'),JSON.stringify(result,null,2)+'\n');
+      writeFileSync(join(out,'TechOps-Hero-Fighting-Flow-Browser-Receipt.json'),JSON.stringify(result,null,2)+'\n');
+      console.log(JSON.stringify({screenshots:evidence.length,readiness,browserErrors:errors}));return;
     }
     const videoContext=await browser.newContext({viewport:{width:1280,height:820},recordVideo:{dir:join(out,'video-work'),size:{width:1280,height:820}}});
     const videoPage=await videoContext.newPage();videoPage.on('pageerror',error=>errors.push(error.message));await videoPage.goto(pathToFileURL(htmlPath).href);await videoPage.waitForFunction(()=>window.reviewReady);
-    for(const actor of ['mike','k','iona','felicia']) {await videoPage.evaluate(actor=>setReview({actor,sequence:'combo',time:0,speed:.5,playing:true}),actor);await videoPage.waitForTimeout(8000);}
+    for(const segment of nativeCapture.segments) {await videoPage.evaluate(segment=>setReview({...segment,sequence:'combo',time:0,speed:.7,playing:true}),segment);await videoPage.waitForTimeout(6000);}
     const video=videoPage.video();await videoContext.close();
     const webm=await video.path(),mp4=join(out,'TechOps-Hero-Fighting-Flow.mp4');
     execFileSync('ffmpeg',['-y','-loglevel','error','-ss','0.04','-i',webm,'-an','-c:v','libx264','-preset','fast','-crf','20','-pix_fmt','yuv420p','-movflags','+faststart',mp4],{maxBuffer:1024*1024});
     if(errors.length)throw Error(errors.join('\n'));
-    const result={fixture:true,gameplayEvidence:false,htmlSha256:digest(html),sourceReceipt,screenshots:evidence,video:{path:mp4,bytes:readFileSync(mp4).length,sha256:digest(readFileSync(mp4))},browserErrors:errors};
+    const result={fixture:true,gameplayEvidence:false,physicalDeviceAcceptance:false,htmlSha256:digest(html),sourceReceipt,assetReceipt,readiness,screenshots:evidence,video:{path:mp4,bytes:readFileSync(mp4).length,sha256:digest(readFileSync(mp4))},browserErrors:errors};
     writeFileSync(join(out,'fighting-flow-capture.json'),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));
   } finally {await browser.close();}
 }
 
 async function nativeVideo() {
   const frames=join(out,'frames'),worker=join(root,'scripts/fighting_animation_frames.cjs');
+  const snapshot=join(out,'TechOps-Hero-Fighting-Flow-Video-Snapshot.html');
+  const frameCount=nativeCapture.framesPerSegment*nativeCapture.segments.length;
+  let readiness;
   mkdirSync(frames,{recursive:true});
+  writeFileSync(snapshot,html);
   // Each short process releases native image buffers before the next batch.
   // All workers read the same embedded source snapshot, not changing live files.
-  for(let start=0;start<576;start+=24){
-    execFileSync(process.execPath,['--expose-gc',worker,out,String(start),String(start+24)],{cwd:root,maxBuffer:1024*1024});
-    if((start+24)%144===0)console.log('Native animation sequence rendered: '+['mike','k','iona','felicia'][(start+24)/144-1]);
+  for(let start=0;start<frameCount;start+=24){
+    const output=execFileSync(process.execPath,['--expose-gc',worker,out,String(start),String(Math.min(start+24,frameCount)),snapshot],{cwd:root,maxBuffer:1024*1024}).toString().trim().split('\n').at(-1);
+    const batch=JSON.parse(output);readiness=batch.readiness;
+    if((start+24)%nativeCapture.framesPerSegment===0){const segment=nativeCapture.segments[(start+24)/nativeCapture.framesPerSegment-1];console.log('Native animation sequence rendered: '+segment.actor+' facing '+(segment.face===1?'right':'left'));}
   }
   const pending=join(out,'TechOps-Hero-Fighting-Flow.pending.mp4'),mp4=join(out,'TechOps-Hero-Fighting-Flow.mp4');
-  execFileSync('ffmpeg',['-y','-loglevel','error','-framerate','24','-i',join(frames,'%05d.png'),'-frames:v','576','-an','-c:v','libx264','-threads','1','-preset','fast','-tune','zerolatency','-crf','20','-pix_fmt','yuv420p','-movflags','+faststart',pending],{maxBuffer:1024*1024});
+  execFileSync('ffmpeg',['-y','-loglevel','error','-framerate',String(nativeCapture.fps),'-i',join(frames,'%05d.png'),'-frames:v',String(frameCount),'-an','-c:v','libx264','-threads','1','-preset','fast','-tune','zerolatency','-crf','20','-pix_fmt','yuv420p','-movflags','+faststart',pending],{maxBuffer:1024*1024});
   renameSync(pending,mp4);
-  const frameHashes=Array.from({length:576},(_,i)=>{const name=String(i).padStart(5,'0')+'.png';return name+':'+digest(readFileSync(join(frames,name)));});
-  const result={fixture:true,gameplayEvidence:false,physicalDeviceAcceptance:false,renderBackend:'@napi-rs/canvas in bounded 24-frame processes',htmlSha256:digest(html),sourceReceipt,
+  const frameHashes=Array.from({length:frameCount},(_,i)=>{const name=String(i).padStart(5,'0')+'.png';return name+':'+digest(readFileSync(join(frames,name)));});
+  const result={fixture:true,gameplayEvidence:false,physicalDeviceAcceptance:false,renderBackend:'@napi-rs/canvas in bounded 24-frame processes',htmlSha256:digest(html),sourceReceipt,assetReceipt,readiness,nativeCapture,
+    snapshot:{path:snapshot,sha256:digest(readFileSync(snapshot))},
     authoring:{scriptSha256:digest(readFileSync(fileURLToPath(import.meta.url))),workerSha256:digest(readFileSync(worker))},
-    video:{path:mp4,bytes:readFileSync(mp4).length,sha256:digest(readFileSync(mp4)),width:960,height:616,fps:24,durationSeconds:24,frames:576,simulationPlaybackSpeed:.7},
+    video:{path:mp4,bytes:readFileSync(mp4).length,sha256:digest(readFileSync(mp4)),width:960,height:616,fps:nativeCapture.fps,durationSeconds:frameCount/nativeCapture.fps,frames:frameCount,simulationPlaybackSpeed:nativeCapture.simulationPlaybackSpeed},
     frameSetDigest:digest(frameHashes.join('\n')),limitation:'Staged animation states; this does not exercise input, collisions, balance, or physical devices.'};
   writeFileSync(join(out,'fighting-flow-capture.json'),JSON.stringify(result,null,2)+'\n');
+  writeFileSync(join(out,'TechOps-Hero-Fighting-Flow-Video-Receipt.json'),JSON.stringify(result,null,2)+'\n');
   console.log(JSON.stringify({video:result.video,htmlSha256:result.htmlSha256,renderBackend:result.renderBackend}));
 }

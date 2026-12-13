@@ -49,6 +49,9 @@ try{
   assert.equal(await page.locator('#night-chapter').isVisible(),false,'hide street banner during training');
   assert.equal(await page.evaluate(()=>TechOpsNightCombat.actor(NM)),'k');
   assert.equal(await page.evaluate(()=>typeof window.TechOpsKFighter),'function');
+  await page.waitForFunction(()=>TechOpsKFighter.ready()&&TechOpsKFighter.status()==='ready');
+  assert.equal(await page.evaluate(()=>TechOpsKFighter.ASSETS.action.src),'assets/v736/k_action_atlas.png');
+  assert.equal(await page.evaluate(()=>TechOpsKFighter.ASSETS.studio.src),'assets/v736/k_studio_atlas.png');
   assert.equal(await page.evaluate(()=>NM._combatLab.mode),'training');
   if(!touch){
    await page.keyboard.down('s');

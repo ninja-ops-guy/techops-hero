@@ -7,7 +7,7 @@
 (function(root){
   "use strict";
   if(!root||root.TechOpsProductionBootstrap)return;
-  var VERSION=56,BUILD="20261212-fighting-flow-r1",started=false,done=false;
+  var VERSION=57,BUILD="20261213-k-approved-r1",started=false,done=false;
   var FILES=[
     "runtime_mode_shell.js",
     "production_asset_registry.js",

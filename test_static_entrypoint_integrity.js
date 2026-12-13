@@ -21,7 +21,7 @@ for(const src of ["v66_hooks.js"])assert.strictEqual(refFor(src),src+"?v=2026092
 assert.strictEqual(refFor("runtime_day_audio.js"),"runtime_day_audio.js?v=20261118-inspect-r1");
 assert.strictEqual(refFor("runtime_day_cases.js"),"runtime_day_cases.js?v=20261105-doors-r1");
 assert.strictEqual(refFor("v67_hooks.js"),"v67_hooks.js?v=20261107-fixed-contacts-r1");
-assert.strictEqual(refFor("game.js"),"game.js?v=20261212-fighting-flow-r1");
+assert.strictEqual(refFor("game.js"),"game.js?v=20261213-k-approved-r1");
 for(const src of ["runtime_day.js","runtime_day_world.js","campaign_native_act1.js","v55_hooks.js","v63_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
 assert.ok(html.includes('href="runtime_day.css?v=20261120-day-field"'));
 for(const [asset,version] of [["runtime_day_doors.js","20261105-doors-r1"],["runtime_day_doors.css","20261120-day-field"]]){
@@ -30,7 +30,7 @@ for(const [asset,version] of [["runtime_day_doors.js","20261105-doors-r1"],["run
   assert.ok(!html.includes(asset),"Doors assets load only when a computer is used");
   assert.ok(fs.readFileSync("runtime_day.js","utf8").includes(url));
 }
-assert.strictEqual(refFor("campaign_world_visuals.js"),"campaign_world_visuals.js?v=20261212-fighting-flow-r1");
+assert.strictEqual(refFor("campaign_world_visuals.js"),"campaign_world_visuals.js?v=20261213-k-approved-r1");
 const bootstrapBuild=fs.readFileSync("production_bootstrap.js","utf8").match(/BUILD="([A-Za-z0-9._-]+)"/);
 for(const src of ["v725_hooks.js"]){assert.strictEqual(refFor(src),src+"?v=20260921-presentation-r1");}
 for(const src of ["v736_hooks.js","night_hooks.js","good_boys_hud_lite.js"])assert.strictEqual(refFor(src),src+"?v="+bootstrapBuild[1]);

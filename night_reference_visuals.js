@@ -8,7 +8,7 @@
  */
 (function (root) {
   "use strict";
-  var VERSION = 4;
+  var VERSION = 5;
   var atlas = root.NIGHT_WALKER_REFERENCE_V1 || null;
   var image = null;
   var portraitObserver = null;
@@ -37,9 +37,9 @@
     if(id==="k"){
       if(root.TechOpsKFighter){
         anchor();ctx.scale(height/100,height/100);
-        var rig=root.TechOpsKFighter.sample&&root.TechOpsKFighter.sample(n,pose,time);
-        root.TechOpsKFighter(ctx,kind,pose?pose.frame:0,face,time,rig);
-        ctx.restore();return true;
+        var cel=root.TechOpsKFighter.sample&&root.TechOpsKFighter.sample(n,pose,time);
+        var drawn=root.TechOpsKFighter(ctx,kind,pose?pose.frame:0,face,time,cel);
+        ctx.restore();if(drawn)return true;
       }
     }
     else{
@@ -58,7 +58,8 @@
         ctx.restore();return true;
       }
     }
-    ctx.save();ctx.fillStyle="#d9eee7";ctx.font="11px monospace";ctx.textAlign="center";ctx.fillText(id.toUpperCase()+" · loading",cx,feet-40);ctx.restore();return true;
+    var unavailable=id==='k'&&root.TechOpsKFighter?.status?.()==='unavailable';
+    ctx.save();ctx.fillStyle="#d9eee7";ctx.font="11px monospace";ctx.textAlign="center";ctx.fillText(id.toUpperCase()+(unavailable?' · sprite unavailable':' · loading'),cx,feet-40);ctx.restore();return true;
   }
 
   function imageReady() {
