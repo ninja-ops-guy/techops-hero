@@ -1,4 +1,4 @@
-// Local-only qualification of the proposed directional Arena ruleset.
+// Local qualification for the private signature combat ruleset.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -74,6 +74,36 @@ try{
     assert.deepEqual(states[0].players.map(p=>p.hp),before);
     assert.equal(states[0].round,1);assert.deepEqual(errors,[]);flow.reloadResume=true;
     assert.equal(await pages[0].evaluate(()=>localStorage.getItem('techops_hero_campaign_v1_2')),'{"sentinel":"unchanged","level":999}');
+    if(portrait){
+      // Measure before tapping. Locator.tap() alone can hide off-screen controls by scrolling.
+      flow.rotation=[];
+      for(const [width,height] of [[568,320],[480,320],[844,390],[320,568],[390,844]]){
+        await pages[0].setViewportSize({width,height});
+        await pages[0].waitForFunction(([w,h])=>innerWidth===w&&innerHeight===h,[width,height],{timeout:4000});
+        const layout=await pages[0].evaluate(async()=>{
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          const visible=el=>{
+            const r=el.getBoundingClientRect();
+            return r.left>=0&&r.top>=0&&r.right<=innerWidth+0.5&&r.bottom<=innerHeight+0.5&&
+              r.width>=44&&r.height>=44&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+          };
+          const controls=[...document.querySelectorAll('#controls button[data-key]')];
+          return {width:innerWidth,height:innerHeight,reachable:controls.filter(visible).length,
+            hidden:controls.filter(el=>!visible(el)).map(el=>el.dataset.key),
+            field:visible(document.querySelector('#arena')),board:visible(document.querySelector('#board'))};
+        });
+        flow.rotation.push(layout);
+        assert.ok(layout.field&&layout.board&&layout.reachable===12&&!layout.hidden.length,JSON.stringify(layout));
+        if(width===568){
+          await pages[0].screenshot({path:path.join(out,`${name}-landscape-568.png`)});
+          await pages[0].locator('[data-key="jump"]').tap();
+          await until(()=>states[0].players[0].y<350);
+          await until(()=>states[0].players[0].y===360);
+        }
+      }
+      assert.deepEqual(errors,[]);
+      assert.ok(states.every(s=>s.phase==='fight'&&s.round===1));
+    }
     await pages[0].screenshot({path:path.join(out,`${name}-${flow.profile}.png`)});
     await pages[0].locator('#leave').click();await until(()=>states[1]?.phase==='disconnected');flow.leave=true;flow.status='passed';
     await Promise.all(contexts.map(c=>c.close()));

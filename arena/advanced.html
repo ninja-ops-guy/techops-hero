@@ -119,10 +119,10 @@ kbd{font:700 .85em var(--mono);color:var(--teal)}
   #status{font-size:.85rem;flex-basis:190px}
   .actions{margin:10px 0}
 }
-@media(orientation:landscape) and (max-height:540px) and (min-width:620px){
+@media(orientation:landscape) and (max-height:540px) and (min-width:440px){
   .playing main{max-width:1100px;padding-top:max(4px,env(safe-area-inset-top))}
   .playing header{display:none}
-  .playing .shell{display:grid;grid-template-columns:minmax(116px,16%) 1fr minmax(116px,16%);align-items:center;gap:7px}
+  .playing .shell{display:grid;grid-template-columns:minmax(116px,16%) minmax(0,1fr) minmax(116px,16%);align-items:center;gap:7px}
   .playing .stage{grid-column:2;grid-row:1}
   .playing #controls{display:contents}
   .pad{grid-template-columns:repeat(2,minmax(0,1fr));grid-row:1;gap:4px}
@@ -137,6 +137,17 @@ kbd{font:700 .85em var(--mono);color:var(--teal)}
   .actions{margin:5px 0}
   #status{font-size:.85rem}
   .playing canvas{max-height:calc(100dvh - 126px - env(safe-area-inset-bottom));object-fit:contain}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:440px) and (max-width:619px){
+  .playing main{padding-inline:max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-right))}
+  .playing .shell{grid-template-columns:104px minmax(0,1fr) 104px;gap:4px}
+  .pad button{font-size:.76rem;min-height:clamp(45px,17dvh,58px);padding:3px 1px;align-items:center}
+  #board{padding:5px 4px;gap:4px}
+  .pilot .line{font-size:.72rem;gap:2px}
+  .pilot .resources{font-size:.67rem}
+  #clock b{font-size:1.12rem}
+  #clock span{white-space:nowrap}
+  .playing #status{font-size:.78rem}
 }
 </style>
 </head>
