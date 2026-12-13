@@ -242,7 +242,7 @@
     for(const file of files){
       const css=file.endsWith('.css');
       const tag=root.document.createElement(css?'link':'script');
-      const url=file+'?v=20261212-elm-city';
+      const url=file+'?v=20261212-city-motion';
       if(css){tag.rel='stylesheet';tag.href=url;}else tag.src=url;
       if(essential.includes(file)||file==='runtime_ride_roam.js'){
         tag.onload=()=>{if(!--pending)ready();};

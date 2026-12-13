@@ -29,6 +29,14 @@ The approach is a staged view toward each neighborhood. It compresses distance, 
 
 The steering camera uses the current leg to choose a skyline, including after a checkpoint reload. Roadside shopfronts and the arch share the lane projection. Street lighting follows the camera scale of the original artwork. CRT scanlines are confined to interface glass, keeping the roadway and action clear.
 
+### New Haven in Motion
+
+Look past the road signs on the Wooster approach to see the commuter train. The bus, cabs and wagons occupy separate cross streets. The waterfront has a tug, a wake, wave reflections, distant birds and lights on the bridge. A freight switcher passes below the stacks along River Street. On the airport road, a regional jet descends behind the terminal. These are background scenes. They do not add collision objects or change mission outcomes.
+
+The driver moves relative to several planes. Clouds drift in front of the moon and behind the roofline. The landmark plane grows as the car approaches. A lane change moves the nearby sidewalk, rail cut and piers farther across the screen than the skyline. The opposite end of a route can present a different view of Downtown.
+
+The renderer reads total elapsed drive time from completed legs plus the current leg. Braking leaves the city moving. Pause and map views stop the ride clock. The existing checkpoint stores both parts of this clock. Reduced motion freezes decorative movement at a fixed road position and removes the extra lane shift, approach zoom, petals and moving reflections on the Charger. Traffic, lane changes, the course and turn signs still follow the drive.
+
 ## Controls
 
 | Driver action | Keyboard | Touch |
@@ -60,6 +68,7 @@ Run from the repository root with Node and Playwright Chromium available.
 npm test
 npm run review:check
 node scripts/charger_geography_browser.mjs
+node scripts/charger_motion_browser.mjs
 node scripts/charger_roam_browser.mjs
 node scripts/charger_drive_browser.mjs
 ```
@@ -67,6 +76,8 @@ node scripts/charger_drive_browser.mjs
 Use ROAM_BASE_URL or CHARGER_BASE_URL to test an existing server or an offline file URL. The corresponding ROAM_PROFILES and CHARGER_PROFILES accept a comma-separated subset of desktop, phone, compact and landscape. Run the browser checks in sequence on memory-constrained machines. The roam suite checks a GPS drive, a manual touch route, checkpoint resume, station changes, map cancellation, fast travel and Day save isolation. Emulated touch coverage still needs a physical Safari pass.
 
 The geography checker checks the different downtown roof profiles above the overhead road signs, renders all eight destinations and their street views, checks crossings against the shoreline, compares the compass with the route in both directions, and verifies that painted scenes and story modes keep their existing owners. Set GEO_OUT_DIR to choose the output folder. Setting GEO_BASELINE to a local commit SHA adds a before-and-after rendering.
+
+The motion checker uses fixed poses and compares rendered pixels. It checks independent sky and street movement, lane depth, both turn extremes, repeat frames, long stops, reduced motion and unchanged input. Its gallery is a renderer study with traffic and the HUD hidden. Set MOTION_OUT_DIR to choose where to save the gallery and report. MOTION_SHOTS changes only the gallery poses.
 
 ## Visual sources
 

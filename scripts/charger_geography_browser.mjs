@@ -139,7 +139,7 @@ async function arrivals(page){
   return {districts:result.streets,authored:result.plates,views:24};
 }
 async function run(ref){
-  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  let page=await browser.newPage({viewport:{width:1280,height:720}});
   page.on('pageerror',e=>errors.push(e.message));
   const hashes={};
   try{
@@ -348,7 +348,16 @@ async function run(ref){
     if(!ref){
       // Compare the actual approach and the stationary street at the same
       // scale. The two views use their own production rendering paths.
-      const sheet=await page.evaluate(async({views,green,ids})=>{
+      // Drop the fixture's decoded street plates, terrain and GPS before
+      // allocating the tall contact sheet. Keep the street pixels lossless.
+      const gallery=await page.evaluate(()=>({
+        streets:Object.fromEntries(Array.from(window.streetRenders,([id,canvas])=>[id,canvas.toDataURL('image/png')])),
+        places:TechOpsRideRoam.places
+      }));
+      await page.close();
+      page=await browser.newPage();
+      page.on('pageerror',e=>errors.push(e.message));
+      const sheet=await page.evaluate(async({views,green,ids,streets,places})=>{
         const out=document.createElement('canvas');out.width=1512;out.height=684+ids.length*482;
         const c=out.getContext('2d'),text=(s,x,y,size,ink,font='sans-serif')=>{
           c.fillStyle=ink;c.font='bold '+size+'px '+font;c.fillText(s,x,y);
@@ -361,7 +370,7 @@ async function run(ref){
         c.fillStyle='#0b0921';c.fillRect(0,0,out.width,out.height);
         text('DEFIED STARS   /   TECHOPS HERO',32,40,21,mint,'monospace');
         c.textAlign='right';text('NIGHT CRAWLER   /   NEW HAVEN, CT',1480,40,21,pink,'monospace');
-        c.textAlign='left';text('Elm City After Dark',32,112,60,white);
+        c.textAlign='left';text('New Haven in Motion',32,112,60,white);
         for(const [x,key,title,landmarks,accent] of [
           [32,'home','From Home Street','CITY HALL  /  360 STATE',mint],
           [760,'longwharf','From Long Wharf','THE GREEN  /  HARKNESS',pink]
@@ -375,17 +384,17 @@ async function run(ref){
         text('ON THE ROAD',32,650,23,mint,'monospace');
         text('AT STREET LEVEL',760,650,23,mint,'monospace');
         for(const [i,id] of ids.entries()){
-          const to=id.split('-')[1],info=TechOpsRideRoam.places[to],y=666+482*i;
+          const to=id.split('-')[1],info=places[to],y=666+482*i;
           c.fillStyle=bar;c.fillRect(32,y,1448,59);
           c.fillStyle=info.accent;c.fillRect(32,y,6,59);
           text('0'+(i+1),56,y+38,25,info.accent,'monospace');
           text(info.district,116,y+39,29,white);
           text(info.street.toUpperCase()+(info.street===info.area?'':'   /   '+info.area.toUpperCase()),762,y+38,23,info.accent,'monospace');
           await photo(views[id],32,y+59);
-          c.drawImage(window.streetRenders.get(to),760,y+59,720,405);
+          await photo(streets[to],760,y+59);
         }
         return out.toDataURL('image/jpeg',.95);
-      },{views:result.views,green:result.green,ids:result.gallery});
+      },{views:result.views,green:result.green,ids:result.gallery,...gallery});
       await writeImage('approach-and-arrival',sheet);
     }
     return {...result,hashes,streets};

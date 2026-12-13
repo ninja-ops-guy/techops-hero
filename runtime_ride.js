@@ -535,7 +535,7 @@
       instrument(ui,course);
       const curve=course?course.curve*.73:Math.sin(progress*Math.PI*3)*.61+Math.sin(progress*Math.PI*5)*.21;
       root.TechOpsRideArt.draw(ui.ctx,{to:d.to,from:n.district,roam,course,length:len,progress,meters:r.meters,speed:r.speed,lane:r.lane,
-        curve:ui.reduced?curve*.35:curve,brake,traffic:cars(r),reduced:ui.reduced,time:r.time,impact:0,aspect:ui.aspect});
+        curve:ui.reduced?curve*.35:curve,brake,traffic:cars(r),reduced:ui.reduced,time:(d.roam?.seconds||0)+r.time,impact:0,aspect:ui.aspect});
       function print(idName,text){const el=id(idName);if(el.textContent!==text)el.textContent=text;}
       print('ride-speed',String(Math.round(r.speed*.621371)));
       print('ride-assist',targets.has('brake')?'Braking':r.slow?'Following':boost?'Throttle':'Cruise');
