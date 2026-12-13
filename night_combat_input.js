@@ -139,6 +139,7 @@
     for(const type of ['pointerup','pointercancel','lostpointercapture','touchend','touchcancel','mouseup'])button.addEventListener(type,release,{passive:false});
     if(legacy)button.dataset.nightCombatPunch='true';
   }
+  let previousNightOwner=false;
   function sync(){
     const doc=root.document;if(!doc)return;
     const box=doc.getElementById('v55-nmbtns');if(!box)return;
@@ -146,9 +147,22 @@
       const style=doc.createElement('style');style.id='night-combat-input-style';
       style.textContent='#v55-nmbtns[data-night-combat-input="active"]{position:fixed!important;display:grid!important;grid-template-columns:repeat(2,56px);gap:8px;right:max(10px,env(safe-area-inset-right))!important;bottom:max(164px,calc(env(safe-area-inset-bottom) + 164px))!important;pointer-events:none}#v55-nmbtns[data-night-combat-input="active"]>.v55-nbtn{pointer-events:auto}@media(max-height:480px) and (min-width:650px){#v55-nmbtns[data-night-combat-input="active"]{grid-template-columns:repeat(3,56px)}}#v55-nmbtns[data-night-combat-input="paused"]{display:none!important}#v55-nmbtns .v55-nbtn[hidden]{display:none!important}#v55-nmbtns .night-input-action{min-width:56px;min-height:44px;cursor:pointer}';
       style.textContent+='body.combat-lab-active #see-world-linked-button,body.combat-lab-active #see-world-night-objective{display:none!important}';
+      // Reserve a second row for signatures. Do not displace MORE, movement
+      // or the two fixed touch buttons when the extra controls appear.
+      style.textContent+=`@media(orientation:landscape) and (max-height:500px) and (min-width:560px){
+        html body #game-wrap #v55-nmbtns[data-night-combat-input="active"]>[id^="night-input-special"]{
+          position:absolute!important;bottom:50px!important;width:64px!important;padding:1px!important;
+          height:44px!important;right:-24px!important;font-size:10px!important;
+        }
+        html body #game-wrap #v55-nmbtns[data-night-combat-input="active"]>#night-input-special2{right:-92px!important}
+      }`;
       (doc.head||doc.documentElement).appendChild(style);
     }
     const active=owns(),enabled=ready();
+    if(active!==previousNightOwner){
+      previousNightOwner=active;
+      if(root.innerWidth>root.innerHeight&&root.innerHeight<=500)root.resize?.();
+    }
     doc.body?.classList?.toggle('combat-lab-active',active&&!!runtime()._combatLab);
     for(const b of doc.querySelectorAll?doc.querySelectorAll('#dpad .d-left, #dpad .d-right'):[]){
       if(bound.has(b))continue;bound.add(b);
