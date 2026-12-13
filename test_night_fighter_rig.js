@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto'),zlib=require('node:zlib');
 let passed=0;
 function test(name,fn){fn();passed++;console.log('PASS '+name);}
 // Independent byte identities of the production K sheets. A renderer change
@@ -11,9 +11,109 @@ const APPROVED={
 const json=value=>JSON.stringify(value);
 const plain=value=>JSON.parse(json(value));
 function freeze(value){if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;}
-function setup({pendingK=false,dimensions={}}={}){
-  const images=[],r={console,performance:{now:()=>0},TechOpsCombatLab:{ROSTER:{k:{},felicia:{},iona:{},mike:{}}}};
+// Independent image probes selected from the original sheets during visual
+// review. In particular the pale impact core must survive background cleanup.
+const PIXEL_PROBES={
+  action:{
+    remove:[
+      [140,901,230,233,240],[1892,162,230,233,240],[1262,533,230,233,240],[1818,528,234,236,242],
+      [368,714,234,236,242],[1888,717,230,233,240],[1272,150,230,233,240],[90,918,154,155,163],
+      // Secondary crouch, locomotion and down-pose pockets found in R2 review.
+      [1856,150,249,250,254],[1920,175,240,241,247],[1888,125,239,251,243],
+      [188,112,226,228,235],[442,137,249,250,254],[1830,728,240,241,247],
+      [150,179,137,139,148],[438,179,113,114,128],[676,179,146,147,156],[984,179,146,147,156],
+      [1825,176,249,250,254],[1823,175,154,155,163],[1858,174,249,250,254],[1948,179,71,74,77]
+    ],
+    keep:[[100,912,30,33,57],[171,913,12,13,13],[140,761,38,40,44],[1976,490,180,243,181],[467,653,47,96,56],[1822,175,1,1,2],[1828,175,84,86,91]]
+  },
+  studio:{
+    remove:[[56,1020,168,170,173],[671,958,254,254,254],[1465,758,161,162,172]],
+    keep:[[120,1010,20,25,27],[240,877,157,209,146],[370,977,15,25,37],[681,994,250,251,251],[649,979,218,188,98]]
+  }
+};
+const decoded=new Map();
+function decodeApproved(src){
+  if(decoded.has(src))return decoded.get(src);
+  const data=fs.readFileSync(src),chunks=[];let width=0,height=0,colorType=0,palette=null,alpha=null,ended=false;
+  assert.equal(data.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  for(let at=8;at<data.length;){
+    const length=data.readUInt32BE(at),type=data.toString('ascii',at+4,at+8),start=at+8,end=start+length;
+    assert(end+4<=data.length,'complete PNG chunk');
+    if(type==='IHDR'){
+      width=data.readUInt32BE(start);height=data.readUInt32BE(start+4);
+      assert.equal(data[start+8],8,'8-bit source');colorType=data[start+9];assert([3,6].includes(colorType),'indexed or RGBA source');
+      assert.equal(data[start+10],0);assert.equal(data[start+11],0);assert.equal(data[start+12],0,'noninterlaced source');
+    }else if(type==='PLTE')palette=data.subarray(start,end);
+    else if(type==='tRNS')alpha=data.subarray(start,end);
+    else if(type==='IDAT')chunks.push(data.subarray(start,end));
+    else if(type==='IEND'){ended=true;break;}
+    at=end+4;
+  }
+  assert(ended&&width>0&&height>0&&chunks.length>0,'complete source image');
+  const raw=zlib.inflateSync(Buffer.concat(chunks)),channels=colorType===3?1:4,stride=width*channels,filtered=Buffer.alloc(height*stride);
+  assert.equal(raw.length,height*(stride+1),'exact decoded scanline length');
+  for(let y=0;y<height;y++){
+    const source=y*(stride+1),filter=raw[source],row=y*stride;
+    assert(filter>=0&&filter<=4,'valid PNG row filter');
+    for(let x=0;x<stride;x++){
+      const left=x>=channels?filtered[row+x-channels]:0,up=y?filtered[row+x-stride]:0,upperLeft=y&&x>=channels?filtered[row+x-stride-channels]:0;
+      let prediction=0;
+      if(filter===1)prediction=left;
+      else if(filter===2)prediction=up;
+      else if(filter===3)prediction=Math.floor((left+up)/2);
+      else if(filter===4){
+        const p=left+up-upperLeft,a=Math.abs(p-left),b=Math.abs(p-up),c=Math.abs(p-upperLeft);
+        prediction=a<=b&&a<=c?left:b<=c?up:upperLeft;
+      }
+      filtered[row+x]=(raw[source+1+x]+prediction)&255;
+    }
+  }
+  let pixels=filtered;
+  if(colorType===3){
+    assert(palette&&palette.length>0&&palette.length%3===0,'indexed source has a complete palette');
+    pixels=Buffer.alloc(width*height*4);
+    for(let i=0;i<filtered.length;i++){
+      const index=filtered[i],entry=index*3,target=i*4;assert(entry+2<palette.length,'source index belongs to palette');
+      pixels[target]=palette[entry];pixels[target+1]=palette[entry+1];pixels[target+2]=palette[entry+2];
+      pixels[target+3]=alpha&&index<alpha.length?alpha[index]:255;
+    }
+  }
+  const result={width,height,pixels};decoded.set(src,result);return result;
+}
+function setup({pendingK=false,dimensions={},canvasMode='offscreen',canvasFailure=null,pixelCanvas=false}={}){
+  const images=[],canvases=[],r={console,performance:{now:()=>0},TechOpsCombatLab:{ROSTER:{k:{},felicia:{},iona:{},mike:{}}}};
   r.globalThis=r;r.S={};
+  class Canvas{
+    constructor(width=0,height=0){
+      if(canvasFailure==='constructor')throw Error('fixture canvas construction failure');
+      this.width=width;this.height=height;this.calls=[];canvases.push(this);
+      this.context={
+        drawImage:(image,...args)=>{
+          this.calls.push(['drawImage',image,...args]);
+          if(canvasFailure==='draw')throw Error('fixture source draw failure');
+          assert.deepEqual(args,[0,0],'the source sheet is copied 1:1 without resampling');
+          this.original=image;
+          if(pixelCanvas){
+            const source=decodeApproved(image.src);
+            assert.equal(this.width,source.width);assert.equal(this.height,source.height);
+            this.pixels=Buffer.from(source.pixels);
+          }
+        },
+        clearRect:(x,y,w,h)=>{
+          this.calls.push(['clearRect',x,y,w,h]);
+          if(canvasFailure==='clear')throw Error('fixture alpha clear failure');
+          assert([x,y,w,h].every(Number.isInteger));assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=this.width&&y+h<=this.height);
+          if(pixelCanvas)for(let row=y;row<y+h;row++)this.pixels.fill(0,(row*this.width+x)*4,(row*this.width+x+w)*4);
+        },
+        getImageData:()=>{throw Error('runtime must not read back source pixels');}
+      };
+      if(canvasFailure==='missing-clear')delete this.context.clearRect;
+      if(canvasFailure==='missing-draw')delete this.context.drawImage;
+    }
+    getContext(kind){assert.equal(kind,'2d');return canvasFailure==='context'?null:this.context;}
+  }
+  if(canvasMode==='offscreen'||canvasMode==='both')r.OffscreenCanvas=canvasFailure==='offscreen-constructor'?class{constructor(){throw Error('fixture offscreen unavailable');}}:Canvas;
+  if(canvasMode==='dom'||canvasMode==='both')r.document={createElement:tag=>{assert.equal(tag,'canvas');return new Canvas();}};
   r.Image=class{
     constructor(){this.complete=false;this.naturalWidth=0;this.naturalHeight=0;images.push(this);}
     set src(value){
@@ -28,7 +128,7 @@ function setup({pendingK=false,dimensions={}}={}){
   };
   for(const f of ['night_combat.js','night_move_atlas.js','night_move_visuals.js','night_k_fighter.js','iona_nightwalker.js','night_reference_visuals.js'])vm.runInNewContext(fs.readFileSync(f,'utf8'),r);
   const n={x:600,y:396,w:22,h:34,district:'industrial',hp:100,face:1,onGround:true,enemies:[],_combatLab:{actor:'k'},_nightCombat:{time:0}};
-  r.S.nightMode=n;return {r,n,rig:r.TechOpsKFighter,images};
+  r.S.nightMode=n;return {r,n,rig:r.TechOpsKFighter,images,canvases};
 }
 function recording({rasterOnly=false}={}){
   const calls=[],draws=[],stack=[];let mirror=1;
@@ -61,7 +161,7 @@ function validSample(rig,sample){
 }
 
 test('K binds only the unchanged approved production PNGs with exact decoded dimensions',()=>{
-  const {rig,images}=setup();assert.equal(rig.VERSION,2);assert.equal(rig.ready(),true);assert.equal(rig.status(),'ready');
+  const {rig,images}=setup();assert.equal(rig.VERSION,3);assert.equal(rig.ready(),true);assert.equal(rig.status(),'ready');
   assert.deepEqual(Object.keys(rig.ASSETS).sort(),['action','studio']);assert(Object.isFrozen(rig.ASSETS));
   for(const [key,expected] of Object.entries(APPROVED)){
     const asset=rig.ASSETS[key],bytes=fs.readFileSync(expected.src);assert(Object.isFrozen(asset));
@@ -127,7 +227,8 @@ test('K sampling and raster drawing are immutable, clock-bound and free of proce
   const {ctx,draws}=recording({rasterOnly:true});
   assert.equal(rig(ctx,pose.kind,pose.frame,pose.face,999999,sample),true);
   assert.equal(draws.length,1,'one authored raster cel, with no ghosted replacement');
-  assert.equal(draws[0].image.src,rig.ASSETS[sample.atlas].src);
+  assert.equal(draws[0].image.__spriteSource,rig.ASSETS[sample.atlas].src);
+  assert.equal(draws[0].image.src,undefined,'the original opaque sheet is never drawn directly');
   assert.deepEqual(draws[0].source,plain(sample.source));assert.equal(draws[0].destination.length,4);
   assert(draws[0].destination[2]>0&&draws[0].destination[3]>0);
   assert.equal(json(n),before);assert.equal(json(pose),poseBefore);
@@ -137,7 +238,7 @@ test('K back-kick boot follows the locked strike direction in either direction',
     const {r,n,rig}=setup();n.face=-face;const pose=attack(r,n,'kick',110,face),sample=rig.sample(n,pose,0);
     const before=json(n),{ctx,draws}=recording();
     assert(r.TechOpsNightReferenceVisuals.drawReferenceNightWalker(ctx,n,600,396,999999));
-    assert.equal(draws.length,1);assert.equal(draws[0].image.src,rig.ASSETS[sample.atlas].src);
+    assert.equal(draws.length,1);assert.equal(draws[0].image.__spriteSource,rig.ASSETS[sample.atlas].src);
     assert.equal(draws[0].mirror,face,'the raised striking boot follows attack facing, not head gaze or a later turn');
     assert.equal(json(n),before);
   }
@@ -149,7 +250,7 @@ test('All K combat, locomotion and recovery samples draw finite approved source 
     for(const time of [0,Math.max(0,move.windup-1),move.windup,move.recovery-1]){
       const pose=attack(r,n,kind,time),sample=rig.sample(n,pose,time);validSample(rig,sample);
       const {ctx,draws}=recording({rasterOnly:true});assert(rig(ctx,kind,pose.frame,pose.face,time,sample));
-      assert.equal(draws.length,1);assert.equal(draws[0].image.src,rig.ASSETS[sample.atlas].src);
+      assert.equal(draws.length,1);assert.equal(draws[0].image.__spriteSource,rig.ASSETS[sample.atlas].src);
     }
   }
   // Grab/throw are separate core state transitions, not MOVES entries.
@@ -192,6 +293,101 @@ test('A decoded K image with different dimensions is rejected before drawing',()
   assert.equal(rig.ready(),false);assert.equal(rig.status(),'unavailable');
   const pose=attack(r,n,'kick',110),sample=rig.sample(n,pose,0),{ctx,draws}=recording({rasterOnly:true});
   assert.equal(rig(ctx,'kick',1,1,110,sample),false);assert.equal(draws.length,0);
+});
+test('Reviewed K alpha spans are immutable, ordered and bounded by their original sheets',()=>{
+  const {rig}=setup();assert(Object.isFrozen(rig.ALPHA_MASKS));
+  assert.deepEqual(Object.keys(rig.ALPHA_MASKS).sort(),['action','studio']);
+  for(const [key,spans] of Object.entries(rig.ALPHA_MASKS)){
+    const asset=APPROVED[key];assert(Object.isFrozen(spans));assert(spans.length>0,key+' has reviewed background removals');
+    assert.equal(spans.length%3,0,'complete [y,x,length] triples');
+    let priorY=-1,priorEnd=0;
+    for(let i=0;i<spans.length;i+=3){
+      const [y,x,length]=spans.slice(i,i+3);
+      assert([y,x,length].every(Number.isInteger));
+      assert(y>=0&&y<asset.height&&x>=0&&length>0&&x+length<=asset.width,key+' mask stays within original PNG');
+      assert(y>priorY||(y===priorY&&x>=priorEnd),key+' mask is ordered without overlaps');
+      priorY=y;priorEnd=x+length;
+    }
+    assert.throws(()=>{spans[0]=-1;},TypeError);
+  }
+});
+test('K prepares each transparent sheet once and renders only the cached source-bound surface',()=>{
+  const {rig,images,canvases,n}=setup();
+  const empty=rig.alphaStatus();assert(Object.isFrozen(empty));
+  for(const status of Object.values(empty)){
+    assert(Object.isFrozen(status));assert.equal(status.prepared,false);assert.equal(status.preparations,0);assert.equal(status.removedPixels,0);assert.equal(status.failed,false);
+  }
+  assert.equal(canvases.length,0,'diagnostics cannot trigger preparation');
+  assert.equal(rig.ready(),true);assert.equal(canvases.length,2);
+  const initial=rig.alphaStatus();
+  for(const [key,asset] of Object.entries(APPROVED)){
+    const surface=canvases.find(canvas=>canvas.__spriteSource===asset.src),status=initial[key];
+    assert(surface);assert.equal(surface.width,asset.width);assert.equal(surface.height,asset.height);
+    assert.equal(surface.original,images.find(image=>image.src===asset.src),'prepared pixels come from the registered image');
+    assert.equal(surface.context.imageSmoothingEnabled,false);
+    assert.equal(surface.calls.filter(([name])=>name==='drawImage').length,1);
+    assert.equal(surface.calls.filter(([name])=>name==='clearRect').length,rig.ALPHA_MASKS[key].length/3);
+    assert.equal(status.prepared,true);assert.equal(status.preparations,1);assert.equal(status.failed,false);
+    assert.equal(status.removedPixels,rig.ALPHA_MASKS[key].reduce((sum,value,index)=>sum+(index%3===2?value:0),0));
+  }
+  const callCounts=canvases.map(canvas=>canvas.calls.length),draw=recording({rasterOnly:true});
+  for(let frame=0;frame<100;frame++){
+    assert.equal(rig.ready(),true);assert.equal(rig.status(),'ready');
+    assert(rig(draw.ctx,'idle',frame%4,1,frame*16,rig.sample(n,null,frame*16)));
+  }
+  assert.equal(canvases.length,2);assert.deepEqual(canvases.map(canvas=>canvas.calls.length),callCounts,'playback cannot redraw or remask an atlas');
+  assert.equal(json(rig.alphaStatus()),json(initial));assert.equal(draw.draws.length,100);
+  assert(draw.draws.every(entry=>entry.image===canvases.find(canvas=>canvas.__spriteSource===APPROVED.action.src)));
+});
+test('K transparency preparation supports DOM canvas and a failed OffscreenCanvas constructor',()=>{
+  for(const options of [{canvasMode:'dom'},{canvasMode:'both',canvasFailure:'offscreen-constructor'}]){
+    const {rig,canvases,n}=setup(options);assert.equal(rig.ready(),true);assert.equal(rig.status(),'ready');
+    assert.equal(canvases.length,2);const draw=recording({rasterOnly:true});
+    assert(rig(draw.ctx,'idle',0,1,0,rig.sample(n,null,0)));
+    assert.equal(draw.draws[0].image.__spriteSource,APPROVED.action.src);
+    for(const state of Object.values(rig.alphaStatus()))assert.equal(state.preparations,1);
+  }
+});
+test('Canvas construction, context, drawing or clearing failure cannot expose an unclean K sheet',()=>{
+  const cases=[{canvasMode:'none'},...['constructor','context','missing-draw','missing-clear','draw','clear'].map(canvasFailure=>({canvasFailure}))];
+  for(const options of cases){
+    const {r,n,rig,canvases}=setup(options);assert.equal(rig.ready(),false,json(options));assert.equal(rig.status(),'unavailable');
+    const first=json(rig.alphaStatus()),calls=canvases.map(canvas=>canvas.calls.length);
+    for(const state of Object.values(rig.alphaStatus())){
+      assert.equal(state.prepared,false);assert.equal(state.preparations,1);assert.equal(state.failed,true);assert.equal(state.removedPixels,0);
+    }
+    const direct=recording({rasterOnly:true});assert.equal(rig(direct.ctx,'idle',0,1,0,rig.sample(n,null,0)),false);assert.equal(direct.draws.length,0);
+    const bound=recording();assert(r.TechOpsNightReferenceVisuals.drawReferenceNightWalker(bound.ctx,n,600,396,0));
+    assert.equal(bound.draws.length,0,'failed preparation cannot draw raw K, Mike, or another replacement');
+    assert(bound.calls.some(([name,text])=>name==='fillText'&&/K.*unavailable/i.test(text)));
+    assert.equal(json(rig.alphaStatus()),first,'failed preparations are not retried every frame');
+    assert.deepEqual(canvases.map(canvas=>canvas.calls.length),calls);
+  }
+});
+test('Real approved pixels lose only reviewed background, including leg holes, while boots and pale effects survive',()=>{
+  const {rig,canvases}=setup({pixelCanvas:true});assert.equal(rig.ready(),true);
+  for(const [key,asset] of Object.entries(APPROVED)){
+    const source=decodeApproved(asset.src),surface=canvases.find(canvas=>canvas.__spriteSource===asset.src),coverage=new Uint8Array(asset.width*asset.height),spans=rig.ALPHA_MASKS[key];
+    for(let i=0;i<spans.length;i+=3)coverage.fill(1,spans[i]*asset.width+spans[i+1],spans[i]*asset.width+spans[i+1]+spans[i+2]);
+    let cleared=0,unchanged=0;
+    for(let pixel=0;pixel<coverage.length;pixel++){
+      const at=pixel*4;
+      if(coverage[pixel]){
+        cleared++;
+        if(surface.pixels[at]||surface.pixels[at+1]||surface.pixels[at+2]||surface.pixels[at+3])assert.fail(key+' mask pixel is not transparent at '+pixel);
+      }else{
+        unchanged++;
+        if(surface.pixels[at]!==source.pixels[at]||surface.pixels[at+1]!==source.pixels[at+1]||surface.pixels[at+2]!==source.pixels[at+2]||surface.pixels[at+3]!==source.pixels[at+3])assert.fail(key+' unmasked RGBA changed at '+pixel);
+      }
+    }
+    assert(cleared>0&&unchanged>cleared,'cleanup retains the character sheet');assert.equal(cleared,rig.alphaStatus()[key].removedPixels);
+    for(const [mode,probes] of Object.entries(PIXEL_PROBES[key]))for(const [x,y,red,green,blue] of probes){
+      const index=y*asset.width+x,at=index*4,original=[red,green,blue,255];
+      assert.deepEqual([...source.pixels.subarray(at,at+4)],original,key+' independent source probe '+x+','+y);
+      assert.equal(coverage[index],mode==='remove'?1:0,key+' independently reviewed '+mode+' point '+x+','+y);
+      assert.deepEqual([...surface.pixels.subarray(at,at+4)],mode==='remove'?[0,0,0,0]:original,key+' prepared '+mode+' point '+x+','+y);
+    }
+  }
 });
 test('Iona bicycle returns to a chamber before accelerated recovery ends',()=>{
   const {r,n}=setup();n._combatLab.actor='iona';n.onGround=false;

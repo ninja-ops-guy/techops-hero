@@ -52,6 +52,16 @@ try{
   await page.waitForFunction(()=>TechOpsKFighter.ready()&&TechOpsKFighter.status()==='ready');
   assert.equal(await page.evaluate(()=>TechOpsKFighter.ASSETS.action.src),'assets/v736/k_action_atlas.png');
   assert.equal(await page.evaluate(()=>TechOpsKFighter.ASSETS.studio.src),'assets/v736/k_studio_atlas.png');
+  const alpha=await page.evaluate(()=>{
+    const surface=document.createElement('canvas');surface.width=288;surface.height=184;
+    const ctx=surface.getContext('2d');ctx.translate(144,183);ctx.scale(1.72,1.72);
+    if(!TechOpsKFighter(ctx,'idle',0,1,0,{key:'ready'}))throw Error('K transparency probe did not render');
+    return {gap:Array.from(ctx.getImageData(140,165,1,1).data),boot:Array.from(ctx.getImageData(100,176,1,1).data),sheets:TechOpsKFighter.alphaStatus()};
+  });
+  assert.deepEqual(alpha.gap,[0,0,0,0],'the original white pocket between K legs is fully transparent in the real browser renderer');
+  assert.deepEqual(alpha.boot,[30,33,57,255],'original boot pixels remain intact beside the cleared background');
+  for(const sheet of Object.values(alpha.sheets)){assert(sheet.prepared&&!sheet.failed);assert.equal(sheet.preparations,1);assert(sheet.removedPixels>0);}
+  console.log(profile+' K transparency '+JSON.stringify(alpha));
   assert.equal(await page.evaluate(()=>NM._combatLab.mode),'training');
   if(!touch){
    await page.keyboard.down('s');

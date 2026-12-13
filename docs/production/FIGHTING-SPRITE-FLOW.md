@@ -4,19 +4,21 @@ Creator direction, December 12, 2026 (Eastern): work on the fighting sprites and
 
 Creator correction, December 13: **“Sprite for k should be fixed. Use the approved sprites.”** K's provisional code drawing has been removed from this candidate. The replacement reuses the registered K_ACTION and K_STUDIO PNGs unchanged. See the source record below.
 
+Creator approval and transparency correction, December 13: **“Approved. Just make sure sprites are transparent … for k for example his legs … make sure it’s all transparent.”** The background between K's legs is now removed from prepared game textures, alongside reviewed background pockets and floor strips in the other K cels. The approved source drawings, sheet coordinates and foreground pixels are preserved.
+
 This pass is based on offline Combat Lab PR #187 at `69327bc8b0b0339dcd0f4c1b68e61002407253bf`. Its review branch is separate from that qualified head. The public game and the existing #186 → #187 release order remain held. Review this pass as a stacked change; rebase and qualify the combined source after those predecessors land. Do not merge it into the frozen #187 candidate as an incidental update.
 
 ## Player-visible changes
 
 | Fighter / system | Implemented change | Remaining art limit |
 | --- | --- | --- |
-| K | Uses the registered original K action/studio sprites for locomotion, kick, rising strike, impact, guard and recovery. Shared anticipation/contact/recovery transforms are retained. The authored back kick is oriented by its striking boot, which points opposite K's gaze. | These original sheets retain dark lenses and some opaque matte pockets. Their punch mapping reuses the authored rising-fist pose; they do not contain separate jab/cross cycles or a full set of intermediate drawings. |
+| K | Uses the registered original K action/studio sprites for locomotion, kick, rising strike, impact, guard and recovery. Reviewed background spans become transparent in cached game textures. Shared anticipation/contact/recovery transforms are retained. The authored back kick is oriented by its striking boot, which points opposite K's gaze. | The original dark lenses remain. Punches reuse the authored rising-fist pose; there are no separate jab/cross cycles or full intermediate drawings. Sweep uses the available back-kick contact. |
 | Mike | Eased anticipation, contact, follow-through and recovery around the existing move cels. A separate grounded shadow stays at the physical body. | The 80 existing authored cels across 20 states are unchanged; the timing pass does not add hand-drawn in-between cels. |
 | Iona | Shared contact timing and body motion, separate pulses for repeated contacts, and bicycle recovery that follows the actual shortened move duration when progression modifies recovery. | Original band/bicycle sheets remain unchanged; more authored intermediate cels would improve limb continuity further. |
 | Felicia | Uses her own violin-performance cel during the notes special, suppresses the old duplicate violin prop, and shares anticipation/contact/recovery weight movement. | Dedicated punch and kick drawings are still missing. Her original facing cells are not cycled or presented as a combat atlas. |
 | Neutral punch chain | A deliberately queued late punch can continue a connected grounded jab → cross → launcher. The launcher can still lead into the existing player-requested jump and bounded air follow-up. | This adds no automatic attacks or new aerial hit allowance. |
 
-The raster assets, cast identities, story, weapons, collision bodies, move contact times, base damage, reach and recovery durations are unchanged. The existing three-hit air limit and separate rhythm bonuses remain in force. No additional dodge invulnerability or combat-owned timer is introduced.
+The original raster files, cast identities, story, weapons, collision bodies, move contact times, base damage, reach and recovery durations are unchanged. Only reviewed background pixels are cleared in K's prepared textures. The existing three-hit air limit and separate rhythm bonuses remain in force. No additional dodge invulnerability or combat-owned timer is introduced.
 
 ## Controls and timing
 
@@ -33,7 +35,7 @@ All sprite timing consumes the combat simulation clock. Pause, hidden-page suspe
 
 ## K source restoration
 
-[Commit b16a77b5, “Register approved K production atlases”](https://github.com/ninja-ops-guy/techops-hero/commit/b16a77b5ebb03cb7b48ab3f7e38f95a36d236d74), registers both original PNGs. Commit `6f6a51360401a11fc975da62ef0c372907ec091d` registers their atlas descriptors. The creator's current direction requests reuse of the approved sprites; no new artwork or likeness was generated.
+[Commit b16a77b5, “Register approved K production atlases”](https://github.com/ninja-ops-guy/techops-hero/commit/b16a77b5ebb03cb7b48ab3f7e38f95a36d236d74), registers both original PNGs. Commit `6f6a51360401a11fc975da62ef0c372907ec091d` registers their atlas descriptors. The game continues to use those approved drawings. Generated background-extraction previews were inspected but excluded as runtime assets because they changed dimensions, shading and some inner-leg pixels.
 
 | Original source | Dimensions / cells | SHA-256 |
 | --- | --- | --- |
@@ -44,6 +46,14 @@ Only individually inspected cells are mapped. Empty action cells, terminals, ins
 
 Historical asset registration is not a new clear-lens or final animation approval. The September handoff inventory marked extraction/semantic QA incomplete. This correction provides explicit source rectangles, pivots, direction and decode checks, while retaining source limitations in review. PR #163's newer clear-lens freight/walk art remains labeled as generated review candidates and is not silently promoted into this pass.
 
+## Transparent sprite preparation
+
+`night_k_fighter.js` contains frozen, source-bound row spans for each approved atlas. After exact-size image loading, it copies the original image to an offscreen canvas at 1:1 scale and clears only those reviewed background spans. A DOM canvas is available as a compatibility fallback. The prepared surface is cached once per atlas; normal animation still draws one original cel, with no per-frame color search, image processing or additional simulation clock.
+
+The masks distinguish empty background from pale foreground. The leg gaps, spaces behind bent limbs and isolated floor lines are removed; boots, fingers, the green shield and the white core of the ground-impact effect stay intact. There is no blanket white color key. A preparation failure produces the existing explicit K-unavailable state rather than displaying the uncleaned sheet or a substitute character.
+
+The authoring review compares every unmasked pixel to the original, checks that every masked pixel has zero alpha, and inspects all 15 unique mapped cels plus the mirrored kick on dark, magenta and checkerboard backgrounds. The other fighting sources are audited separately; merely having an alpha channel is insufficient evidence of a clean cutout.
+
 ## Verification
 
 Run from the repository root:
@@ -51,16 +61,17 @@ Run from the repository root:
 ```sh
 node scripts/production_release_gate.js
 node scripts/combat_lab_browser.mjs
-node scripts/fighting_animation_review.mjs --out /absolute/review-directory
+node scripts/fighting_transparency_review.mjs --out /absolute/transparency-review
+node scripts/fighting_animation_review.mjs --out /absolute/review-directory --k-only --alpha-review
 ```
 
 The production gate includes three focused suites:
 
 - `test_night_animation_flow.js`: 15 groups covering exact contact synchronization, repeated contacts, compressed recovery, repeated attacks, pause/reset/actor boundaries, reduced motion, finite transforms and rendering without simulation mutation.
 - `test_night_combo_flow.js`: 20 groups covering deliberate buffering, one-slot limits, whiffs/guarded hits, real input-repeat suppression, actor/facing/posture invalidation, specials, rhythm preservation and actual Night physics at 120/60/30/10 fps.
-- `test_night_fighter_rig.js`: 13 groups covering exact K PNG identity, valid source geometry, fixed source pivots, paused contact timing, raster-only drawing, facing, reset, decode failure and slide/sweep distinction, plus Iona's shortened bicycle recovery and Felicia's own instrument cel.
+- `test_night_fighter_rig.js`: 18 groups covering exact K PNG identity, valid source geometry, fixed pivots, paused timing, raster-only drawing, facing, reset, decode failure and slide/sweep distinction; frozen background masks, cached preparation, DOM fallback and preparation failures; full source-pixel comparison and independent transparency/foreground probes; plus Iona's shortened bicycle recovery and Felicia's own instrument cel.
 
-The corrected K source passed the aggregate gate: 133 suites and 644 JavaScript syntax checks, including 13 K/renderer groups. The final desktop packaged browser run passed original K asset decoding, the trusted 14/18/24 combo, training, Arena, retry, checkpoint restoration and reload. Final portrait and landscape qualification remains incomplete: portrait encountered renderer crashes (one earlier attempt completed its combo and Arena before crashing on reload); landscape timed out on menu/control stability. No assertion or timeout was relaxed. These failures are retained with their logs and are not counted as passes.
+The prior K restoration passed the aggregate gate: 133 suites and 644 JavaScript syntax checks, including 13 K/renderer groups. Its final desktop packaged browser run passed original K asset decoding, the trusted 14/18/24 combo, training, Arena, retry, checkpoint restoration and reload. These are historical results; the transparency correction has its own source-bound evidence. Prior portrait and landscape qualification remains incomplete: portrait encountered renderer crashes (one earlier attempt completed its combo and Arena before crashing on reload); landscape timed out on menu/control stability. No assertion or timeout was relaxed. These failures are retained with their logs and are not counted as passes.
 
 Before the K source correction, the full Combat Lab check had passed desktop, portrait-touch and landscape-touch profiles. Those earlier results remain historical; they are not transferred to the corrected source. Approach movement uses a held keyboard direction in every profile; these runs do not establish physical joystick ergonomics.
 
@@ -70,8 +81,8 @@ Set `COMBAT_LAB_PROFILE=desktop`, `portrait` or `landscape` to run one existing 
 
 ## Review artifacts and source integrity
 
-The review builder embeds the exact baseline and candidate renderer sources, preserves their SHA-256 digests, and embeds the existing original raster bytes. Its playable HTML and comparison video use a declared animation fixture; both sides receive the same scripted timings. They demonstrate rendering, not live gameplay, balance, sound, networking, or device acceptance. The review page's playback loop is outside the game runtime.
+The review builder embeds the exact baseline and candidate renderer sources, preserves their SHA-256 digests, and embeds the existing original raster bytes. Its HTML and comparison video use a declared animation fixture; both sides receive the same scripted timings. Browser and native acceptance are recorded separately. They demonstrate rendering, not live gameplay, balance, sound, networking, or device acceptance. The review page's playback loop is outside the game runtime. Background controls expose dark, magenta and checkerboard comparisons.
 
-For reproducible video output, add `--native-video` to the review command. It uses `scripts/fighting_animation_frames.cjs` in bounded 24-frame processes and requires `@napi-rs/canvas` and ffmpeg. Add `--k-only` for the K correction comparison and use `--baseline f02fb9f956ff0d81c4e1997dd3255c1350e4effb` to show the previous provisional drawing alongside the restored sprites. The updated HTML and video embed the actual corrected renderer and both original K sheets. Earlier captures retain their historical source receipts and are superseded for K's appearance.
+For reproducible video output, add `--native-video` to the review command. It uses `scripts/fighting_animation_frames.cjs` in bounded 24-frame processes and requires `@napi-rs/canvas` and ffmpeg. Use `--k-only --alpha-review` for the transparency comparison against the prior approved-sprite restoration at `5ffbf00fdec8277fba582e61739a7bb2484e4200`. The 12-second video changes backgrounds during both facing directions. To inspect the earlier provisional-figure replacement instead, select `--baseline f02fb9f956ff0d81c4e1997dd3255c1350e4effb`. The HTML and video embed the actual current renderer, its reviewed alpha masks and both unchanged K sheets. Earlier captures retain their historical source receipts.
 
 Visual review checks both facings, source bounds, hands/feet, contact staging, recovery and reduced motion. All newly rendered output remains a review candidate. Physical iPhone/controller feel and hosted validation of the eventual combined release remain separate acceptance steps. Original K sprite reuse does not authorize new portrait or costume revisions.

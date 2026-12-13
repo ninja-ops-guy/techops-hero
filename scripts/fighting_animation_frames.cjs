@@ -19,8 +19,10 @@ if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > fra
   throw Error('Expected a bounded frame interval within 0..' + frameCount);
 }
 function configForFrame(frame) {
+  const backgrounds=plan.backgrounds||['dark'];
   return {...plan.segments[Math.floor(frame / plan.framesPerSegment)], sequence: 'combo', move: 'jab',
-    time: (frame % plan.framesPerSegment) / plan.fps * 1000 * plan.simulationPlaybackSpeed, reduced: false};
+    time: (frame % plan.framesPerSegment) / plan.fps * 1000 * plan.simulationPlaybackSpeed, reduced: false,
+    background: backgrounds[Math.min(backgrounds.length-1,Math.floor((frame%plan.framesPerSegment)/plan.framesPerSegment*backgrounds.length))]};
 }
 
 (async () => {
@@ -52,8 +54,21 @@ function configForFrame(frame) {
     addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); }
     decode() { return this.complete ? Promise.resolve() : Promise.reject(Error('Original image was not decoded')); }
   }
+  class Surface {
+    constructor(width,height) {
+      const canvas=createCanvas(width,height),getContext=canvas.getContext.bind(canvas);
+      canvas.getContext=(type,...options)=>{
+        const ctx=getContext(type,...options);
+        return new Proxy(ctx,{get(target,key){
+          if(key==='drawImage')return(image,...args)=>target.drawImage(image.native||image,...args);
+          const value=target[key];return typeof value==='function'?value.bind(target):value;
+        },set(target,key,value){target[key]=value;return true;}});
+      };
+      return canvas;
+    }
+  }
   const factory = vm.runInNewContext('(' + code + ')', {
-    console, setTimeout, window: {Image: Img, performance: {now: () => 0}}, HTMLImageElement: Img
+    console, setTimeout, window: {Image: Img, OffscreenCanvas: Surface, performance: {now: () => 0}}, HTMLImageElement: Img
   });
   const lanes = {}, readiness = {};
   for (const variant of ['baseline', 'candidate']) {
@@ -66,7 +81,7 @@ function configForFrame(frame) {
       set(target, key, value) { target[key] = value; return true; }
     });
     const runtime = factory({variant, assets: data.assets, manifest: data.manifest,
-      felicia: data.felicia, sources: data.variants[variant]}, {getContext: () => proxy});
+      felicia: data.felicia, sources: data.variants[variant], kOnly: data.kOnly}, {getContext: () => proxy});
     readiness[variant] = await runtime.ready();
     lanes[variant] = {canvas, runtime};
   }
@@ -84,7 +99,7 @@ function configForFrame(frame) {
     x.fillStyle = '#8effbd'; x.font = 'bold 12px sans-serif'; x.fillText('DEFIED STARS / ANIMATION REVIEW', 28, 33);
     x.fillStyle = '#eaf0ed'; x.font = 'bold 38px sans-serif'; x.fillText('Fighting Flow', 28, 80);
     x.fillStyle = '#93a9b6'; x.font = '17px sans-serif';
-    x.fillText(config.actor.toUpperCase() + ' · facing ' + (config.face === 1 ? 'right' : 'left') + ' · connected combat phrase · ' + plan.simulationPlaybackSpeed + '× source clock', 29, 116);
+    x.fillText(config.actor.toUpperCase() + ' · facing ' + (config.face === 1 ? 'right' : 'left') + ' · ' + config.background + ' background · ' + plan.simulationPlaybackSpeed + '× source clock', 29, 116);
     x.fillStyle = '#efc576'; x.font = 'bold 12px sans-serif'; x.fillText('REVIEW CANDIDATE · RELEASE HELD', 938, 42);
     x.fillStyle = '#111c29'; x.fillRect(26, 153, 606, 466); x.fillRect(648, 153, 606, 466);
     x.strokeStyle = '#2c3d49'; x.strokeRect(26, 153, 606, 466);
@@ -99,9 +114,9 @@ function configForFrame(frame) {
     x.fillStyle = '#233b48'; x.fillRect(28, 648, 1224, 4);
     x.fillStyle = '#8effbd'; x.fillRect(28, 648, 1224 * frame / frameCount, 4);
     x.fillStyle = '#eaf0ed'; x.font = 'bold 16px sans-serif';
-    x.fillText('Actual runtime renderers · original source pixels · deterministic animation fixture', 28, 695);
+    x.fillText('Actual runtime renderers · original character pixels · reviewed transparency masks', 28, 695);
     x.fillStyle = '#93a9b6'; x.font = '14px sans-serif';
-    x.fillText('K retains the approved historical action/studio art: dark lenses, source matte pockets and limited jab/cross coverage.', 28, 722);
+    x.fillText('Empty gaps show the scene. Boots, clothing, hands and green/white effect highlights retain their original pixels.', 28, 722);
     x.fillText('Native-canvas fixture. Not gameplay footage, input validation, balance proof, or device acceptance.', 28, 748);
     x.fillStyle = '#6d8999'; x.font = '12px monospace';
     x.fillText('Baseline ' + data.baseline.slice(0, 12) + ' · candidate source and asset hashes in accompanying receipt', 28, 791);

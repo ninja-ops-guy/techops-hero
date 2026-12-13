@@ -15,9 +15,11 @@ import {createRequire} from 'node:module';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2), arg = name => args.includes(name) ? args[args.indexOf(name) + 1] : null;
 const out = resolve(arg('--out') || join(root, 'art-review/fighting-flow-k-approved'));
-const baseline = arg('--baseline') || 'f02fb9f956ff0d81c4e1997dd3255c1350e4effb';
+const baseline = arg('--baseline') || '5ffbf00fdec8277fba582e61739a7bb2484e4200';
 const kOnly = args.includes('--k-only');
+const alphaReview = args.includes('--alpha-review');
 const nativeCapture = {fps: 24, framesPerSegment: 144, simulationPlaybackSpeed: .7,
+  backgrounds: alphaReview ? ['dark','magenta','checker'] : ['dark'],
   segments: kOnly ? [{actor: 'k', face: 1}, {actor: 'k', face: -1}]
     : ['mike', 'k', 'iona', 'felicia'].map(actor => ({actor, face: 1}))};
 const sourcePaths = ['night_walker_reference_v1.js', 'night_combat.js', 'night_k_fighter.js', 'night_move_atlas.js', 'night_move_visuals.js', 'iona_nightwalker.js', 'night_reference_visuals.js'];
@@ -55,7 +57,7 @@ for (const path of assetPaths) {
 const felicia = Array.from({length: 12}, (_, i) => read('felicia_p' + (i + 1) + '.js').toString('utf8')).join('\n') + '\n' + read('felicia.js').toString('utf8');
 sourceReceipt.push({variant: 'shared-original', path: 'felicia_p1..p12.js + felicia.js', sha256: digest(felicia)});
 const manifest = JSON.parse(read('assets/handoff/atlas.json'));
-const data = {baseline, variants, assets, manifest, felicia, nativeCapture};
+const data = {baseline, variants, assets, manifest, felicia, nativeCapture, kOnly, alphaReview};
 const encoded = JSON.stringify(data).replace(/</g, '\\u003c');
 const html = `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -64,34 +66,35 @@ const html = `<!doctype html>
 :root{color-scheme:dark;--bg:#090e17;--panel:#111c29;--text:#eaf0ed;--muted:#93a9b6;--green:#8effbd;--gold:#efc576}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}main{max-width:1300px;margin:auto;padding:22px 26px 18px}header{display:flex;justify-content:space-between;gap:16px;align-items:center}.eyebrow{color:var(--green);font:700 11px ui-monospace,monospace;letter-spacing:.18em}h1{font-size:32px;line-height:1.15;margin:7px 0 6px;font-weight:760;letter-spacing:-.04em}p{margin:6px 0;color:var(--muted);font-size:13px;line-height:1.5}.status{font:700 10px ui-monospace,monospace;letter-spacing:.08em;color:var(--gold);border:1px solid #6a5836;padding:10px 13px;white-space:nowrap;border-radius:999px}.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:20px 0 16px;padding:14px;background:var(--panel);border:1px solid #253744;border-radius:12px}label{font-size:10px;letter-spacing:.09em;color:var(--muted);display:flex;flex-direction:column;gap:6px;text-transform:uppercase}select,button{background:#192938;color:var(--text);border:1px solid #3b5262;border-radius:7px;font:600 13px system-ui;padding:9px 12px;min-height:38px}button{cursor:pointer}button.primary{color:#092116;background:var(--green);border-color:var(--green);min-width:88px}button:hover{filter:brightness(1.13)}.toggle{display:flex;flex-direction:row;align-items:center;text-transform:none;letter-spacing:0;font-size:12px;margin-bottom:10px}input[type=checkbox]{accent-color:var(--green)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:#0d1722;border:1px solid #2c3d49;border-radius:12px;overflow:hidden}.head{padding:12px 16px;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #263b49;font-size:12px;font-weight:700}.head span:last-child{color:var(--muted);font-weight:500;font-family:ui-monospace,monospace}.candidate{border-color:#3b6b56}.candidate .head{color:var(--green)}canvas{display:block;width:100%;height:auto;background:#0d1722;image-rendering:pixelated}.timeline{margin:14px 0 8px;display:flex;gap:14px;align-items:center}input[type=range]{flex:1;accent-color:var(--green)}output{font:12px ui-monospace,monospace;color:var(--muted);min-width:100px;text-align:right}.notes{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin:12px 0 0}.notes p{font-size:11px;margin:4px 0}.notes strong{font-weight:650;color:#c9d9de}.pill{color:var(--green)}a{color:#9ed6ff}.error{color:#ffab9d}details{font-size:11px;color:var(--muted);margin-top:12px}summary{cursor:pointer}.loading{color:var(--gold)}@media(max-width:680px){main{padding:16px 14px}header{display:block}h1{font-size:28px}.status{display:inline-block;margin-top:8px}.grid{grid-template-columns:1fr}.notes{grid-template-columns:1fr;gap:4px}.controls{gap:9px}select,button{font-size:12px;padding:8px}.head{font-size:11px}.controls label{flex:1}canvas{height:auto}}
 </style>
 <main><header><div><div class="eyebrow">DEFIED STARS / ANIMATION REVIEW</div><h1>Fighting Flow</h1><p>Shared timing. Connected motion. Original character art.</p></div><div class="status">REVIEW CANDIDATE · RELEASE HELD</div></header>
-<div class="controls"><label>Fighter<select id="actor"><option value="mike">Mike</option><option value="k" selected>K</option><option value="iona">Iona</option><option value="felicia">Felicia</option></select></label><label>Sequence<select id="sequence"><option value="combo">Connected combat phrase</option><option value="single">Inspect one move</option><option value="locomotion">Run, jump & land</option></select></label><label>Move<select id="move"></select></label><label>Speed<select id="speed"><option value="1">1× real time</option><option value="0.5" selected>½× slow motion</option><option value="0.25">¼× frame study</option></select></label><button class="primary" id="play">Pause</button><button id="restart">Restart</button><button id="step">+16 ms</button><button id="face">Face left</button><label class="toggle"><input type="checkbox" id="reduced">Reduced motion</label></div>
+<div class="controls"><label>Fighter<select id="actor"><option value="mike">Mike</option><option value="k" selected>K</option><option value="iona">Iona</option><option value="felicia">Felicia</option></select></label><label>Sequence<select id="sequence"><option value="combo">Connected combat phrase</option><option value="single">Inspect one move</option><option value="locomotion">Run, jump & land</option></select></label><label>Move<select id="move"></select></label><label>Speed<select id="speed"><option value="1">1× real time</option><option value="0.5" selected>½× slow motion</option><option value="0.25">¼× frame study</option></select></label><label>Background<select id="background"><option value="dark">Dark stage</option><option value="magenta">Magenta</option><option value="checker">Checkerboard</option></select></label><button class="primary" id="play">Pause</button><button id="restart">Restart</button><button id="step">+16 ms</button><button id="face">Face left</button><label class="toggle"><input type="checkbox" id="reduced">Reduced motion</label></div>
 <div class="grid"><section class="card"><div class="head"><span>PREVIOUS REVIEW</span><span>${baseline.slice(0, 8)}</span></div><canvas id="baseline" width="560" height="370" aria-label="Previous review fighter animation"></canvas></section><section class="card candidate"><div class="head"><span>SPRITE CORRECTION</span><span>Candidate source snapshot</span></div><canvas id="candidate" width="560" height="370" aria-label="Candidate fighter animation"></canvas></section></div>
 <div class="timeline"><input id="time" aria-label="Simulation time" type="range" min="0" max="4000" step="1" value="0"><output id="clock">0 / 4000 ms</output></div>
 <div class="notes"><div><p><strong>What this shows:</strong> the game's actual player renderers, driven by a declared animation fixture. Both sides receive identical move timings and state. Characters are enlarged 3× to make poses readable.</p><p><strong>Evidence boundary:</strong> this is a staged sprite comparison, not recorded gameplay, combat-balance proof, or physical-device acceptance. Damage, hitboxes, and input behavior require the separate runtime tests.</p></div><div><p id="ready" class="loading">Loading original sprites…</p><p><strong>Focus:</strong> anticipation → contact → follow-through → recovery. Pause or scrub to inspect feet, hands, facing, and transitions.</p></div></div>
-<details><summary>Source and visual-review notes</summary><p>Previous local review: <code>${baseline}</code>. The accompanying JSON receipt records the exact candidate source and asset hashes used to build this file.</p><p>K reuses the original action and studio sprite sheets registered as approved production art in <a href="https://github.com/ninja-ops-guy/techops-hero/commit/b16a77b5ebb03cb7b48ab3f7e38f95a36d236d74">b16a77b5</a>. Their original dark lenses, painted floor lines and opaque light pockets remain in the source pixels. This reuse does not certify a new clear-lens likeness. The sheets have incomplete jab/cross and transition coverage.</p><p>No raster art is regenerated in this comparison. Existing Mike and Iona sheets and Felicia's original atlas are embedded unchanged. Eased movement does not add authored in-between artwork. Playback loops and controls belong to this review page only; runtime animation remains a passive consumer of the combat clock.</p></details></main>
+<details><summary>Source and visual-review notes</summary><p>Previous local review: <code>${baseline}</code>. The accompanying JSON receipt records the exact candidate source and asset hashes used to build this file.</p><p>K reuses the original action and studio sprite sheets registered as approved production art in <a href="https://github.com/ninja-ops-guy/techops-hero/commit/b16a77b5ebb03cb7b48ab3f7e38f95a36d236d74">b16a77b5</a>. The original files and foreground pixels are preserved. Reviewed per-cel transparency masks remove background matte pockets and isolated floor strips during one-time texture preparation. Dark lenses remain part of the approved design. The sheets have incomplete jab/cross and transition coverage.</p><p>The displayed game art retains its original pixels; generated cleanup previews were excluded because they changed scale and shading. Existing Mike and Iona sheets and Felicia's original atlas are embedded unchanged. Eased movement does not add authored in-between artwork. Playback loops and controls belong to this review page only; runtime animation remains a passive consumer of the combat clock.</p></details></main>
 <script id="data" type="application/json">${encoded}</script>
 <script>
 'use strict';
 const DATA=JSON.parse(document.getElementById('data').textContent);
 const childFunction=${childRuntime.toString()};
 const runtimes={};
-let config={actor:'k',sequence:'combo',move:'jab',time:0,speed:.5,playing:true,face:1,reduced:false},last=0,total=4000;
-const controls=Object.fromEntries(['actor','sequence','move','speed','play','restart','step','face','reduced','time','clock','ready'].map(id=>[id,document.getElementById(id)]));
+let config={actor:'k',sequence:'combo',move:'jab',time:0,speed:.5,playing:true,face:1,reduced:false,background:'dark'},last=0,total=4000;
+const controls=Object.fromEntries(['actor','sequence','move','speed','play','restart','step','face','reduced','time','clock','ready','background'].map(id=>[id,document.getElementById(id)]));
 const moves=['jab','cross','launcher','uppercut','low','kick','rising-kick','sweep','air','air-kick','air-slam','air-down','bicycle-kick','grab','throw','throw-up','throw-down','dash','block','hurt','down','get-up','mike-breaker','mike-sweep','k-rise','k-descent','iona-flurry','iona-burst','felicia-notes','felicia-missile','felicia-sweep','felicia-precision'];
 for(const move of moves){const o=document.createElement('option');o.value=move;o.textContent=move.replaceAll('-',' ');controls.move.append(o);}
 function send(){for(const runtime of Object.values(runtimes)){const result=runtime.render(config);total=result.duration;}controls.time.max=total;controls.time.value=config.time;controls.clock.value=Math.round(config.time)+' / '+Math.round(total)+' ms';controls.play.textContent=config.playing?'Pause':'Play';controls.face.textContent=config.face===1?'Face left':'Face right';controls.move.disabled=config.sequence!=='single';}
-function setReview(changes){const reset=['actor','sequence','move'].some(k=>changes[k]!==undefined&&changes[k]!==config[k]);Object.assign(config,changes);if(reset&&changes.time===undefined)config.time=0;for(const option of controls.move.options){const owner=/^(mike|k|iona|felicia)-/.exec(option.value)?.[1];option.disabled=!!(owner&&owner!==config.actor)||(option.value==='bicycle-kick'&&config.actor!=='iona');}if(controls.move.querySelector('option[value="'+config.move+'"]')?.disabled)config.move='jab';controls.actor.value=config.actor;controls.sequence.value=config.sequence;controls.move.value=config.move;controls.speed.value=String(config.speed);controls.reduced.checked=config.reduced;send();return {...config};}
+function setReview(changes){const reset=['actor','sequence','move'].some(k=>changes[k]!==undefined&&changes[k]!==config[k]);Object.assign(config,changes);if(reset&&changes.time===undefined)config.time=0;for(const option of controls.move.options){const owner=/^(mike|k|iona|felicia)-/.exec(option.value)?.[1];option.disabled=!!(owner&&owner!==config.actor)||(option.value==='bicycle-kick'&&config.actor!=='iona');}if(controls.move.querySelector('option[value="'+config.move+'"]')?.disabled)config.move='jab';controls.actor.value=config.actor;controls.sequence.value=config.sequence;controls.move.value=config.move;controls.speed.value=String(config.speed);controls.reduced.checked=config.reduced;controls.background.value=config.background;send();return {...config};}
 window.setReview=setReview;window.reviewReady=false;window.getReview=()=>({...config,total});
 try{
+ if(DATA.kOnly){for(const option of controls.actor.options)option.disabled=option.value!=='k';}
  for(const variant of ['baseline','candidate']){
-  const payload={variant,assets:DATA.assets,manifest:DATA.manifest,felicia:DATA.felicia,sources:DATA.variants[variant]};
+  const payload={variant,assets:DATA.assets,manifest:DATA.manifest,felicia:DATA.felicia,sources:DATA.variants[variant],kOnly:DATA.kOnly};
   runtimes[variant]=childFunction(payload,document.getElementById(variant));
  }
  window.reviewRuntimes=runtimes;
  Promise.all(Object.values(runtimes).map(runtime=>runtime.ready())).then(()=>{window.reviewReady=true;controls.ready.textContent='Original sprites loaded · offline comparison ready';controls.ready.className='pill';send();}).catch(showError);
 }catch(error){showError(error);}
 function showError(error){controls.ready.textContent=String(error.stack||error);controls.ready.className='error';window.reviewError=String(error.stack||error);}
-controls.actor.onchange=()=>setReview({actor:controls.actor.value});controls.sequence.onchange=()=>setReview({sequence:controls.sequence.value});controls.move.onchange=()=>setReview({move:controls.move.value});controls.speed.onchange=()=>setReview({speed:Number(controls.speed.value)});controls.play.onclick=()=>setReview({playing:!config.playing});controls.restart.onclick=()=>setReview({time:0});controls.step.onclick=()=>setReview({playing:false,time:Math.min(total-1,config.time+16)});controls.face.onclick=()=>setReview({face:-config.face});controls.reduced.onchange=()=>setReview({reduced:controls.reduced.checked});controls.time.oninput=()=>setReview({playing:false,time:Number(controls.time.value)});
+controls.background.onchange=()=>setReview({background:controls.background.value});controls.actor.onchange=()=>setReview({actor:controls.actor.value});controls.sequence.onchange=()=>setReview({sequence:controls.sequence.value});controls.move.onchange=()=>setReview({move:controls.move.value});controls.speed.onchange=()=>setReview({speed:Number(controls.speed.value)});controls.play.onclick=()=>setReview({playing:!config.playing});controls.restart.onclick=()=>setReview({time:0});controls.step.onclick=()=>setReview({playing:false,time:Math.min(total-1,config.time+16)});controls.face.onclick=()=>setReview({face:-config.face});controls.reduced.onchange=()=>setReview({reduced:controls.reduced.checked});controls.time.oninput=()=>setReview({playing:false,time:Number(controls.time.value)});
 function loop(stamp){if(last&&config.playing&&window.reviewReady){config.time=(config.time+Math.min(50,stamp-last)*config.speed)%total;send();}last=stamp;requestAnimationFrame(loop);}requestAnimationFrame(loop);
 </script></html>`;
 
@@ -109,6 +112,9 @@ function childRuntime(payload, canvas) {
   const images=[], NativeImage=window.Image, descriptor=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
   let lastConfig=null;
   const realm={console,performance:window.performance,S:{nightMode:null,meta:{}}};
+  // Supply canvas construction without exposing a document to DOM installers.
+  // K prepares the original pixels once using its reviewed transparency spans.
+  realm.OffscreenCanvas=window.OffscreenCanvas||(typeof document!=='undefined'?class {constructor(width,height){const surface=document.createElement('canvas');surface.width=width;surface.height=height;return surface;}}:undefined);
   realm.Image=function(width,height){const image=new NativeImage(width,height);Object.defineProperty(image,'src',{get(){return descriptor.get.call(image);},set(value){image.reviewSource=String(value).startsWith('data:')?'embedded original sprite':String(value).split('?')[0];descriptor.set.call(image,payload.assets[String(value).split('?')[0]]||value);}});image.addEventListener('load',()=>{if(lastConfig)render(lastConfig);});images.push(image);return image;};
   let reduced=false;
   realm.matchMedia=()=>({get matches(){return reduced;}});
@@ -147,8 +153,10 @@ function childRuntime(payload, canvas) {
     else if(kind==='get-up'){if(c.fixtureGetUp!==entry){const current=c.time;n.hp=0;n.down=1;c.time=start+999;TechOpsNightMoves.sample(n,c.time);n.hp=100;n.down=0;c.time=start+1000;TechOpsNightMoves.sample(n,c.time);c.time=current;c.fixtureGetUp=entry;}n.hp=100;n.down=0;}
     else if(kind==='grab')c.grab={at:start+1000};
     else {const move=moveSpec(kind);if(!c.attack)c.attack={kind,at:start+1000,windup:move.windup,duration:segment.duration,face:config.face,stage:kind==='cross'?1:kind==='launcher'?2:0,connected:true,hit:age>=move.windup};c.attack.face=config.face;if(kind.startsWith('air')||kind==='bicycle-kick'||kind==='k-descent'){n.onGround=false;raise=32;n.vy=0;}}
-    ctx.clearRect(0,0,560,370);ctx.fillStyle='#0d1722';ctx.fillRect(0,0,560,370);
-    ctx.strokeStyle='#192c3a';ctx.lineWidth=1;for(let x=0;x<560;x+=28){ctx.beginPath();ctx.moveTo(x,45);ctx.lineTo(x,321);ctx.stroke();}for(let y=69;y<322;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(560,y);ctx.stroke();}
+    ctx.clearRect(0,0,560,370);const backdrop=config.background||'dark';ctx.fillStyle=backdrop==='magenta'?'#df00bc':'#0d1722';ctx.fillRect(0,0,560,370);
+    if(backdrop==='checker'){for(let y=45;y<322;y+=18)for(let x=0;x<560;x+=18){ctx.fillStyle=((x/18+y/18)%2<1)?'#99a2ae':'#d8dce2';ctx.fillRect(x,y,18,18);}}
+    if(backdrop==='dark'){ctx.strokeStyle='#192c3a';ctx.lineWidth=1;for(let x=0;x<560;x+=28){ctx.beginPath();ctx.moveTo(x,45);ctx.lineTo(x,321);ctx.stroke();}for(let y=69;y<322;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(560,y);ctx.stroke();}}
+    ctx.fillStyle='#0d1722';ctx.fillRect(0,0,560,45);
     ctx.fillStyle='#142433';ctx.fillRect(0,322,560,48);ctx.strokeStyle='#405b68';ctx.beginPath();ctx.moveTo(0,322);ctx.lineTo(560,322);ctx.stroke();
     ctx.save();ctx.translate(247,211-raise);ctx.scale(3,3);TechOpsNightReferenceVisuals.drawReferenceNightWalker(ctx,n,0,0,c.time);ctx.restore();
     const pose=TechOpsNightMoves.sample(n,c.time),phase=pose?.phase||(pose?['anticipation','contact','follow-through','recovery'][pose.frame]:kind);
@@ -159,15 +167,21 @@ function childRuntime(payload, canvas) {
     ctx.fillStyle='#b9d9ed';ctx.fillRect(left+width*Math.min(1,age/segment.duration)-1,339,3,12);
     return {actor,kind,age,phase,frame:pose?.frame,motion:pose?.motion,duration,source:payload.variant};
   }
-  function status(){return {variant:payload.variant,images:images.length,k:typeof realm.TechOpsKFighter?.status==='function'?realm.TechOpsKFighter.status():'previous renderer'};}
+  function status(){return {variant:payload.variant,images:images.length,k:typeof realm.TechOpsKFighter?.status==='function'?realm.TechOpsKFighter.status():'previous renderer',alpha:typeof realm.TechOpsKFighter?.alphaStatus==='function'?realm.TechOpsKFighter.alphaStatus():null};}
   async function ready(){
     const k=realm.TechOpsKFighter;
     if(payload.variant==='candidate'&&(typeof k?.ready!=='function'||typeof k?.status!=='function'))throw Error('Candidate K renderer must expose ready() and status()');
     // ready() starts both atlas requests; false here means loading, not failure.
     if(typeof k?.ready==='function')k.ready();
-    await TechOpsArtHandoff.load();
-    TechOpsArtHandoff.image('mike');
-    render({actor:'mike',sequence:'combo',move:'jab',time:0,face:1,reduced:false});
+    if(!payload.kOnly){
+      TechOpsArtHandoff.load();
+      // The local fetch fixture resolves a manifest and then its JSON body.
+      // load() is fire-and-forget, so await the explicit readiness signal.
+      for(let turn=0;turn<8&&TechOpsArtHandoff.health().status==='loading';turn++)await Promise.resolve();
+      if(TechOpsArtHandoff.health().status!=='ready')throw Error('Fixture handoff manifest did not become ready');
+      TechOpsArtHandoff.image('mike');
+      render({actor:'mike',sequence:'combo',move:'jab',time:0,face:1,reduced:false});
+    }
     let decoded=0;
     while(decoded<images.length){
       const pending=images.slice(decoded);decoded=images.length;
