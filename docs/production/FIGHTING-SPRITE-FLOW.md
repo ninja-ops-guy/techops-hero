@@ -54,6 +54,8 @@ The masks distinguish empty background from pale foreground. The leg gaps, space
 
 The authoring review compares every unmasked pixel to the original, checks that every masked pixel has zero alpha, and inspects all 15 unique mapped cels plus the mirrored kick on dark, magenta and checkerboard backgrounds. The other fighting sources are audited separately; merely having an alpha channel is insufficient evidence of a clean cutout.
 
+The final reviewed masks clear 38,402 action pixels and 31,186 studio pixels. The full native comparison found zero differences outside those masks. The other fighting sources for Mike, Iona and Felicia showed no comparable opaque matte pockets or background panels; their original soft edges and intended effects remain unchanged.
+
 ## Verification
 
 Run from the repository root:
@@ -72,6 +74,10 @@ The production gate includes three focused suites:
 - `test_night_fighter_rig.js`: 18 groups covering exact K PNG identity, valid source geometry, fixed pivots, paused timing, raster-only drawing, facing, reset, decode failure and slide/sweep distinction; frozen background masks, cached preparation, DOM fallback and preparation failures; full source-pixel comparison and independent transparency/foreground probes; plus Iona's shortened bicycle recovery and Felicia's own instrument cel.
 
 The prior K restoration passed the aggregate gate: 133 suites and 644 JavaScript syntax checks, including 13 K/renderer groups. Its final desktop packaged browser run passed original K asset decoding, the trusted 14/18/24 combo, training, Arena, retry, checkpoint restoration and reload. These are historical results; the transparency correction has its own source-bound evidence. Prior portrait and landscape qualification remains incomplete: portrait encountered renderer crashes (one earlier attempt completed its combo and Arena before crashing on reload); landscape timed out on menu/control stability. No assertion or timeout was relaxed. These failures are retained with their logs and are not counted as passes.
+
+The transparency implementation at `57b728cfd8c29e46b859d3052ee111b3147e8cb8` passed **133 suites and 645 JavaScript syntax checks**, including all **18 K/renderer groups and 37 independent pixel probes**. The desktop game run also passed. It sampled the actual K renderer and confirmed RGBA `[0,0,0,0]` in the former white leg gap, preserved the neighboring boot's original RGBA `[30,33,57,255]`, and prepared each sheet exactly once. The actual 14/18/24 combo, training, Arena, retry, checkpoint restoration and reload also passed. Portrait/landscape and physical-device qualification were not renewed in this transparency pass.
+
+Native pose sheets cover all mapped cels on three backgrounds and the mirrored kick. The delivered motion excerpt contains the first 72 completed frames (3 seconds at 24 fps) of the declared comparison. A later native batch and a smaller bounded retry were terminated with SIGKILL; no full 12-second capture is claimed for this pass. The separate interactive HTML still fails strict combined image decoding in Chromium and is retained only as source/diagnostic evidence. These capture limitations do not override the passing desktop game-renderer checks.
 
 Before the K source correction, the full Combat Lab check had passed desktop, portrait-touch and landscape-touch profiles. Those earlier results remain historical; they are not transferred to the corrected source. Approach movement uses a held keyboard direction in every profile; these runs do not establish physical joystick ergonomics.
 
