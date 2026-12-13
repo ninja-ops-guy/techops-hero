@@ -1,0 +1,64 @@
+name: Offline Combat Lab
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'night_*.js'
+      - 'runtime_night.js'
+      - 'runtime_hud.js'
+      - 'dogs.js'
+      - 'game.js'
+      - 'see_world_linked_native.mjs'
+      - 'campaign_world_visuals.js'
+      - 'production_bootstrap.js'
+      - 'index.html'
+      - 'scripts/combat_*'
+      - 'scripts/night_*'
+      - 'scripts/felicia_specials_browser.mjs'
+      - 'test_night_*'
+      - 'test_combat_*'
+      - 'assets/visual-combat/**'
+      - 'assets/iona-nightwalker/**'
+      - 'felicia_p*.js'
+      - 'package*.json'
+      - '.github/workflows/combat-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  practice:
+    name: Training and AI Arena
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMBAT_LAB_OUTPUT: /tmp/combat-lab
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Record tested files
+        run: |
+          git rev-parse HEAD HEAD^{tree} > /tmp/production-practice.txt
+          git ls-files -z | xargs -0 sha256sum >> /tmp/production-practice.txt
+      - run: npm test
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Training, AI matches, input and save isolation
+        run: npm run test:browser:practice
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combat-lab-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            /tmp/production-practice.txt
+            /tmp/combat-lab/
+            /tmp/combat-drills/
+            /tmp/night-character-skills/
+            /tmp/felicia-specials/
+            /tmp/night-progression/
+          if-no-files-found: error

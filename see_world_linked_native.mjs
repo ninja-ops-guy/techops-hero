@@ -71,7 +71,7 @@ function renderJournal(){
  for(const sec of earned){const b=button((night.record.completed[sec.id]?'Completed: ':'Enter: ')+sec.title,()=>launch(sec.id));b.disabled=!sec.available;dialog.append(b,make('p',sec.placement));}
  if(mission)dialog.append(button('Resume the active objective',close));
 }
-function validNight(){const s=game(),n=s?.nightMode;return selectedRun()&&n&&root.TechOpsNightRuntime?.active(n)&&!n._sector04&&!n._v736&&!s.inBattle&&!n.drive;}
+function validNight(){const s=game(),n=s?.nightMode;return selectedRun()&&n&&root.TechOpsNightRuntime?.active(n)&&!n._combatLab&&!n._sector04&&!n._v736&&!s.inBattle&&!n.drive;}
 function launch(sectionId){
  const s=nativeContext(),p=loadProgress(storage,s),sec=sections(p,s).find(x=>x.id===sectionId&&x.available);
  if(!sec)throw Error('This section has not been earned in this playthrough.');

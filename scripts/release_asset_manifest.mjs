@@ -67,6 +67,9 @@ export function collectReleaseRuntimePaths(root='.'){
     'index.html',
     ...collectLocalRefs(html),
     ...collectQuotedScripts(bootstrap),
+    // These are loaded after the parser by dogs.js and campaign_world_visuals.js.
+    'see_world_linked_native.mjs',
+    'night_reference_visuals.js',
     ...productionRegistryPaths(root),
     clipManifestPath,
     ...clips

@@ -20,6 +20,12 @@ for(const required of [
   'game.js',
   'style.css',
   'production_asset_registry.js',
+  'night_k_fighter.js',
+  'night_combat_lab.js',
+  'night_progression.js',
+  'iona_nightwalker.js',
+  'night_reference_visuals.js',
+  'see_world_linked_native.mjs',
   'assets/cutscenes/good_dogs/campaign_clip_manifest_v2_2_pixel.json',
   'assets/cutscenes/good_dogs/01_signal_beyond_earth_pixel.mp4',
   'assets/cutscenes/good_dogs/09_prison_crash_selected_pixel.mp4'
