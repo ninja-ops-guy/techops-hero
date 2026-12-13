@@ -20,6 +20,15 @@ for(const required of [
   'game.js',
   'style.css',
   'production_asset_registry.js',
+  'production_bootstrap.js',
+  'production_runtime_lock.js',
+  'campaign_native_act1_visuals_impl.js',
+  'campaign_completion_runtime.js',
+  'good_dogs_campaign_state.js',
+  'runtime_day_doors.css',
+  'see-world/linked.mjs',
+  'see-world/engine.mjs',
+  'see-world/campaigns.mjs',
   'night_k_fighter.js',
   'night_combat_lab.js',
   'night_progression.js',
@@ -30,6 +39,7 @@ for(const required of [
   'assets/cutscenes/good_dogs/01_signal_beyond_earth_pixel.mp4',
   'assets/cutscenes/good_dogs/09_prison_crash_selected_pixel.mp4'
 ]) assert.ok(runtime.includes(required),`release runtime manifest discovery lost ${required}`);
+assert.ok(runtime.every(p=>!p.startsWith('arena/')&&!p.startsWith('test_')&&!p.startsWith('scripts/')),'offline runtime excludes servers and tooling');
 assert.equal(new Set(runtime).size,runtime.length,'runtime paths must be unique');
 assert.ok(runtime.every(p=>!p.includes('?')&&!p.includes('#')&&!/^https?:/.test(p)),'runtime paths must be normalized local references');
 

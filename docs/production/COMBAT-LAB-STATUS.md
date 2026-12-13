@@ -15,6 +15,6 @@ The lab pauses the street clock. Hits, knockouts and victories in the lab award 
 
 Run `npm ci`, `npx playwright install --with-deps chromium`, `npm test` and `npm run test:browser:practice`. For local play, run `python3 scripts/media_http_server.py --bind 127.0.0.1 --port 4173` and open [the game](http://127.0.0.1:4173/).
 
-Browser tests use desktop, portrait and landscape profiles. They set up a safe street and shorten selected victory and defeat scenarios with low health. Input, checkpoints and reloads use the actual game. Separate tests exercise all six drills. Emulated taps do not establish physical phone acceptance.
+The first browser suite serves only files in the release asset manifest and fails on missing assets or multiplayer requests. Browser tests use desktop, portrait and landscape profiles. They set up a safe street and shorten selected victory and defeat scenarios with low health. Input, checkpoints and reloads use the actual game. Separate tests exercise all six drills. Emulated taps do not establish physical phone acceptance.
 
 The K drawing uses clear lenses. Iona's two runtime sheets and K's drawing come from [the original integration](https://github.com/ninja-ops-guy/techops-hero/pull/185). [Iona's art review and provenance](https://github.com/ninja-ops-guy/techops-hero/tree/67edceffa35b5ac877287333d47cb834cd8ebe68/art-review/iona-nightwalker) remain with that work. Fighter poses remain subject to visual review. No public multiplayer endpoints, room codes or match servers are part of this change.

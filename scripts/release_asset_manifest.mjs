@@ -63,7 +63,7 @@ export function collectReleaseRuntimePaths(root='.'){
   const clipManifestPath='assets/cutscenes/good_dogs/campaign_clip_manifest_v2_2_pixel.json';
   const clipManifest=JSON.parse(fs.readFileSync(path.join(root,clipManifestPath),'utf8'));
   const clips=(clipManifest.processed_media||[]).map(item=>`assets/cutscenes/good_dogs/${item.pixel_file}`);
-  return [...new Set([
+  const paths=new Set([
     'index.html',
     ...collectLocalRefs(html),
     ...collectQuotedScripts(bootstrap),
@@ -73,7 +73,21 @@ export function collectReleaseRuntimePaths(root='.'){
     ...productionRegistryPaths(root),
     clipManifestPath,
     ...clips
-  ])].filter(Boolean).sort();
+  ]);
+  // Parser scripts also load scripts, styles and ES modules after startup.
+  // Follow literal dependencies to a fixed point, without packaging source
+  // art, tests or unrelated pages. Ignore diagnostic strings and URL fragments.
+  for (const entry of paths) {
+    if (!/\.(?:m?js|html)$/i.test(entry) || entry.includes('..') || path.isAbsolute(entry)) continue;
+    const text=fs.readFileSync(path.join(root,entry),'utf8');
+    for (const match of text.matchAll(/["'`]((?:\.\/)?[\w.-]+(?:\/[\w.-]+)*\.(?:m?js|css))(?:[?#][^\s"'`]*)?["'`]/g)) {
+      const name=match[1];
+      if (name.startsWith('/') || name.includes('..')) continue;
+      const ref=path.posix.join(path.posix.dirname(entry),name);
+      if (!paths.has(ref) && fs.statSync(path.join(root,ref),{throwIfNoEntry:false})?.isFile()) paths.add(ref);
+    }
+  }
+  return [...paths].filter(Boolean).sort();
 }
 async function main(){
   const args=process.argv.slice(2);

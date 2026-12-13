@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {chromium} from 'playwright';
 const out=process.env.COMBAT_LAB_OUTPUT||tmpdir();
 mkdirSync(out,{recursive:true});
-const {server,base}=await combatTestServer();
+const {server,base}=await combatTestServer({manifestOnly:true});
 let browser;
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE});
@@ -15,6 +15,7 @@ try{
   const multiplayer=[];
   const watch=url=>{if(/^\/(?:arena|api)(?:\/|$)/.test(new URL(url).pathname)||/^wss?:/.test(url))multiplayer.push(url)};
   page.on('request',r=>watch(r.url()));
+  page.on('response',r=>{if(r.url().startsWith(base)&&r.status()>=400)errors.push(r.status()+' '+r.url())});
   page.on('websocket',socket=>watch(socket.url()));
   page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);
   await context.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
