@@ -5,7 +5,7 @@ import path from 'node:path';
 import {chromium,webkit,devices} from 'playwright';
 import {beginRuntimeEvidence} from './runtime_evidence_capture.mjs';
 import {enterLocalHiddenBay} from './good_dogs_coop_exit.mjs';
-import {clickGoodDogsLaunch,moveDogTo,driveMissionOne,mountFreshProperty,clearMissionTwoWithInput} from './good_dogs_route_driver.mjs';
+import {clickGoodDogsLaunch,moveDogTo,driveMissionOne,mountFreshProperty,clearMissionTwoWithInput,assertIndependentCoopMove} from './good_dogs_route_driver.mjs';
 const base=process.env.BOT_BASE_URL||'http://127.0.0.1:4173/',out=process.env.BOT_OUT_DIR||'runtime-bot-artifacts';fs.mkdirSync(out,{recursive:true});
 const names=new Set((process.env.BOT_BROWSERS||'chromium,webkit').split(',')),results=[];
 for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
@@ -21,7 +21,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
   if(mode==='local'){const gate=new Promise(resolve=>{releaseBootstrap=resolve;});await page.route('**/production_wrapper_guard.js?*',async route=>{await gate;await route.continue();});}
   const snap=async label=>page.screenshot({path:path.join(out,`coop-${name}-${mode}-${label}.png`)});
   page.on('pageerror',e=>errors.push(String(e)));page.setDefaultTimeout(10000);
-  let capture=null,jumpEvidence=null,exitEvidence=null;
+  let capture=null,jumpEvidence=null,exitEvidence=null,inputEvidence=null;
   try{
    capture=await beginRuntimeEvidence(context,page,{out,prefix:`coop-${name}-${mode}`});
    await page.goto(base,{waitUntil:'domcontentloaded'});
@@ -56,11 +56,12 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     for(let i=1;i<=3;i++){await page.waitForFunction(shot=>window.__goodDogsHomeScene?.shot===shot,i);await snap('home-'+i);await page.locator('#gd-home-next').click();}
     await page.waitForFunction(()=>window.NM?._v736?.m===1&&!window.S.inDialog);
     const original=await page.evaluate(()=>({a:NM.x,b:NM._v736.partner.x}));
-    await page.keyboard.down('KeyD');await page.waitForTimeout(350);await page.keyboard.up('KeyD');
-    const p2=await page.evaluate(()=>({a:NM.x,b:NM._v736.partner.x}));
+    inputEvidence={};
+    inputEvidence.p2=await assertIndependentCoopMove(page,2,original);
+    const p2=inputEvidence.p2.after;
     if(Math.abs(original.a-p2.a)>5||p2.b-original.b<25)throw Error('P2 input moved P1 or failed to move P2: '+JSON.stringify({original,p2}));
-    await page.keyboard.down('ArrowRight');await page.waitForTimeout(350);await page.keyboard.up('ArrowRight');
-    await page.waitForTimeout(150);const p1=await page.evaluate(()=>({a:NM.x,b:NM._v736.partner.x}));
+    inputEvidence.p1=await assertIndependentCoopMove(page,1,p2);
+    const p1=inputEvidence.p1.after;
     if(p1.a-p2.a<25||Math.abs(p1.b-p2.b)>10)throw Error('P1 input moved P2: '+JSON.stringify({p1,p2}));
     // Traverse together so the shared camera never abandons a player.
     for(const x of [450,720,990,1179]){await moveDogTo(page,x);await moveDogTo(page,x,{player:2});}
@@ -98,8 +99,8 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
     if(!await page.evaluate(()=>Math.abs(NM._v736.partner.vx)<.1))throw Error('P2 input stuck after blur');
    }
    if(errors.length)throw Error(errors.join('\n'));
-   results.push({browser:name,mode,pass:true,controls:'real keyboard',m2CombatFixture:mode==='local',jumpEvidence,exitEvidence,evidence:await page.evaluate(()=>({mode:TechOpsGoodDogsCoop.mode(),mission:NM._v736.m,puzzles:S.meta._v736.pairPuzzles,home:__goodDogsHomeSceneExit}))});
-  }catch(e){results.push({browser:name,mode,pass:false,error:String(e.stack||e),errors,jumpEvidence,exitEvidence:exitEvidence||e.exitEvidence||null,state:await page.evaluate(()=>({phase:window.__goodBoysOpeningPhase,error:window.__goodBoysOpeningErrorDetail,step:window.__err736p,x:window.NM?.x,p:window.NM?._v736?.partner,puzzle:window.NM?._v736?.pairPuzzle,meta:window.S?.meta?._v736,dialog:window.S?.inDialog,nightMode:window.S?.nightMode,mission:window.NM?._v736?.m,resolving:window.NM?._v736?.resolving,ending:window.NM?._v736?.ending,coopBlocked:!!window.TechOpsGoodDogsCoop?.blocked(),coopVersion:window.TechOpsGoodDogsCoop?.VERSION,wrapper:window.TechOpsProductionWrapperGuard?.health()})).catch(()=>null)});await snap('error').catch(()=>{});}
+   results.push({browser:name,mode,pass:true,controls:'real keyboard',m2CombatFixture:mode==='local',inputEvidence,jumpEvidence,exitEvidence,evidence:await page.evaluate(()=>({mode:TechOpsGoodDogsCoop.mode(),mission:NM._v736.m,puzzles:S.meta._v736.pairPuzzles,home:__goodDogsHomeSceneExit}))});
+  }catch(e){results.push({browser:name,mode,pass:false,error:String(e.stack||e),errors,inputEvidence,inputFailure:e.inputEvidence||null,jumpEvidence,exitEvidence:exitEvidence||e.exitEvidence||null,state:await page.evaluate(()=>({phase:window.__goodBoysOpeningPhase,error:window.__goodBoysOpeningErrorDetail,step:window.__err736p,x:window.NM?.x,p:window.NM?._v736?.partner,puzzle:window.NM?._v736?.pairPuzzle,meta:window.S?.meta?._v736,dialog:window.S?.inDialog,nightMode:window.S?.nightMode,mission:window.NM?._v736?.m,resolving:window.NM?._v736?.resolving,ending:window.NM?._v736?.ending,coopBlocked:!!window.TechOpsGoodDogsCoop?.blocked(),coopVersion:window.TechOpsGoodDogsCoop?.VERSION,wrapper:window.TechOpsProductionWrapperGuard?.health()})).catch(()=>null)});await snap('error').catch(()=>{});}
   finally{
    releaseBootstrap();
    try{results.at(-1).artifacts=capture?await capture.finish():{trace:null,runtime:null,captureErrors:['Capture did not start']};}
