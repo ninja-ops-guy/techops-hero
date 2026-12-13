@@ -87,6 +87,14 @@
     }
     x.restore();
   }
+  // Keep the light and its reflection on one projection, even where the
+  // painted floor scrolls faster than the distant harbor.
+  function nightLights(x,n,id,im,sy,F){
+    if(!['industrial','longwharf','home','waldo'].includes(id))return;
+    const house=id==='home'||id==='waldo',w=x.canvas.width,cam=Math.max(0,Number(n.cam)||0);
+    const scale=house?panoramaWidth(id,im)/im.naturalWidth:Math.max((w+Math.max(0,1800-w)*.18)/im.naturalWidth,F/sy);
+    root.TechOpsRideArt?.nightLights?.(x,n,id,house?-cam:-cam*.18,F-sy*scale,im.naturalWidth*scale,im.naturalHeight*scale);
+  }
   function drawBackdrop(x,n,F=430){
     if(!ready(n))return root.TechOpsRideArt?.street?.(x,n,F,'sky')||false;
     const id=key(n),im=image(id);
@@ -105,6 +113,7 @@
       const garage=blend>0&&home&&home.drawWorldBack(x,n,F,true);
       x.globalAlpha=garage?1-blend:1;architecture(x,im,sw,sy,cam,F);x.globalAlpha=1;
     }else architecture(x,im,sw,sy,cam,F);
+    nightLights(x,n,id,im,sy,F);
     if(id==='warden')drawHangarDepth(x,n,F,false);
     x.restore();return true;
   }
@@ -120,6 +129,7 @@
       const scale=Math.max(.64,(H-F)/sh),width=im.naturalWidth*scale,offset=-((Number(n.cam)||0)%width);
       for(let dx=offset;dx<x.canvas.width;dx+=width)x.drawImage(im,0,sy,im.naturalWidth,sh,dx,F,width,sh*scale);
     }
+    nightLights(x,n,id,im,sy,F);
     if(id==='warden')drawHangarDepth(x,n,F,true);
     x.restore();return true;
   }

@@ -162,7 +162,7 @@ async function run(ref){
         wooster:'Wooster Square',industrial:'Industrial District',longwharf:'Long Wharf',airport:'Airport Road'};
       const gallery=['home-downtown','downtown-wooster','suburbs-waldo','wooster-industrial',
         'downtown-longwharf','longwharf-airport','downtown-home','downtown-suburbs'];
-      const views={},edges=[],crossings=new Map();
+      const views={},green={},edges=[],crossings=new Map();
       const check=(ok,msg)=>{if(!ok)throw Error(msg);};
       const canvas=(w,h)=>{
         const el=document.createElement('canvas');el.width=w;el.height=h;return el;
@@ -170,6 +170,26 @@ async function run(ref){
       const survey=canvas(4*512,Math.ceil(routes.length/4)*320);
       const strip=canvas(960,gallery.length*302);
       const sample=canvas(80,45).getContext('2d',{willReadFrequently:true});
+      // Compare the high rooflines above the road signs. Count vertical
+      // contrast on each scanline so a camera pan can't pass as a new skyline.
+      // 360 State has a broad flat crown. The church spires are much narrower.
+      function roofWidth(image){
+        const w=230,h=22;
+        const c=canvas(w,h).getContext('2d');
+        c.imageSmoothingEnabled=false;
+        c.drawImage(image,2*170,2*32,2*w,2*h,0,0,w,h);
+        const p=c.getImageData(0,0,w,h).data;
+        let widest=0;
+        for(let y=1;y<h;y++){
+          let count=0;
+          for(let x=0;x<w;x++){
+            const i=(y*w+x)*4,j=i-w*4;
+            if(Math.max(Math.abs(p[i]-p[j]),Math.abs(p[i+1]-p[j+1]),Math.abs(p[i+2]-p[j+2]))>100)count++;
+          }
+          widest=Math.max(widest,count);
+        }
+        return widest;
+      }
       function panel(sheet,x,y,width,src,label){
         const c=sheet.getContext('2d');
         c.fillStyle='#061523';c.fillRect(x,y,width,32);
@@ -274,6 +294,11 @@ async function run(ref){
             panel(survey,i%4*512,Math.floor(i/4)*320,512,image,label);
             if(gallery.includes(id))views[id]=image.toDataURL('image/jpeg',.96);
           }
+          if(!old&&b==='downtown'&&(a==='home'||a==='longwharf')&&meters===len*.5){
+            const width=roofWidth(image);
+            green[a]=image.toDataURL('image/jpeg',.97);
+            edge.roofWidth=width;
+          }
           if(gallery.includes(id)&&(meters===len*.28||meters===len-39))
             panel(strip,meters===len*.28?0:480,gallery.indexOf(id)*302,480,image,label);
         }
@@ -285,13 +310,16 @@ async function run(ref){
         ride.release();
       }
       if(!old){
+        const width=from=>edges.find(e=>e.from===from&&e.to==='downtown')?.roofWidth;
+        check(width('home')>width('longwharf')+25,
+          'Expected a broader 360 State roofline than the Green spires, got '+width('home')+' and '+width('longwharf'));
         check(crossings.get('longwharf-airport')==='q'&&[...crossings.values()].filter(x=>x==='q').length===1,
           'Q Bridge must appear only between Long Wharf and Airport Road');
         check(crossings.get('industrial-airport')==='ferry','Missing Ferry Street crossing');
         check([...crossings.values()].filter(x=>x==='mill').length===4,'Missing Mill River approaches');
       }
       check(Object.keys(views).length===gallery.length,'Missing district view');
-      return {edges,views,gallery,strip:strip.toDataURL('image/jpeg',.94),survey:survey.toDataURL('image/jpeg',.94)};
+      return {edges,views,green,gallery,strip:strip.toDataURL('image/jpeg',.94),survey:survey.toDataURL('image/jpeg',.94)};
     },Boolean(ref));
     if(!ref){
       await page.setViewportSize({width:390,height:844});
@@ -320,29 +348,44 @@ async function run(ref){
     if(!ref){
       // Compare the actual approach and the stationary street at the same
       // scale. The two views use their own production rendering paths.
-      const sheet=await page.evaluate(async({views,ids})=>{
-        const out=document.createElement('canvas');out.width=1512;out.height=202+ids.length*482;
+      const sheet=await page.evaluate(async({views,green,ids})=>{
+        const out=document.createElement('canvas');out.width=1512;out.height=684+ids.length*482;
         const c=out.getContext('2d'),text=(s,x,y,size,ink,font='sans-serif')=>{
           c.fillStyle=ink;c.font='bold '+size+'px '+font;c.fillText(s,x,y);
         };
-        c.fillStyle='#06111f';c.fillRect(0,0,out.width,out.height);
-        text('DEFIED STARS     /     TECHOPS HERO                                      NIGHT CRAWLER',32,40,21,'#6de5d0','monospace');
-        text('New Haven at night',32,112,60,'#edf7fa');
-        text('ON THE ROAD',32,168,23,'#8faec6','monospace');
-        text('AT STREET LEVEL',760,168,23,'#8faec6','monospace');
+        const mint='#70ffe2',pink='#ff8ec5',white='#f4f2ff',bar='#201c46';
+        const photo=async(src,x,y)=>{
+          const shot=new Image();shot.src=src;await shot.decode();
+          c.drawImage(shot,x,y,720,405);
+        };
+        c.fillStyle='#0b0921';c.fillRect(0,0,out.width,out.height);
+        text('DEFIED STARS   /   TECHOPS HERO',32,40,21,mint,'monospace');
+        c.textAlign='right';text('NIGHT CRAWLER   /   NEW HAVEN, CT',1480,40,21,pink,'monospace');
+        c.textAlign='left';text('Elm City After Dark',32,112,60,white);
+        for(const [x,key,title,landmarks,accent] of [
+          [32,'home','From Home Street','CITY HALL  /  360 STATE',mint],
+          [760,'longwharf','From Long Wharf','THE GREEN  /  HARKNESS',pink]
+        ]){
+          c.fillStyle=bar;c.fillRect(x,144,720,59);
+          c.fillStyle=accent;c.fillRect(x,144,6,59);
+          text(title,x+22,183,27,white);
+          c.textAlign='right';text(landmarks,x+700,182,20,accent,'monospace');c.textAlign='left';
+          await photo(green[key],x,203);
+        }
+        text('ON THE ROAD',32,650,23,mint,'monospace');
+        text('AT STREET LEVEL',760,650,23,mint,'monospace');
         for(const [i,id] of ids.entries()){
-          const to=id.split('-')[1],info=TechOpsRideRoam.places[to],y=184+482*i;
-          const shot=new Image();shot.src=views[id];await shot.decode();
-          c.fillStyle='#0d2335';c.fillRect(32,y,1448,59);
+          const to=id.split('-')[1],info=TechOpsRideRoam.places[to],y=666+482*i;
+          c.fillStyle=bar;c.fillRect(32,y,1448,59);
           c.fillStyle=info.accent;c.fillRect(32,y,6,59);
           text('0'+(i+1),56,y+38,25,info.accent,'monospace');
-          text(info.district,116,y+39,29,'#f0f7fb');
+          text(info.district,116,y+39,29,white);
           text(info.street.toUpperCase()+(info.street===info.area?'':'   /   '+info.area.toUpperCase()),762,y+38,23,info.accent,'monospace');
-          c.drawImage(shot,32,y+59,720,405);
+          await photo(views[id],32,y+59);
           c.drawImage(window.streetRenders.get(to),760,y+59,720,405);
         }
         return out.toDataURL('image/jpeg',.95);
-      },{views:result.views,ids:result.gallery});
+      },{views:result.views,green:result.green,ids:result.gallery});
       await writeImage('approach-and-arrival',sheet);
     }
     return {...result,hashes,streets};

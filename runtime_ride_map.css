@@ -1,40 +1,49 @@
 /* Night navigation. Keep controls in CSS pixels as the schematic rescales. */
 #ride-atlas{
-  --ra-cyan:#79f1df;--ra-gold:#ffd187;--ra-rule:#325267;
+  --ra-cyan:#63fbea;--ra-gold:#ffcf84;--ra-rule:#424a77;
   position:fixed;inset:0;z-index:10;display:grid;place-items:center;
-  background:#020a16cc;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  background:#07091dcc;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
   font:500 15px/1.35 system-ui,Arial,sans-serif;color:#eefbff;letter-spacing:normal;text-align:left
 }
 #ride-atlas .ra-sheet{
   display:grid;grid-template-columns:minmax(0,1fr) clamp(255px,28vw,320px);grid-template-rows:auto minmax(0,1fr);
   width:min(1180px,100%);height:min(780px,100%);overflow:hidden;
-  border:1px solid #56768c;border-radius:14px;background:#0b1c2b;box-shadow:0 20px 90px #000b
+  border:1px solid #6674a8;border-radius:6px;background:#10132b;box-shadow:0 20px 90px #000b
 }
 #ride-atlas header,#ride-atlas .ra-heading,#ride-atlas .ra-log{display:flex;align-items:center;gap:16px}
 #ride-atlas header{
-  grid-column:1/-1;padding:15px 20px;z-index:2;
-  background:linear-gradient(115deg,#143447,#0b1c2b 68%);border-bottom:1px solid var(--ra-rule)
+  position:relative;grid-column:1/-1;padding:15px 20px;z-index:2;
+  background:linear-gradient(115deg,#1f2a4f,#10132b 68%);border-bottom:1px solid var(--ra-rule)
+}
+#ride-atlas header::after{
+  content:"";position:absolute;inset:auto 0 0;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,var(--ra-cyan) 0 13%,#f277ad 13% 18%,var(--ra-gold) 18% 20%,transparent 20%)
 }
 #ride-atlas .ra-heading{margin-right:auto;gap:12px}
 #ride-atlas .ra-heading svg{width:28px;color:var(--ra-cyan)}
 #ride-atlas h2,#ride-atlas h3{font:750 26px/1.1 system-ui,Arial,sans-serif;letter-spacing:-.028em;margin:0}
 #ride-atlas small,#ride-atlas .ra-log,#ride-atlas .ra-north,#ride-atlas .ra-harbor{
-  font:700 12px/1.3 'Courier New',monospace;letter-spacing:.095em;text-transform:uppercase;color:var(--ra-cyan)
+  font:700 12px/1.3 ui-monospace,'Courier New',monospace;letter-spacing:.095em;text-transform:uppercase;color:var(--ra-cyan)
 }
-#ride-atlas .ra-heading small{border-left:1px solid #496479;padding:4px 0 4px 14px}
+#ride-atlas .ra-heading small{border-left:1px solid #6c6587;padding:4px 0 4px 14px}
 #ride-atlas .ra-log{letter-spacing:.03em;color:#b6cfd9;gap:20px;margin-right:10px}
-#ride-atlas button{font:700 15px/1.2 system-ui,Arial,sans-serif;letter-spacing:normal;border-color:#506f81;min-height:44px;transform:none!important}
-#ride-atlas button:hover{border-color:#99dcea;background:#204355}
-#ride-atlas [data-map-close]{padding-inline:20px}
+#ride-atlas button{font:700 15px/1.2 system-ui,Arial,sans-serif;letter-spacing:normal;border-color:#58628b;min-height:44px;transform:none!important}
+#ride-atlas button:hover{border-color:#99dcea;background:#2d345f}
+#ride-atlas [data-map-close]{padding-inline:20px;border-radius:4px;background:#222b4a}
 #ride-atlas .ra-chart{position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate;container-type:size}
 #ride-atlas .ra-survey{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ra-casing,.ra-road,.ra-active,.ra-lit,.ra-halo,.ra-line{vector-effect:non-scaling-stroke}
-.ra-casing{stroke:#0b1b29;stroke-width:11}
-.ra-road{stroke:#617d90;stroke-width:5}
-.ra-lit{stroke:#41dccc69;stroke-width:12}
+.ra-casing{stroke:#0a0c27;stroke-width:11}
+.ra-road{stroke:#7187af;stroke-width:5}
+.ra-lit{stroke:#56f6ed56;stroke-width:12}
 .ra-active{stroke:var(--ra-cyan);stroke-width:5}
-.ra-halo{stroke:#e5884470;stroke-width:11}
+.ra-halo{stroke:#f97b618c;stroke-width:11}
 .ra-line{stroke:var(--ra-gold);stroke-width:5;stroke-dasharray:9 7}
+#ride-atlas .ra-chart::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:repeating-linear-gradient(transparent 0 3px,#09092220 3px 4px);
+  box-shadow:inset 0 0 0 1px #758bc737
+}
 #ride-atlas .ra-north{position:absolute;top:4%;left:5%;font-size:13px;color:#c0d9e4;text-align:center}
 #ride-atlas .ra-north i{display:block;width:15px;height:20px;clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%);background:linear-gradient(to right,#e3fbff 50%,#8cc2db 50%)}
 /* Keep shoreline names in screen space while the land adapts to the panel. */
@@ -42,13 +51,15 @@
 #ride-atlas .ra-toponyms span{
   position:absolute;white-space:nowrap;text-align:center;transform:translate(-50%,-50%) rotate(var(--ra-angle,0deg));
   font:700 clamp(10px,1.75cqmin,13px)/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.14em;
-  color:#a1c5cf;text-shadow:0 1px 3px #001120,0 0 5px #001120,0 0 8px #001120
+  color:#a3c5de;text-shadow:0 1px 3px #07051d,0 0 5px #07051d,0 0 8px #07051d
 }
-#ride-atlas .ra-toponyms .ra-harbor{left:49%;top:83%;color:#94d3e6;letter-spacing:.26em;font-size:clamp(10px,2.25cqmin,16px)}
+#ride-atlas .ra-toponyms .ra-harbor{left:49%;top:83%;color:#8bebef;letter-spacing:.26em;font-size:clamp(10px,2.25cqmin,16px)}
 #ride-atlas .ra-toponyms .ra-bridge{left:59%;top:63.5%;font-size:clamp(9px,1.8cqmin,12px);color:#bed1d9}
+.ra-yale{left:26%;top:20%;--ra-angle:-26deg}
+.ra-station{left:24.5%;top:60.5%}
 .ra-fair{left:67%;top:35%}
 .ra-hill{left:19%;top:55%;--ra-angle:-26deg}
-.ra-airport{left:91%;top:74%;--ra-angle:-79deg}
+.ra-airport{left:95%;top:76%;--ra-angle:-79deg}
 .ra-quinnipiac{left:84%;top:32%;--ra-angle:-73deg}
 .ra-mill{left:53%;top:16%;--ra-angle:59deg}
 .ra-west{left:7%;top:45%;--ra-angle:-87deg}
@@ -59,7 +70,7 @@
   #ride-atlas .ra-toponyms .ra-harbor{font-size:10px;letter-spacing:.1em;top:89%}
   #ride-atlas .ra-toponyms .ra-bridge{font-size:9px;letter-spacing:.04em;top:65%}
 }
-#ride-atlas .ra-car{position:absolute;z-index:1;width:27px;height:27px;pointer-events:none;transform:translate(-50%,-50%) rotate(calc(var(--heading) + 90deg));filter:drop-shadow(0 0 4px #79f1df)}
+#ride-atlas .ra-car{position:absolute;z-index:1;width:27px;height:27px;pointer-events:none;transform:translate(-50%,-50%) rotate(calc(var(--heading) + 90deg));filter:drop-shadow(0 0 4px #63fbea)}
 #ride-atlas .ra-car svg{display:block;width:100%}
 #ride-atlas button[data-map-stop]{
   position:absolute;z-index:2;width:44px;height:44px;border:0;
@@ -68,31 +79,31 @@
   --ra-dot:clamp(27px,5.8cqmin,39px);--ra-tint:#a0bed2
 }
 #ride-atlas [data-map-stop] i{
-  display:grid;place-items:center;width:var(--ra-dot);height:var(--ra-dot);background:#112d44;
-  border:2px solid var(--ra-tint);border-radius:50%;box-shadow:0 2px 0 2px #08131d,0 5px 9px #0009
+  display:grid;place-items:center;width:var(--ra-dot);height:var(--ra-dot);background:#161936;
+  border:2px solid var(--ra-tint);border-radius:50%;box-shadow:0 2px 0 2px #090a22,0 5px 9px #0009
 }
 #ride-atlas [data-map-stop] svg{width:68%;height:68%}
 #ride-atlas [data-map-stop] span{
   position:absolute;left:50%;top:calc(50% + var(--ra-dot)/2 + 4px);transform:translateX(-50%);
-  white-space:nowrap;display:block;width:max-content;border-radius:4px;
-  padding:3px 6px;background:#081624ed;color:#e8f2fb;text-shadow:0 1px #04111c;
+  white-space:nowrap;display:block;width:max-content;border-radius:2px;
+  padding:3px 6px;background:#0a0b21f7;color:#e8f2fb;text-shadow:0 1px #04111c;
   font:700 clamp(11px,2.45cqmin,15px)/1.18 system-ui,Arial,sans-serif;box-shadow:0 2px 4px #02081357
 }
 #ride-atlas [data-map-stop][data-edge=top] span{top:auto;bottom:calc(50% + var(--ra-dot)/2 + 4px)}
-#ride-atlas button[data-seen=true] i{border-color:#9fcaea;background:#244967}
+#ride-atlas button[data-seen=true] i{border-color:#9fcaea;background:#273665}
 #ride-atlas button[data-parking=false] i::after{
   content:"";position:absolute;left:calc(50% + var(--ra-dot)/4);top:calc(50% + var(--ra-dot)/4 - 3px);
   width:10px;height:10px;border:2px solid #f9ad9b;border-radius:50%;
   background:linear-gradient(135deg,#40222d 41%,#f9ad9b 42% 58%,#40222d 59%)
 }
-#ride-atlas button[data-next=true] i{background:var(--ra-cyan);border-color:#cbfff8;color:#052533;box-shadow:0 0 0 4px #0e333e,0 0 0 7px #79f1df42}
+#ride-atlas button[data-next=true] i{background:var(--ra-cyan);border-color:#cbfff8;color:#0a1732;box-shadow:0 0 0 4px #113348,0 0 0 7px #63fbea42}
 #ride-atlas button[data-next=true] span{color:var(--ra-cyan)}
 #ride-atlas button[data-map-stop][aria-pressed=true]{z-index:3}
-#ride-atlas button[data-map-stop][aria-pressed=true] i{background:var(--ra-gold);color:#241b14;border-color:#fff4d7;box-shadow:0 0 0 3px #1e1d24,0 0 0 7px #ffd18755,0 0 24px #ffb34488}
+#ride-atlas button[data-map-stop][aria-pressed=true] i{background:var(--ra-gold);color:#241b14;border-color:#fff4d7;box-shadow:0 0 0 3px #1e1d24,0 0 0 7px #ffcf8455,0 0 24px #ffb34488}
 #ride-atlas button[data-map-stop][aria-pressed=true] span{background:#ffda94;color:#291f12;text-shadow:none}
 #ride-atlas button[data-map-stop]:focus-visible{outline:2px dashed #fff;outline-offset:1px}
 @media(hover:hover){#ride-atlas button[data-map-stop]:hover i{border-color:white;box-shadow:0 0 0 3px #fcffff4a}}
-#ride-atlas aside{display:flex;flex-direction:column;min-width:0;background:linear-gradient(145deg,#102a3d,#0a1827);border-left:1px solid var(--ra-rule);padding:24px}
+#ride-atlas aside{display:flex;flex-direction:column;min-width:0;background:linear-gradient(145deg,#1c2143,#0b0e25);border-left:1px solid var(--ra-rule);padding:24px}
 .ra-heading-to{padding:0 0 22px;border-bottom:1px solid var(--ra-rule)}
 .ra-heading-to small{display:flex;justify-content:space-between;align-items:center}
 .ra-bearing{display:flex;align-items:center;gap:6px;color:#c9d8e7}
@@ -123,16 +134,16 @@
   }
   #ride-atlas .ra-stops li:first-child::before{border-left:2px solid var(--ra-cyan)}
   #ride-atlas .ra-stops svg{
-    width:28px;padding:5px;border-radius:50%;border:1px solid currentColor;background:#0e2637;position:relative
+    width:28px;padding:5px;border-radius:50%;border:1px solid currentColor;background:#141832;position:relative
   }
-  #ride-atlas .ra-stops b{font:700 12px/1.3 'Courier New',monospace}
+  #ride-atlas .ra-stops b{font:700 12px/1.3 ui-monospace,'Courier New',monospace}
   #ride-atlas .ra-hint{margin-top:18px}
 }
 #ride-atlas .ra-actions{margin-top:auto;display:grid;gap:10px}
-#ride-atlas .ra-actions button{width:100%;padding:12px 6px}
+#ride-atlas .ra-actions button{width:100%;padding:12px 6px;border-radius:4px}
 #ride-atlas [data-map-route]{background:var(--ra-cyan);border-color:#b5fff1;color:#0a2030}
 #ride-atlas [data-map-route]:hover{background:#b6ffed}
-#ride-atlas [data-map-route]:disabled{cursor:default;color:#a7bac6;background:#1a3141;border-color:#425c6e}
+#ride-atlas [data-map-route]:disabled{cursor:default;color:#a7bac6;background:#262949;border-color:#425c6e}
 @container (max-width:440px){
   #ride-atlas [data-map-stop] span{padding:2px 4px}
   #ride-atlas .ra-north{left:3%;top:3%}
@@ -149,7 +160,7 @@
 }
 @media(max-height:570px),(max-width:740px){
   #ride-atlas{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
-  #ride-atlas .ra-sheet{grid-template-columns:minmax(0,1fr) clamp(209px,32vw,264px);border-radius:9px}
+  #ride-atlas .ra-sheet{grid-template-columns:minmax(0,1fr) clamp(209px,32vw,264px);border-radius:5px}
   #ride-atlas header{padding:6px 12px;gap:8px}
   #ride-atlas .ra-heading{gap:8px}
   #ride-atlas .ra-heading svg{width:22px}
