@@ -17,7 +17,8 @@
       // Throws release on their existing immediate contact event. Grab supplies
       // the preparation; render the open-hand release, then recovery.
       frame=kind.startsWith('throw')?(age<140?2:3):phase(age,a.windup||70,a.duration);
-    }else if(n.dashT>0){kind='dash';age=c.dash?time-c.dash.at:(10-n.dashT)*1000/60;frame=Math.min(3,Math.floor(age/45));}
+    }else if(c.slide){kind='sweep';age=time-c.slide.at;frame=Math.min(3,Math.floor(age/90));}
+    else if(n.dashT>0){kind='dash';age=c.dash?time-c.dash.at:(10-n.dashT)*1000/60;frame=Math.min(3,Math.floor(age/45));}
     else if(n.block)kind='block';
     let prior=entries.get(n);
     // District reloads keep NM but replace its simulation clock. Do not carry
@@ -28,7 +29,8 @@
     if(kind!==prior?.kind){prior={kind,at:time,clock:n._nightCombat};entries.set(n,prior);}
     prior.lastTime=time;
     if(['down','block','get-up'].includes(kind)){age=time-prior.at;frame=kind==='block'?Math.min(2,Math.floor(age/55)):Math.min(3,Math.floor(age/65));}
-    const move=atlas()?.moves[kind];return move?{kind,frame,face,age,source:move.frames[Math.max(0,frame)]}:null;
+    const visual=root.TechOpsNightCombat?.MOVES[kind]?.visual||kind;
+    const move=atlas()?.moves[visual];return move?{kind,frame,face,age,source:move.frames[Math.max(0,frame)]}:null;
   }
   function draw(ctx,n,px,py,now,height){
     const im=warm(),a=atlas();if(!im||!a)return false;const choice=sample(n,now);if(!choice)return false;

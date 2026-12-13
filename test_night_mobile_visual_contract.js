@@ -18,6 +18,15 @@ const gameSource=fs.readFileSync("game.js","utf8"),resizeSource=gameSource.slice
 assert.ok(resizeSource.includes("function resize()"),"viewport regression must execute the production resize owner");
 for(const [width,height] of [[844,390],[844,320],[568,320],[390,844],[1280,800]]){
   const canvas={style:{}},actor=Object.freeze({x:110,y:396,h:34}),r={cv:canvas,innerWidth:width,innerHeight:height,document:{documentElement:{clientWidth:width,clientHeight:height}},NM:actor,NM_FLOOR:430};r.window=r;r.visualViewport={width,height};vm.createContext(r);vm.runInContext(resizeSource+";resize();",r);
+  if(width>height&&height<=500){
+    const originalHeight=canvas.height;
+    r.TechOpsNightInput={owns:()=>true};
+    r.resize();
+    assert.ok(430*height/canvas.height+4<=height-102,'two Night rows clear the fixed collision plane');
+    r.TechOpsNightInput.owns=()=>false;
+    r.resize();
+    assert.equal(canvas.height,originalHeight,'leaving Night restores the original projection');
+  }
   const scale=height/canvas.height,foot=(actor.y+actor.h)*scale,top=foot-100*scale;
   assert.ok(canvas.height>=540&&canvas.height<=720,"scene buffer must retain floor headroom and bounded rendering height");
   assert.ok(Math.abs(canvas.width/canvas.height-width/height)<1/canvas.height,"world projection must preserve aspect ratio");

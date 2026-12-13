@@ -321,17 +321,25 @@ try {
     const stableTargets = snapshot => snapshot.controls
       .filter(control => control.id.startsWith('dbtn ') || ['tb-interact', 'tb-menu', 'night-input-assists'].includes(control.id))
       .map(({ id, left, top, width, height }) => ({ id, left, top, width, height }));
+    const expandedControls = snapshot => {
+      assert.equal(snapshot.controls.length, 14, 'all fourteen Night controls are visible');
+      for(const id of ['night-input-special1','night-input-special2']){
+        const target = snapshot.controls.find(control=>control.id===id);
+        assert.ok(target?.reachable, id+' is present and receives touch');
+        assertTouchTarget(target,id);
+      }
+    };
     narrowEvidence.phase = 'expanded-with-delayed-decoration';
     await more.tap();
     await nightPage.waitForFunction(() => document.getElementById('night-input-assists')?.getAttribute('aria-expanded') === 'true');
     const delayedExpanded = narrowEvidence.delayedExpanded = await assertLandscapeControlBounds(nightPage);
-    assert.equal(delayedExpanded.controls.length, 12, 'all twelve controls must be reachable before the decorator arrives');
+    expandedControls(delayedExpanded);
     assert.deepEqual(stableTargets(delayedExpanded), stableTargets(collapsed), 'MORE cannot move targets while Night decoration is delayed');
     await nightPage.evaluate(() => window.__releaseNightPresentationFixture());
     narrowEvidence.phase = 'decoration-arrived';
     const decorated = narrowEvidence.decorated = await assertLandscapeControlBounds(nightPage);
     assert.ok(decorated.presentation.bodyClass.includes('night-mobile-cohesion'), 'fixture must release the real visual owner');
-    assert.equal(decorated.controls.length, 12, 'late decoration must preserve the expanded control set');
+    expandedControls(decorated);
     assert.deepEqual(stableTargets(decorated), stableTargets(collapsed), 'late Night decoration cannot resize or relocate movement, MORE, A, or menu targets');
     narrowEvidence.phase = 'control-feedback';
     narrowEvidence.feedback = await assertControlFeedbackBounds(nightPage, decorated);
@@ -342,7 +350,7 @@ try {
       await more.tap();
       await nightPage.waitForFunction(() => document.getElementById('night-input-assists')?.getAttribute('aria-expanded') === 'true');
       const expanded = narrowEvidence.expanded = await assertLandscapeControlBounds(nightPage);
-      assert.equal(expanded.controls.length, 12, 'expanded Night exposes all twelve movement/combat/menu targets');
+      expandedControls(expanded);
       assert.deepEqual(stableTargets(expanded), stableTargets(collapsed), 'opening MORE cannot resize or relocate movement, MORE, A, or menu targets');
       if (cycle === 0) await nightPage.screenshot({ path: `${out}/narrow-landscape-night-more.png` });
       narrowEvidence.phase = `cycle-${cycle + 1}-collapsed`;

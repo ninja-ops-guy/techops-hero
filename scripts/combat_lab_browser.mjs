@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {chromium} from 'playwright';
+const out=process.env.COMBAT_LAB_OUTPUT||tmpdir();
+mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE});
+// Bind an ephemeral loopback port so parallel CI jobs cannot accidentally
+// drive another checkout's server. Exit cleanly if the server fails to bind.
+const server=spawn('python3',['-B','-u','-c',`
+from scripts.media_http_server import MediaHandler, RuntimeHTTPServer
+with RuntimeHTTPServer(('127.0.0.1',0),MediaHandler) as server:
+ print(server.server_port)
+ server.serve_forever()
+`],{stdio:['ignore','pipe','ignore']});
+try{
+ const port=await new Promise((resolve,reject)=>{
+  server.once('error',reject);
+  server.once('exit',code=>reject(Error('Combat Lab server exited with code '+code)));
+  server.stdout.once('data',data=>resolve(Number(data.toString().trim())));
+ });
+ assert(Number.isInteger(port)&&port>0&&port<65536);
+ const base=`http://127.0.0.1:${port}/`;
+ for(const [profile,viewport,touch] of [['desktop',{width:1280,height:800},false],['portrait',{width:390,height:844},true],['landscape',{width:844,height:390},true]]){
+  const context=await browser.newContext({viewport,hasTouch:touch,isMobile:touch}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(20000);
+  await context.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
+  const option=t=>page.locator('#dlg-options button').filter({hasText:t}).first(),press=async l=>{await l.scrollIntoViewIfNeeded();touch?await l.tap():await l.click();};
+  const capture=actor=>page.screenshot({path:join(out,`combat-lab-${profile}-${actor}.png`)});
+  const punch=()=>touch?press(page.locator('#tb-interact')):page.keyboard.press('e');
+  const titleReady=()=>page.waitForFunction(()=>window.__productionTitleReadiness?.ready&&!document.querySelector('#btn-start')?.disabled);
+  await page.goto(base);
+  await titleReady();
+  await press(page.locator('#btn-nightcrawler'));
+  await press(option(/Standard/));
+  await press(option(/Take the Charger/));
+  await page.locator('#v722-cine').waitFor({state:'visible'});
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>window.S?.nightMode&&!S.inDialog&&!window.__productionDesiredMode);
+  // A declared safe-street fixture prevents real enemies from interrupting menu access.
+  await page.evaluate(()=>{NM.enemies=[];NM.x=600;NM.hp=73;NM.cash=17;NM.kills=2;NM.vx=NM.vy=0;NM.onGround=true;TechOpsNightCombat.state(NM).focus=61;});
+  const before=await page.evaluate(()=>({xp:TechOpsNightProgression.record().xp,clock:S.clock}));
+  await press(page.locator('#night-campaign'));
+  await press(option(/Combat Lab/));
+  await press(option(/Training —/));
+  await press(option(/^K$/));
+  await page.waitForFunction(()=>document.body.classList.contains('combat-lab-active'));
+  assert.equal(await page.locator('#see-world-linked-button').isVisible(),false);
+  assert.equal(await page.evaluate(()=>TechOpsNightCombat.focus(NM)),0);
+  await page.waitForTimeout(700);
+  await capture('k');
+  assert.equal(await page.evaluate(()=>TechOpsNightCombat.actor(NM)),'k');
+  assert.equal(await page.evaluate(()=>NM._combatLab.mode),'training');
+  if(!touch){
+   await page.keyboard.down('s');
+   await page.keyboard.down('Shift');
+   await page.waitForFunction(()=>NM._nightCombat?.events.some(e=>e.type==='slide'));
+   await page.keyboard.up('Shift');
+   await page.keyboard.up('s');
+   await page.waitForFunction(()=>NM._nightCombat?.slide&&NM._nightCombat.time-NM._nightCombat.slide.at>=110);
+   await page.keyboard.press('Space');
+   await page.waitForFunction(()=>NM._nightCombat?.events.some(e=>e.type==='slide-cancel'));
+   await page.waitForTimeout(800);
+   assert.equal(await page.evaluate(()=>NM.hp),100);
+   // Declared airborne fixture tests real down + dash input and a ground jab in air.
+   await page.evaluate(()=>{NM.y=240;NM.vy=0;NM.onGround=false;NM.dashCD=0;});
+   await page.keyboard.down('s');
+   await page.keyboard.down('Shift');
+   await page.waitForFunction(()=>NM._nightCombat?.events.some(e=>e.type==='gravity-cancel'));
+   await page.keyboard.up('Shift');
+   await page.keyboard.up('s');
+   await page.keyboard.press('e');
+   await page.waitForFunction(()=>NM._nightCombat?.attack?.kind==='jab');
+   await page.waitForTimeout(900);
+   // Declared airborne fixture; the actual grab and directional finish use keyboard inputs.
+   await page.evaluate(()=>{NM.x=650;NM.y=280;NM.vy=0;NM.onGround=false;NM.ifr=0;const e=NM.enemies[0];e.x=680;e.y=280;TechOpsNightCombat.target(NM,{},false,TechOpsNightCombat.MOVES.air);Object.assign(e._nightCombat,{air:true,airHits:1,locked:false,vy:0,vx:0});});
+   await page.keyboard.press('g');
+   await page.waitForFunction(()=>NM._nightCombat?.grab?.air===true);
+   await page.waitForFunction(()=>NM._nightCombat.time-NM._nightCombat.grab.at>=130);
+   await page.keyboard.down('s');
+   await page.waitForFunction(()=>NM.enemies[0]._nightCombat?.locked===true);
+   await page.keyboard.up('s');
+  }else{
+   await press(page.locator('#night-campaign'));
+   await press(option(/Refill practice focus/));
+   const more=page.locator('#night-input-assists');
+   if(await more.getAttribute('aria-expanded')!=='true')await press(more);
+   await press(page.locator('#night-input-special1'));
+   await page.waitForFunction(()=>NM._combatLab.damage>0&&TechOpsNightCombat.focus(NM)<100);
+   await press(more);
+  }
+  await press(page.locator('#night-campaign'));
+  await press(option(/Reset target and health/));
+  await punch();
+  await page.waitForFunction(()=>NM._combatLab.damage>0);
+  assert((await page.evaluate(()=>NM.enemies[0].hp))<100000,'real attack hits practice target');
+  assert((await page.evaluate(()=>NM._combatLab.damage))>0);
+  assert((await page.evaluate(()=>NM._combatLab.hits))>=1);
+  assert.equal(await page.evaluate(()=>TechOpsNightProgression.record().xp),before.xp);
+  assert.equal(await page.evaluate(()=>S.clock),before.clock);
+  assert(await page.evaluate(()=>TechOpsNightRuntime.saveCheckpoint()));
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem(TechOpsNightRuntime.CHECKPOINT_KEY)).state.nightMode);
+  assert.equal(saved.hp,73);
+  assert.equal(saved.cash,17);
+  assert.equal(saved._combatLab,undefined);
+  assert.equal(saved._nightCombat.focus,61);
+  assert.equal(saved.x,600);
+  await press(page.locator('#night-campaign'));
+  await press(option(/Reset target and health/));
+  assert.equal(await page.evaluate(()=>NM._combatLab.damage),0);
+  assert.equal(await page.evaluate(()=>NM.enemies[0].hp),100000);
+  await press(page.locator('#night-campaign'));
+  await press(option(/Return to the street/));
+  assert.equal(await page.evaluate(()=>NM.hp),73);
+  assert.equal(await page.evaluate(()=>NM.cash),17);
+  assert.equal(await page.evaluate(()=>NM.kills),2);
+  await press(page.locator('#night-campaign'));
+  await press(option(/Combat Lab/));
+  await press(option(/Arena —/));
+  await press(option(/^Iona$/));
+  await press(option(/^Skimmer$/));
+  assert.equal(await page.evaluate(()=>TechOpsNightCombat.actor(NM)),'iona');
+  await page.waitForTimeout(400);
+  await capture('iona');
+  // A close, low-health target shortens the win fixture. Attack still uses real input.
+  await page.evaluate(()=>{NM.x=650;NM.enemies[0].x=700;NM.enemies[0].hp=1;NM.face=1;});
+  await punch();
+  await option(/Return to the street/).waitFor();
+  assert.match(await page.locator('#dlg-name').innerText(),/VICTORY/);
+  await press(option(/Fight again/));
+  assert.equal(await page.evaluate(()=>NM._combatLab.mode),'arena');
+  assert.equal(await page.evaluate(()=>NM._combatLab.actor),'iona');
+  assert.equal(await page.evaluate(()=>NM._combatLab.opponent),'skimmer');
+  await page.evaluate(()=>{NM.x=690;NM.hp=1;NM.ifr=0;NM.enemies[0].x=700;NM.enemies[0].windup=26;});
+  await page.waitForFunction(()=>document.querySelector('#dlg-name')?.textContent.includes('DEFEAT'));
+  await press(option(/Return to the street/));
+  assert.equal(await page.evaluate(()=>NM.hp),73);
+  assert.equal(await page.evaluate(()=>NM.cash),17);
+  assert.equal(await page.evaluate(()=>NM.kills),2);
+  assert.equal(await page.evaluate(()=>TechOpsNightProgression.record().xp),before.xp);
+  await press(page.locator('#night-campaign'));
+  await press(option(/Combat Lab/));
+  await press(option(/Training —/));
+  await press(option(/^Felicia$/));
+  assert.equal(await page.evaluate(()=>TechOpsNightCombat.actor(NM)),'felicia');
+  assert.equal(await page.evaluate(()=>TechOpsNightProgression.modifiers(NM).speed),1.12);
+  await page.waitForTimeout(400);
+  await capture('felicia');
+  // Reload from an active lab. The title must resume the street, never
+  // reconstruct the practice fighter, target or practice Focus.
+  assert(await page.evaluate(()=>TechOpsNightRuntime.saveCheckpoint()));
+  await page.reload();
+  await titleReady();
+  await press(page.locator('#btn-nightcrawler'));
+  await page.waitForFunction(()=>window.__nightCheckpointResumed&&S.nightMode&&!S.inDialog);
+  assert.deepEqual(await page.evaluate(()=>[
+   !!NM._combatLab, NM.hp, NM.x, NM.cash, NM.kills, TechOpsNightCombat.focus(NM),
+   document.body.classList.contains('combat-lab-active')
+  ]),[false,73,600,17,2,61,false]);
+  assert.deepEqual(errors,[]);
+  console.log(profile+' roster, training, '+(touch?'touch':'keyboard')+' combat, checkpoint, victory, retry, defeat, restoration and reload passed');
+  await context.close();
+ }
+}finally{
+ server.kill();
+ await browser.close();
+}

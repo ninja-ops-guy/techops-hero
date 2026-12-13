@@ -10,7 +10,7 @@
   const jumpPointers=new Set(),bound=new WeakSet();
   const directionTaps=[],directionHeld=new Set();
   const directionCodes={KeyA:-1,ArrowLeft:-1,KeyD:1,ArrowRight:1};
-  const keyMap={KeyE:'punch',Enter:'punch',KeyJ:'kick',KeyG:'grab',Space:'jump',ShiftLeft:'dash',ShiftRight:'dash'};
+  const keyMap={KeyE:'punch',Enter:'punch',KeyJ:'kick',KeyG:'grab',KeyH:'special1',KeyY:'special2',Space:'jump',ShiftLeft:'dash',ShiftRight:'dash'};
   function runtime(){const s=game();return s&&s.nightMode&&typeof s.nightMode==='object'?s.nightMode:typeof NM!=='undefined'?NM:root.NM;}
   function game(){return typeof S!=='undefined'?S:root.S;}
   function keyboard(){return typeof keys!=='undefined'?keys:(root.keys||{});}
@@ -26,6 +26,7 @@
   function contextAction(){
     if(!ready())return null;
     const n=runtime(),lifecycle=root.TechOpsNightRuntime;
+    if(n._livingWorld||n._combatLab)return null; // No Charger or home routes in these modes.
     if(lifecycle&&lifecycle.atHome())return 'home';
     const car=typeof NM_CAR_X==='number'?NM_CAR_X:26;
     if(n.x<car+150&&!(n.enemies||[]).some(e=>e.alive&&Math.abs(e.x-n.x)<90))return 'charger';
@@ -33,13 +34,15 @@
   }
   function snapshot(k){return frameInput||root.TechOpsNightCombat.normalizeInput(k||keyboard(),joystick());}
   function inputTime(){return root.performance&&root.performance.now?root.performance.now():Date.now();}
-  function reset(){jumpKey=false;jumpQueued=false;jumpPointers.clear();directionTaps.length=0;directionHeld.clear();keyboardHorizontal=0;stickHorizontal=0;lastTap=null;shiftHeld=false;const c=runtime()?._nightCombat;if(c)c.dash=null;}
+  function reset(){if(runtime())delete runtime()._fieldFeel;jumpKey=false;jumpQueued=false;jumpPointers.clear();directionTaps.length=0;directionHeld.clear();keyboardHorizontal=0;stickHorizontal=0;lastTap=null;shiftHeld=false;const c=runtime()?._nightCombat;if(c)c.dash=null;}
   function dispatch(action,k){
     if(!ready())return false;
     if(runtime()!==lastRuntime){reset();lastRuntime=runtime();}
+    if(root.TechOpsLivingWorldRuntime&&root.TechOpsLivingWorldRuntime.input(action))return true;
     if(action==='punch'&&contextAction()&&typeof root.interact==='function'){root.interact();return true;}
-    if(action==='jump'){jumpQueued=true;return true;}
-    if(action==='dash')return root.TechOpsNightCombat.dash(runtime(),runtime().face||1);
+    if(action==='special1'||action==='special2')return root.TechOpsNightCombat.special(runtime(),action==='special1'?1:2,snapshot(k));
+    if(action==='jump'){const c=root.TechOpsNightCombat.state(runtime());if(c.slide&&!root.TechOpsNightCombat.cancelSlide(runtime()))return false;if(c.gravity)c.gravity=null;jumpQueued=true;return true;}
+    if(action==='dash'){const aim=snapshot(k);return aim.s||aim.arrowdown?(runtime().onGround?root.TechOpsNightCombat.slide(runtime(),runtime().face||1):root.TechOpsNightCombat.gravityCancel(runtime())):root.TechOpsNightCombat.dash(runtime(),runtime().face||1);}
     return root.TechOpsNightCombat.attack(runtime(),snapshot(k),action);
   }
   function movementGesture(n,k,j){
@@ -63,7 +66,8 @@
     const opposed=left&&right||digital&&v*kd<-.3;
     if(opposed)lastTap=null;
     else if(dir&&edge&&!(digital&&queued.length))tap(dir,source,inputTime());
-    if(k.shift&&!shiftHeld)combat.dash(n,n.face||1);
+    const fieldBindings=root.TechOpsFieldcraftRuntime&&root.TechOpsFieldcraftRuntime.bindings();
+    if(k.shift&&!shiftHeld&&(!fieldBindings||fieldBindings.dash==='ShiftLeft')){const aim=combat.normalizeInput(k,j||{});if(aim.s||aim.arrowdown){if(n.onGround)combat.slide(n,n.face||1);else combat.gravityCancel(n);}else combat.dash(n,n.face||1);}
     shiftHeld=!!k.shift;
   }
   function runStep(step,dt,k,j){
@@ -89,6 +93,7 @@
   }
   function editable(el){return !!(el&&el.closest&&el.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]'));}
   function stop(e){e.preventDefault();e.stopImmediatePropagation();}
+  function actionFor(code){if(code==='KeyH')return 'special1';if(code==='KeyY')return 'special2';const b=root.TechOpsFieldcraftRuntime&&root.TechOpsFieldcraftRuntime.bindings();if(b){const action=Object.keys(b).find(k=>b[k]===code||(code==='ShiftRight'&&b[k]==='ShiftLeft'));return action||null;}return keyMap[code];}
   function keyDown(e){
     if(directionCodes[e.code]&&ready()&&!editable(e.target)&&!e.repeat){
       if(runtime()!==lastRuntime){reset();lastRuntime=runtime();}
@@ -101,12 +106,12 @@
       if(!held)directionTaps.push({dir,at:inputTime(),opposed});
       if(directionTaps.length>8)directionTaps.shift();
     }
-    const action=keyMap[e.code];if(!action||!ready()||editable(e.target))return;
+    const action=actionFor(e.code);if(!ready()||editable(e.target))return;if(!action){if(runtime()._livingWorld&&keyMap[e.code])stop(e);return;}
     stop(e);if(e.repeat)return;
     dispatch(action);
     if(action==='jump')jumpKey=true;
   }
-  function keyUp(e){directionHeld.delete(e.code);if(e.code==='Space')jumpKey=false;if(keyMap[e.code]&&ready()&&!editable(e.target))stop(e);}
+  function keyUp(e){directionHeld.delete(e.code);if(actionFor(e.code)==='jump')jumpKey=false;if(actionFor(e.code)&&ready()&&!editable(e.target))stop(e);}
   function bindButton(button,action,legacy=false){
     if(!button||bound.has(button))return;bound.add(button);
     const press=e=>{
@@ -134,35 +139,52 @@
     for(const type of ['pointerup','pointercancel','lostpointercapture','touchend','touchcancel','mouseup'])button.addEventListener(type,release,{passive:false});
     if(legacy)button.dataset.nightCombatPunch='true';
   }
+  let previousNightOwner=false;
   function sync(){
     const doc=root.document;if(!doc)return;
     const box=doc.getElementById('v55-nmbtns');if(!box)return;
     if(!doc.getElementById('night-combat-input-style')){
       const style=doc.createElement('style');style.id='night-combat-input-style';
       style.textContent='#v55-nmbtns[data-night-combat-input="active"]{position:fixed!important;display:grid!important;grid-template-columns:repeat(2,56px);gap:8px;right:max(10px,env(safe-area-inset-right))!important;bottom:max(164px,calc(env(safe-area-inset-bottom) + 164px))!important;pointer-events:none}#v55-nmbtns[data-night-combat-input="active"]>.v55-nbtn{pointer-events:auto}@media(max-height:480px) and (min-width:650px){#v55-nmbtns[data-night-combat-input="active"]{grid-template-columns:repeat(3,56px)}}#v55-nmbtns[data-night-combat-input="paused"]{display:none!important}#v55-nmbtns .v55-nbtn[hidden]{display:none!important}#v55-nmbtns .night-input-action{min-width:56px;min-height:44px;cursor:pointer}';
+      style.textContent+='body.combat-lab-active #see-world-linked-button,body.combat-lab-active #see-world-night-objective{display:none!important}';
+      // Reserve a second row for signatures. Do not displace MORE, movement
+      // or the two fixed touch buttons when the extra controls appear.
+      style.textContent+=`@media(orientation:landscape) and (max-height:500px) and (min-width:560px){
+        html body #game-wrap #v55-nmbtns[data-night-combat-input="active"]>[id^="night-input-special"]{
+          position:absolute!important;bottom:50px!important;width:64px!important;padding:1px!important;
+          height:44px!important;right:-24px!important;font-size:10px!important;
+        }
+        html body #game-wrap #v55-nmbtns[data-night-combat-input="active"]>#night-input-special2{right:-92px!important}
+      }`;
       (doc.head||doc.documentElement).appendChild(style);
     }
     const active=owns(),enabled=ready();
+    if(active!==previousNightOwner){
+      previousNightOwner=active;
+      if(root.innerWidth>root.innerHeight&&root.innerHeight<=500)root.resize?.();
+    }
+    doc.body?.classList?.toggle('combat-lab-active',active&&!!runtime()._combatLab);
     for(const b of doc.querySelectorAll?doc.querySelectorAll('#dpad .d-left, #dpad .d-right'):[]){
       if(bound.has(b))continue;bound.add(b);
       b.addEventListener('dblclick',e=>{if(!ready())return;stop(e);root.TechOpsNightCombat.dash(runtime(),Number(b.dataset.dx)<0?-1:1);});
     }
     if(active)box.dataset.nightCombatInput=enabled?'active':'paused';else delete box.dataset.nightCombatInput;
-    for(const action of ['grab','kick','jump']){
+    for(const action of ['grab','kick','jump','special1','special2']){
       const id='night-input-'+action;let b=doc.getElementById(id);
-      if(!b){b=doc.createElement('button');b.id=id;b.type='button';b.className='v55-nbtn night-input-action';b.textContent=action.toUpperCase();b.setAttribute('aria-label',action==='grab'?'Grab or throw enemy':action==='kick'?'Directional kick':'Jump');box.appendChild(b);bindButton(b,action);}
-      b.hidden=!active||(action==='grab'&&!assistControls);b.disabled=!enabled;
+      if(!b){b=doc.createElement('button');b.id=id;b.type='button';b.className='v55-nbtn night-input-action';b.textContent=action.startsWith('special')?'SPECIAL '+action.slice(-1):action.toUpperCase();b.setAttribute('aria-label',action.startsWith('special')?'Character special '+action.slice(-1):action==='grab'?'Grab or throw enemy':action==='kick'?'Directional kick':'Jump');box.appendChild(b);bindButton(b,action);}
+      if(action.startsWith('special')){b.style.setProperty('min-height','44px','important');b.style.setProperty('min-width','56px','important');}
+      b.hidden=!active||((action==='grab'||action.startsWith('special'))&&!assistControls);b.disabled=!enabled;
     }
     const dash=Array.from(box.children).find(b=>/DASH/.test(b.textContent||'')&&!b.id);
     if(dash){bindButton(dash,'dash');dash.hidden=active&&!assistControls;}
     let more=doc.getElementById('night-input-assists');
-    if(!more){more=doc.createElement('button');more.id='night-input-assists';more.type='button';more.className='v55-nbtn night-input-action';more.textContent='MORE';more.setAttribute('aria-label','Show optional dash and grab buttons');more.addEventListener('click',()=>{assistControls=!assistControls;sync();});box.appendChild(more);}
+    if(!more){more=doc.createElement('button');more.id='night-input-assists';more.type='button';more.className='v55-nbtn night-input-action';more.textContent='MORE';more.setAttribute('aria-label','Show dash, grab and character special buttons');more.addEventListener('click',()=>{assistControls=!assistControls;sync();});box.appendChild(more);}
     more.hidden=!active;more.disabled=!enabled;more.setAttribute('aria-expanded',String(assistControls));
     const punch=doc.getElementById('tb-interact');bindButton(punch,'punch',true);
     if(active&&punch){
       const context=contextAction();punch.textContent=context?'A':'PUNCH';
       punch.setAttribute('aria-label',context==='home'?"Enter Mike's house":context==='charger'?'Open Charger routes':'Directional punch');
-      punch.title=context?'E / A interacts':'Double-tap left/right to dash; attack after dash to grab. Up/down aims attacks and throws. E punch / J kick / Space jump. More: optional dash and grab buttons.';
+      punch.title=context?'E / A interacts':'Double-tap left/right to dash; down + dash slides on ground or gravity-cancels in air; jump or attack cancels a slide after startup. Attack after dash to grab. Up/down aims attacks and throws; GRAB in the air catches an eligible launched enemy. E light / J kick / Space jump. In air: down + E light, down + J slam; Iona up + J bicycle. Run menu: combo guide. More: optional dash and grab buttons.';
     }
     else if(punch&&punch.dataset.nightCombatPunch==='true'){punch.removeAttribute('aria-label');punch.removeAttribute('title');}
     if(!enabled)reset();

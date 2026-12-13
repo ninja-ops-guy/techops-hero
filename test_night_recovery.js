@@ -63,6 +63,7 @@ test('resume restores durable location and travel, without held actions or stale
   assert.equal(c.NM._nightCombat.grab,null);assert.equal(c.NM._nightCombat.attack,null);assert.equal(c.NM.enemies[0]._nightCombat.held,false);
   assert.equal(c.NM.enemies[0].hp,16);assert.equal(c.NM.block,false);assert.equal(c.NM.jHeld,false);assert.equal(c.keys.d,false);assert.equal(c.joy.x,0);assert.equal(c.joy.y,0);
 });
+test('checkpoint clears gravity suspension but retains the used airtime',()=>{const {c,api,start}=fixture();start();vm.runInContext(fs.readFileSync('night_combat.js','utf8'),c);c.NM.onGround=false;c.NM.y=300;const state=c.TechOpsNightCombat.state(c.NM);state.gravity={at:0,until:180};state.gravityUsed=true;assert(api.saveCheckpoint());const saved=api.checkpointStatus().state.nightMode._nightCombat;assert.equal(saved.gravity,null);assert.equal(saved.gravityUsed,true);});
 test('all street districts, final clear states and active drive checkpoints are supported',()=>{
   const {c,api,start}=fixture();start();
   for(const district of ['downtown','longwharf','industrial','wooster','airport','suburbs','home']){
@@ -208,7 +209,8 @@ test('a standalone run cannot enter or mutate the campaign through its run menu'
   const {c,api,data,start}=fixture();start();c.TechOpsCampaign={load(){throw new Error('standalone touched campaign');}};
   assert.equal(api.resumeDay(),false,'standalone cannot bypass isolation through the runtime return API');
   assert.equal(api.openCampaign(),true);assert.match(c.dialog.title,/STANDALONE/);assert.equal(c.dialog.options.some(o=>/Sector/.test(o.t)),false);
-  c.dialog.options[0].f();assert.equal(c.reloads,1);assert.equal(api.checkpointStatus().status,'ready');assert.equal(data.get('techops_hero_campaign_v1'),'campaign-bytes');
+  assert.match(c.dialog.body,/Your Night route saves separately from the Day campaign/);
+  c.dialog.options.find(o=>o.t==='Save Night and return to title').f();assert.equal(c.reloads,1);assert.equal(api.checkpointStatus().status,'ready');assert.equal(data.get('techops_hero_campaign_v1'),'campaign-bytes');
 });
 test('completion retires the saved run before paying rewards and retries failed storage explicitly',()=>{
   const {c,api,start}=fixture();start();api.saveCheckpoint();c.quota=true;

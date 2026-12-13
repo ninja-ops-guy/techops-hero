@@ -1,0 +1,83 @@
+name: Arena and Combat Lab qualification
+on:
+  pull_request:
+    paths:
+      - 'arena/**'
+      - 'night_*.js'
+      - 'runtime_night.js'
+      - 'runtime_hud.js'
+      - 'see_world_linked_native.mjs'
+      - 'campaign_world_visuals.js'
+      - 'production_bootstrap.js'
+      - 'index.html'
+      - 'scripts/arena_*'
+      - 'scripts/combat_*'
+      - 'scripts/night_*'
+      - 'scripts/felicia_specials_browser.mjs'
+      - 'test_night_*'
+      - 'test_combat_*'
+      - 'assets/visual-combat/**'
+      - 'assets/iona-nightwalker/**'
+      - 'felicia_p*.js'
+      - 'package*.json'
+      - '.github/workflows/arena-qualification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-qualification:
+    name: Private play / ${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [arena, practice]
+    env:
+      ARENA_CORE_ARTIFACT_DIR: /tmp/arena-core
+      COMBAT_LAB_OUTPUT: /tmp/combat-lab
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Record exact checkout
+        run: |
+          git rev-parse HEAD HEAD^{tree} > /tmp/arena-source.txt
+          sha256sum arena/*.cjs arena/*.js arena/*.html scripts/arena_* night_*.js scripts/combat_* >> /tmp/arena-source.txt
+      - if: matrix.lane == 'arena'
+        run: npm run test:arena
+      - if: matrix.lane == 'practice'
+        run: npm test
+      - run: npx --no-install playwright install --with-deps chromium webkit
+      - name: Legacy replay and two-client regression
+        if: matrix.lane == 'arena'
+        run: |
+          npm run test:browser:arena-core
+          npm run test:browser:arena
+      - name: Signature combat, replay parity and seat recovery
+        if: matrix.lane == 'arena'
+        run: npm run test:browser:arena-advanced
+      - name: Training, AI matches, controls and save isolation
+        if: matrix.lane == 'practice'
+        run: npm run test:browser:practice
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-${{ matrix.lane }}-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            /tmp/arena-source.txt
+            /tmp/arena-pvp/
+            /tmp/arena-core/
+            /tmp/arena-advanced-evidence/
+            /tmp/combat-lab/
+            /tmp/combat-drills/
+            /tmp/night-character-skills/
+            /tmp/felicia-specials/
+            /tmp/night-progression/
+          if-no-files-found: error
