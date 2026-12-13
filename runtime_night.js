@@ -219,7 +219,7 @@
     return dialog('NIGHT WALKER // DIRECTIONAL COMBOS',
       '<b>LIGHT / E</b> · neutral: jab → cross → launcher on the gold beat; ↑: uppercut; ↓: low strike.<br><b>KICK / J</b> · neutral: kick launch; ↑: rising kick; ↓: sweep.<br><br><b>AIR</b> · Light: punch; ↓ + Light: quick downward strike at enemies below; Kick: air kick; ↓ + Kick: heavy slam.'+
       (iona?'<br><b>IONA</b> · ↑ + Kick in the air: bicycle kick. Each kick spends one of the three air contacts.':'')+
-      '<br><br><b>GRAVITY CANCEL</b> · In air, ↓ + Dash briefly holds you in place; attack during that window for a grounded move. Once per airtime, costs dash cooldown; no invulnerability.<br><br><b>CHAIN IT</b> · Land an ↑ attack, press Jump / Space to follow, then Light → '+(iona?'↑ + Kick for the bicycle finish.':'Kick → Light.')+'<br>Jump above the enemy, then ↓ + Light to drive them toward the ground. Aim toward the target. Three aerial contacts end the juggle; a missed launcher cannot cancel into a follow-up jump.',
+      '<br><br><b>GRAVITY CANCEL</b> · In air, ↓ + Dash briefly holds you in place; attack during that window for a grounded move. Once per airtime, costs dash cooldown; no invulnerability.<br><br><b>CHAIN IT</b> · Start ↑ + Kick, then tap Jump / Space during the windup. You follow on a hit. '+(iona?'Press ↑ + Kick again for all three bicycle kicks.':'Press Light for an aerial punch, then ↓ + Kick as the punch recovers to dive.')+'<br>Jump above the enemy, then ↓ + Light to drive them toward the ground. Aim toward the target. Three aerial contacts end the juggle; a missed launcher cannot cancel into a follow-up jump.',
       [{t:'Back to the run menu',f:openCampaign},{t:'Back to the street',f:root.closeDlg}]);
   }
   function openCampaign(){

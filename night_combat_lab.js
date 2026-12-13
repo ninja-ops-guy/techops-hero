@@ -7,20 +7,76 @@ const streets=new WeakMap();
 const DRILLS=[
  {id:'contact',title:'Land a light attack',help:'Walk close to the target and face it. Press E / PUNCH. A swing that misses does not count.'},
  {id:'rhythm',title:'Connect a timed combo',help:'Land a light attack, then press PUNCH again after roughly a third of a second. Follow the gold timing bar rather than mashing.'},
- {id:'launcher',title:'Launch the target',help:'Hold UP and press PUNCH or KICK while grounded. You can then jump and follow with an aerial attack.'},
+ {id:'launcher',title:'Launch the target',help:'Hold UP and press PUNCH or KICK on the ground. To follow, tap JUMP during the windup. Press PUNCH for an air hit, then DOWN + KICK for a diving finish.'},
  {id:'throw',title:'Grab and throw',help:'Get close. Press G / MORE → GRAB, release direction, then aim LEFT, RIGHT, UP or DOWN to throw. The throw must connect.'},
  {id:'slide',title:'Cancel a slide',help:'On the ground, hold DOWN and press DASH (Shift). After the slide starts, press JUMP or PUNCH to cancel it. An immediate press is too early.'},
- {id:'special',title:'Land a character special',help:'Practice focus is filled for this drill. Press H / SPECIAL 1 near the target. Use Character skills and moves to read or change your equipped move. A cast alone does not count.'}
+ {id:'special',title:'Land a character special',help:'Practice focus is filled for this drill. Press H / SPECIAL 1 near the target. Use Character skills and moves to read or change your equipped move. A cast alone does not count.'},
+ {id:'dive',title:'Land a diving combo',help:'Hold UP and press KICK (J). Tap JUMP (Space) as the kick winds up.<br><br>Release UP and tap PUNCH (E) once. As the punch recovers, hold DOWN and press KICK. Let both fighters land.<br><br>Keep all three hits in one combo. If you miss, get close and start again with UP + KICK.'}
 ];
 function lessons(){if(!active(world())||world()._combatLab.mode!=='training')return false;return dialog('GUIDED COMBAT PRACTICE','Choose a drill or start with contact. These exercises use real combat and do not grant XP or unlocks.',DRILLS.map((d,i)=>({t:(i+1)+'. '+d.title,f:()=>beginDrill(i)})).concat({t:'Back',f:sessionMenu}));}
 function beginDrill(index){if(!active(world())||world()._combatLab.mode!=='training'||!Number.isInteger(index)||!DRILLS[index])return false;resetTraining();const n=world();n._combatLab.coach={index,complete:false,feedback:''};root.TechOpsNightCombat.state(n).focus=index===5?100:0;dialog('DRILL '+(index+1)+' / '+DRILLS.length+' · '+DRILLS[index].title,DRILLS[index].help+'<br><br>The target and your position are reset for this exercise.',[{t:'Begin drill',f:close},{t:'Choose another drill',f:lessons}]);return true;}
 function stopDrill(){if(!active(world()))return false;delete world()._combatLab.coach;close();return true;}
+function retryDive(coach){
+ delete coach.route;
+ coach.feedback='Get close and retry UP + KICK.';
+}
+// Damage events fire inside the strike, before that contact changes the
+// target's air-hit count. Validate the incoming juggle and each real hit.
+function diveEvent(n,coach,e){
+ const c=n._nightCombat,target=n.enemies[0],ec=target?._nightCombat;
+ const hit=e.damage>0&&!e.guarded;
+ if(hit&&e.type==='rising-kick'&&c.attack?.kind===e.type&&n.onGround&&target?._labDummy&&ec&&!ec.air){
+  coach.route={target:ec.id,last:e.type,hits:c.hits,at:c.time};
+  coach.feedback='JUMP, release UP and tap PUNCH.';
+  return;
+ }
+ const route=coach.route;
+ if(!route){
+  if(hit||e.type==='whiff'||e.type==='grab-miss')retryDive(coach);
+  return;
+ }
+ if(ec?.id!==route.target||c.time-route.at>root.TechOpsNightCombat.RULES.chainLife)return retryDive(coach);
+ if(route.last==='air-slam'){
+  // The target's floor collision emits land, then the actual slam damage.
+  if(e.type==='land')return;
+  if(hit&&e.type==='slam'&&ec.locked&&!ec.air){route.last='slam';return;}
+ }
+ const expected=route.last==='rising-kick'?'air':route.last==='air'?'air-slam':null;
+ if(e.type==='windup'&&e.kind===expected)return;
+ if(!hit||e.type!==expected||c.attack?.kind!==expected||c.hits!==route.hits+1||
+    n.onGround||n.jumps!==1||!c.follow?.engaged||c.follow.enemy!==target||
+    !ec.air||ec.locked||ec.airHits!==(expected==='air'?0:1))return retryDive(coach);
+ Object.assign(route,{last:e.type,hits:c.hits,at:c.time});
+ coach.feedback=e.type==='air'?'DOWN + KICK as the punch recovers.':'Let both fighters land.';
+}
+function diveStep(n,coach){
+ const route=coach.route;
+ if(!route)return;
+ const c=n._nightCombat,target=n.enemies[0],combat=root.TechOpsNightCombat;
+ if(!target?.alive||target._nightCombat?.id!==route.target||c.time-route.at>combat.RULES.chainLife||n.jumps>1)
+  return retryDive(coach);
+ if(route.last==='rising-kick'||route.last==='air'){
+  if(c.follow?.enemy!==target||!target._nightCombat.air)return retryDive(coach);
+  const waitingForJump=route.last==='rising-kick'&&!c.follow.engaged&&c.attack?.kind==='rising-kick';
+  if(n.onGround?!waitingForJump:!c.follow.engaged)retryDive(coach);
+  return;
+ }
+ // Wait out the player's landing animation even if the dummy hit first.
+ const motion=combat.motion(n);
+ if(motion?.kind==='landing')route.landed=true;
+ if(route.landed&&n.onGround){
+  if(route.last==='slam'&&!motion&&!c.attack&&!(n.hitStop>0))coach.complete=true;
+ }else if(motion?.kind!=='dive')retryDive(coach);
+}
 function onCombatEvent(n,e){if(!active(n)||n._combatLab.mode!=='training'||game().inDialog||game().paused||root.document?.hidden)return;
- const lab=n._combatLab;
+ const lab=n._combatLab,coach=lab.coach,c=n._nightCombat,diving=DRILLS[coach?.index]?.id==='dive';
+ if(diving&&(c?.events?.at(-1)!==e||e.time!==c.time))return;
  // A thrown target can hit a wall and land on the same simulation step.
  // Count each confirmed hit even if only one frame was rendered.
  if(e.damage>0)lab.hits++;
- const coach=lab.coach;if(!coach||coach.complete)return;const c=n._nightCombat,hit=e.damage>0&&!e.guarded;const success=[hit&&['jab','cross'].includes(e.type),hit&&!!c.attack?.beat,hit&&['uppercut','launcher','rising-kick','kick'].includes(e.type),hit&&e.type==='throw',e.type==='slide-cancel',hit&&!!root.TechOpsNightCombat.MOVES[e.type]?.focus][coach.index];if(success)coach.complete=true;else if(['whiff','grab-miss'].includes(e.type))coach.feedback='Missed · move closer and face the target.';}
+ if(!coach||coach.complete)return;
+ if(diving)return diveEvent(n,coach,e);
+ const hit=e.damage>0&&!e.guarded;const success=[hit&&['jab','cross'].includes(e.type),hit&&!!c.attack?.beat,hit&&['uppercut','launcher','rising-kick','kick'].includes(e.type),hit&&e.type==='throw',e.type==='slide-cancel',hit&&!!root.TechOpsNightCombat.MOVES[e.type]?.focus][coach.index];if(success)coach.complete=true;else if(['whiff','grab-miss'].includes(e.type))coach.feedback='Missed · move closer and face the target.';}
 function coachStep(n){const coach=n._combatLab.coach;if(!coach)return;const d=DRILLS[coach.index];if(coach.complete){const options=[];if(coach.index+1<DRILLS.length)options.push({t:'Next drill',f:()=>beginDrill(coach.index+1)});options.push({t:'Repeat this drill',f:()=>beginDrill(coach.index)},{t:'Choose a drill',f:lessons},{t:'Return to free practice',f:stopDrill});dialog('DRILL COMPLETE · '+d.title,'Confirmed through actual combat. '+(coach.index===5?'Try your other equipped special or return to the drill menu.':'Continue when you are ready.'),options);}else{n.msg='DRILL '+(coach.index+1)+'/'+DRILLS.length+' · '+d.title+(coach.feedback?' · '+coach.feedback:' · C for help');n.msgT=(root.performance?.now()||0)+1000;}}
 
 const ROSTER=Object.freeze({mike:{name:'Mike',speed:1,damage:1},k:{name:'K',speed:1,damage:1},iona:{name:'Iona',speed:1,damage:1.08},felicia:{name:'Felicia',speed:1.12,damage:1}});
@@ -141,6 +197,7 @@ function afterStep(n){
    n.msg=lab.damage+' damage · '+lab.hits+(lab.hits===1?' contact':' contacts')+' · Menu [C]';
    n.msgT=(root.performance?.now()||0)+5000;
   }
+  if(lab.coach&&DRILLS[lab.coach.index].id==='dive')diveStep(n,lab.coach);
   coachStep(n);
  }
 }
