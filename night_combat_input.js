@@ -147,6 +147,10 @@
       const style=doc.createElement('style');style.id='night-combat-input-style';
       style.textContent='#v55-nmbtns[data-night-combat-input="active"]{position:fixed!important;display:grid!important;grid-template-columns:repeat(2,56px);gap:8px;right:max(10px,env(safe-area-inset-right))!important;bottom:max(164px,calc(env(safe-area-inset-bottom) + 164px))!important;pointer-events:none}#v55-nmbtns[data-night-combat-input="active"]>.v55-nbtn{pointer-events:auto}@media(max-height:480px) and (min-width:650px){#v55-nmbtns[data-night-combat-input="active"]{grid-template-columns:repeat(3,56px)}}#v55-nmbtns[data-night-combat-input="paused"]{display:none!important}#v55-nmbtns .v55-nbtn[hidden]{display:none!important}#v55-nmbtns .night-input-action{min-width:56px;min-height:44px;cursor:pointer}';
       style.textContent+='body.combat-lab-active #see-world-linked-button,body.combat-lab-active #see-world-night-objective{display:none!important}';
+      // Reduced motion sets a tiny nonzero transition duration globally. With
+      // the default "all", the first frame can inherit the old tray position.
+      // Keep feedback colors, but snap control geometry to its owner immediately.
+      style.textContent+='html body #game-wrap #v55-nmbtns,html body #game-wrap #v55-nmbtns>.v55-nbtn{transition-property:background-color,border-color,color,filter!important}';
       // Reserve a second row for signatures. Do not displace MORE, movement
       // or the two fixed touch buttons when the extra controls appear.
       style.textContent+=`@media(orientation:landscape) and (max-height:500px) and (min-width:560px){

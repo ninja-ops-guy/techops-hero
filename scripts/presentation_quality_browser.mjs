@@ -253,7 +253,7 @@ try {
       console.log(JSON.stringify({ profile: name, status: 'failed', failure: String(error.stack || error) }));
     } finally { await context.close(); }
   }
-  // MORE is a distinct responsive state: six combat controls must coexist
+  // MORE is a distinct responsive state: eight combat controls must coexist
   // with four directions and A/menu on the smallest supported landscape row.
   const nightContext = await browser.newContext({ viewport: { width: 568, height: 320 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   await nightContext.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
@@ -294,6 +294,17 @@ try {
     await nightPage.waitForFunction(() => window.S?.nightMode && !S.inDialog && !window.__productionDesiredMode, null, { timeout: 1000 });
     narrowEvidence.phase = 'cold-start-with-delayed-decoration';
     const collapsed = narrowEvidence.collapsed = await assertLandscapeControlBounds(nightPage);
+    // A tiny nonzero duration can move the tray for one frame even when
+    // Playwright samples settled positions. Check the actual computed policy.
+    narrowEvidence.transitions = await nightPage.locator('#v55-nmbtns, #v55-nmbtns > .v55-nbtn').evaluateAll(nodes =>
+      nodes.map(node => ({ id: node.id || node.textContent, properties: getComputedStyle(node).transitionProperty })));
+    assert.ok(narrowEvidence.transitions.length >= 9, 'inspect the tray and all eight actions, including hidden assists');
+    for (const {id, properties} of narrowEvidence.transitions) {
+      for (const property of properties.split(/,\s*/)) {
+        assert.ok(['none', 'color', 'border-color', 'background-color', 'filter'].includes(property),
+          id + ' must not transition layout during ownership changes (' + property + ')');
+      }
+    }
     narrowEvidence.hud = await hudContract(nightPage, 'night');
     // Simulated resolved safe-area values exercise the shared projection. This
     // is a renderer-state fixture, not evidence from a physical notched phone.
