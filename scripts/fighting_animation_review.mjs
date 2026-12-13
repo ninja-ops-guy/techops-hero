@@ -15,7 +15,7 @@ import {createRequire} from 'node:module';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2), arg = name => args.includes(name) ? args[args.indexOf(name) + 1] : null;
 const out = resolve(arg('--out') || join(root, 'art-review/fighting-flow-k-approved'));
-const baseline = arg('--baseline') || '5ffbf00fdec8277fba582e61739a7bb2484e4200';
+const baseline = arg('--baseline') || '1fc90dee66513801599e4fe4dedde5b5bc1e126e';
 const kOnly = args.includes('--k-only');
 const alphaReview = args.includes('--alpha-review');
 const nativeCapture = {fps: 24, framesPerSegment: 144, simulationPlaybackSpeed: .7,

@@ -1,0 +1,330 @@
+{
+  "schema": "techops.public-fighting-sprite-evidence.v1",
+  "reviewDate": "2026-12-13",
+  "scope": "Preserved review evidence for the approved-sprite transparency correction; no new test run or capture is claimed by packaging.",
+  "sourceBinding": {
+    "originalTestedImplementationCommit": "57b728cfd8c29e46b859d3052ee111b3147e8cb8",
+    "originalTestedImplementationTree": "d947fcd35c78b3c2f1d08ce0db3fd65ae1f94058",
+    "originalReviewedSourceCommit": "5092b2184491548c95381f2e99bf00677a7766b0",
+    "originalReviewedSourceTree": "cffda5332537af92ead5d9e75514a072f019c68e",
+    "reviewedCommitDiffersOnlyInDocumentation": [
+      "docs/production/FIGHTING-SPRITE-FLOW.md"
+    ],
+    "originalPoseCaptureMetadata": {
+      "commit": "5ffbf00fdec8277fba582e61739a7bb2484e4200",
+      "tree": "817d18d8a4075dc78cb4cd7ec9a78f8e103c6d9b",
+      "trackedSourceDirty": true,
+      "runtimePath": "night_k_fighter.js",
+      "runtimeSha256": "7aa32097547e2ee5e7ca4abc245a0258338f1e4a0598e7a8057b1309adc80374",
+      "authoringPath": "scripts/fighting_transparency_review.mjs",
+      "authoringSha256": "893aafa26a6529856561ebb21d18d11a6a7df7ea1522ab78b46249fb21ee5e4c"
+    },
+    "capturedRendererAndAuthoringBytesMatchBothOriginalCommits": true,
+    "sourceFiles": [
+      {
+        "path": "night_k_fighter.js",
+        "originalSha256": "7aa32097547e2ee5e7ca4abc245a0258338f1e4a0598e7a8057b1309adc80374",
+        "identicalAtOriginalTestedAndReviewedCommits": true,
+        "packagedSha256": "7aa32097547e2ee5e7ca4abc245a0258338f1e4a0598e7a8057b1309adc80374",
+        "packagedBytesMatchOriginal": true
+      },
+      {
+        "path": "scripts/fighting_transparency_review.mjs",
+        "originalSha256": "893aafa26a6529856561ebb21d18d11a6a7df7ea1522ab78b46249fb21ee5e4c",
+        "identicalAtOriginalTestedAndReviewedCommits": true,
+        "packagedSha256": "893aafa26a6529856561ebb21d18d11a6a7df7ea1522ab78b46249fb21ee5e4c",
+        "packagedBytesMatchOriginal": true
+      },
+      {
+        "path": "scripts/fighting_animation_review.mjs",
+        "originalSha256": "d5a56f14616873fe9833338ffa8ea7696cd04f5467f4f9e070302c4ef0a943e7",
+        "identicalAtOriginalTestedAndReviewedCommits": true,
+        "packagedSha256": "5bd88c44c5a43b4a4e48606d39c201f3bd7cce193a5cf3ace8b8a6494c3b3460",
+        "packagedBytesMatchOriginal": false
+      },
+      {
+        "path": "scripts/fighting_animation_frames.cjs",
+        "originalSha256": "b7512204fa5434c00574b625f1f5bf0b7d2bdcce4921bd900e69ec3b8db9d655",
+        "identicalAtOriginalTestedAndReviewedCommits": true,
+        "packagedSha256": "b7512204fa5434c00574b625f1f5bf0b7d2bdcce4921bd900e69ec3b8db9d655",
+        "packagedBytesMatchOriginal": true
+      },
+      {
+        "path": "test_night_fighter_rig.js",
+        "originalSha256": "de5e4ea1c4c1de9624d40cda189b8e5aad29c5fe2342ddb17923f62bf49d1506",
+        "identicalAtOriginalTestedAndReviewedCommits": true,
+        "packagedSha256": "de5e4ea1c4c1de9624d40cda189b8e5aad29c5fe2342ddb17923f62bf49d1506",
+        "packagedBytesMatchOriginal": true
+      },
+      {
+        "path": "scripts/combat_lab_browser.mjs",
+        "originalSha256": "e16a8c44479098f326cac7a0a637ffaab97c81a1f457adadfae3ddd966bcfe93",
+        "identicalAtOriginalTestedAndReviewedCommits": true,
+        "packagedSha256": "e16a8c44479098f326cac7a0a637ffaab97c81a1f457adadfae3ddd966bcfe93",
+        "packagedBytesMatchOriginal": true
+      }
+    ],
+    "originalApprovedAssets": [
+      {
+        "atlas": "action",
+        "path": "assets/v736/k_action_atlas.png",
+        "bytes": 382380,
+        "sha256": "6811803c6bf5c322fdf3f8b27729ccfefdbf7dfd7450172c4f6f320a7e50b8fb",
+        "width": 2016,
+        "height": 920
+      },
+      {
+        "atlas": "studio",
+        "path": "assets/v736/k_studio_atlas.png",
+        "bytes": 392707,
+        "sha256": "6558c062da5316ddf471676edf07cc02a9638284a54e0e8980ecee6096ee0667",
+        "width": 1632,
+        "height": 1024
+      }
+    ],
+    "sourceAssetBytesModified": false,
+    "maskSha256": "812b4af2bdc66a8b2bcfec9dd6d73a295aac9c523d4f1bd1f07080e6cf28708c"
+  },
+  "publicHistoryMapping": [
+    {
+      "originalCommit": "f02fb9f956ff0d81c4e1997dd3255c1350e4effb",
+      "publicCommit": "6b9dec241edeed924bd1fa8a3829b39a5243428f",
+      "originalTree": "9300a4a79026a544c00aae15e64fe639e33c51cc",
+      "publicTree": "9300a4a79026a544c00aae15e64fe639e33c51cc",
+      "treesVerifiedEqualDuringPublication": true
+    },
+    {
+      "originalCommit": "462ae196f1d8b0b01a7ee75cbbdf2fba4bef91a1",
+      "publicCommit": "d74281a2964bb980566c578d61688a57026bf5b7",
+      "originalTree": "394d20873f8a6195303cc6a86b1c283fa4cbe99e",
+      "publicTree": "394d20873f8a6195303cc6a86b1c283fa4cbe99e",
+      "treesVerifiedEqualDuringPublication": true
+    },
+    {
+      "originalCommit": "5ffbf00fdec8277fba582e61739a7bb2484e4200",
+      "publicCommit": "1fc90dee66513801599e4fe4dedde5b5bc1e126e",
+      "originalTree": "817d18d8a4075dc78cb4cd7ec9a78f8e103c6d9b",
+      "publicTree": "817d18d8a4075dc78cb4cd7ec9a78f8e103c6d9b",
+      "treesVerifiedEqualDuringPublication": true
+    },
+    {
+      "originalCommit": "57b728cfd8c29e46b859d3052ee111b3147e8cb8",
+      "publicCommit": "f3eef235fb5e479fa63fe073ebf8c6a9eb33794c",
+      "originalTree": "d947fcd35c78b3c2f1d08ce0db3fd65ae1f94058",
+      "publicTree": "d947fcd35c78b3c2f1d08ce0db3fd65ae1f94058",
+      "treesVerifiedEqualDuringPublication": true
+    },
+    {
+      "originalCommit": "5092b2184491548c95381f2e99bf00677a7766b0",
+      "publicCommit": "05bd0fc68de21edaa50f5b297f1af2e4e9307af1",
+      "originalTree": "cffda5332537af92ead5d9e75514a072f019c68e",
+      "publicTree": "cffda5332537af92ead5d9e75514a072f019c68e",
+      "treesVerifiedEqualDuringPublication": true
+    }
+  ],
+  "reviewBuilderPublicationCompatibility": {
+    "path": "scripts/fighting_animation_review.mjs",
+    "originalDefaultBaselineCommit": "5ffbf00fdec8277fba582e61739a7bb2484e4200",
+    "publicDefaultBaselineCommit": "1fc90dee66513801599e4fe4dedde5b5bc1e126e",
+    "change": "Only the default baseline commit literal changes to its identical-tree public equivalent.",
+    "originalSha256": "d5a56f14616873fe9833338ffa8ea7696cd04f5467f4f9e070302c4ef0a943e7",
+    "packagedSha256": "5bd88c44c5a43b4a4e48606d39c201f3bd7cce193a5cf3ace8b8a6494c3b3460",
+    "gameRuntimeChanged": false,
+    "newValidationRunClaimed": false
+  },
+  "validation": {
+    "originalImplementationCommit": "57b728cfd8c29e46b859d3052ee111b3147e8cb8",
+    "publicEquivalentImplementationCommit": "f3eef235fb5e479fa63fe073ebf8c6a9eb33794c",
+    "productionGate": {
+      "status": "PASS",
+      "suites": 133,
+      "javascriptSyntaxChecks": 645,
+      "log": "production-gate.log"
+    },
+    "kRendererSuite": {
+      "status": "PASS",
+      "groups": 18,
+      "failed": 0,
+      "independentPixelProbes": 37,
+      "log": "k-raster-tests.log"
+    },
+    "nativePixelComparison": {
+      "receipt": "K-Transparency-Pixel-Evidence.json",
+      "independentSamples": 19,
+      "probeCountsAreSeparateFromUnitSuite": true,
+      "atlasResults": [
+        {
+          "atlas": "action",
+          "maskSpans": 1671,
+          "maskedPixels": 38402,
+          "originallyVisibleMaskedPixels": 38402,
+          "changedPixels": 38402,
+          "unmaskedPixelsCompared": 1816318,
+          "unmaskedRgbaDifferences": 0,
+          "allMaskedAlphaZero": true
+        },
+        {
+          "atlas": "studio",
+          "maskSpans": 1485,
+          "maskedPixels": 31186,
+          "originallyVisibleMaskedPixels": 31186,
+          "changedPixels": 31186,
+          "unmaskedPixelsCompared": 1639982,
+          "unmaskedRgbaDifferences": 0,
+          "allMaskedAlphaZero": true
+        }
+      ],
+      "totalReviewedSpans": 3156,
+      "totalClearedPixels": 69588,
+      "totalUnmaskedPixelsCompared": 3456300,
+      "totalUnmaskedRgbaDifferences": 0,
+      "allMaskedAlphaZero": true
+    },
+    "desktopGame": {
+      "status": "PASS",
+      "configuration": "Headless Chromium with software rendering",
+      "log": "browser-desktop.log",
+      "legGapRgba": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "neighboringBootRgba": [
+        30,
+        33,
+        57,
+        255
+      ],
+      "atlasPreparationCounts": {
+        "action": 1,
+        "studio": 1
+      },
+      "trustedLinkedComboDamage": [
+        14,
+        18,
+        24
+      ]
+    },
+    "mobilePortraitLandscapeQualificationRenewed": false,
+    "physicalDeviceAcceptance": false,
+    "strictInteractiveComparison": "FAILED_COMBINED_K_STUDIO_DECODE",
+    "assertionsOrTimeoutsRelaxed": false
+  },
+  "motionExcerpt": {
+    "receipt": "K-Transparency-Excerpt-Receipt.json",
+    "path": "TechOps-Hero-K-Transparency-Preview.mp4",
+    "sha256": "a974ff8db9229e202064a4c4df058c2c6c898458057eb7d1a7e77022aaf8fa75",
+    "durationSeconds": 3,
+    "frames": 72,
+    "fps": 24,
+    "width": 960,
+    "height": 616,
+    "face": 1,
+    "backgrounds": [
+      "dark",
+      "magenta"
+    ],
+    "simulationSpeed": 0.7,
+    "stagedNativeFixture": true,
+    "gameplayCapture": false,
+    "originalRuntimeCommit": "57b728cfd8c29e46b859d3052ee111b3147e8cb8",
+    "comparisonSnapshotSha256": "1e1bebbdc2b33ee0f71c4614e331cc40438bc87d0ca48067505991317b7e36d8",
+    "plannedFrames": 288,
+    "plannedDurationSeconds": 12,
+    "fullPlannedCaptureCompleted": false,
+    "interruption": "SIGKILL after the first 72 completed frames; a bounded retry completed no further frames.",
+    "rootCauseEstablished": false
+  },
+  "stackedReview": {
+    "basePullRequest": 187,
+    "originalBaseCommit": "69327bc8b0b0339dcd0f4c1b68e61002407253bf",
+    "predecessorReleaseOrder": [
+      186,
+      187
+    ],
+    "frozenBaseCandidateRemainsUnchanged": true,
+    "siblingPullRequest": 189,
+    "inspectedSiblingCommit": "bcd1438605d680064855dfecd8ce037a9f248766",
+    "siblingSharesBase": true,
+    "readOnlyMergeComparison": {
+      "overlappingFiles": 12,
+      "conflictingFiles": 10
+    },
+    "siblingMergeOrderEstablished": false,
+    "combinedSourceRequiresReconciliationRebaseAndQualification": true
+  },
+  "limits": [
+    "Mobile portrait and landscape qualification was not renewed; earlier corrected-source crashes and control/menu timeouts remain unresolved.",
+    "Physical iPhone/controller feel and hardware frame pacing remain unqualified.",
+    "The standalone interactive comparison failed strict combined K_STUDIO image decoding.",
+    "Only the 3-second native fixture excerpt completed; the planned 12-second capture is incomplete and its interruption root cause is unconfirmed.",
+    "Original attack cels are reused; this pass does not add full hand-drawn attack cycles or a new portrait/costume revision.",
+    "These results do not qualify a future combined release with the sibling draft."
+  ],
+  "artifacts": [
+    {
+      "path": "TechOps-Hero-K-Transparency-Check.png",
+      "role": "static-ready-pose-fixture",
+      "bytes": 116392,
+      "sha256": "7196cd3710de937c05f28869a3e9b1dfb3ef11ff07f1932347cb518ca8893be3",
+      "originalBytesPreserved": true,
+      "originalReceiptFilename": "K-Transparency-Before-After.png"
+    },
+    {
+      "path": "K-Transparency-All-Frames.png",
+      "role": "static-all-mapped-poses-fixture",
+      "bytes": 862301,
+      "sha256": "fa628ad88ed9770123e44d0af424d40e72f8bca22be49a0ac4210d507962b0a6",
+      "originalBytesPreserved": true
+    },
+    {
+      "path": "TechOps-Hero-K-Transparency-Preview.mp4",
+      "role": "three-second-native-fixture-excerpt",
+      "bytes": 899721,
+      "sha256": "a974ff8db9229e202064a4c4df058c2c6c898458057eb7d1a7e77022aaf8fa75",
+      "originalBytesPreserved": true
+    },
+    {
+      "path": "K-Transparency-Pixel-Evidence.json",
+      "role": "original-native-pixel-receipt",
+      "bytes": 14803,
+      "sha256": "07c7bcb7fd84c86f665c70e14d8b7f54b81cc8bf5e0e41d827a00936d297367c",
+      "originalBytesPreserved": true
+    },
+    {
+      "path": "K-Transparency-Excerpt-Receipt.json",
+      "role": "original-native-excerpt-receipt",
+      "bytes": 1020,
+      "sha256": "e012482b996720a06b72595a602267b91e91db9c11f09f3936e2530b12fb7eec",
+      "originalBytesPreserved": true
+    },
+    {
+      "path": "production-gate.log",
+      "role": "passing-production-gate-log",
+      "bytes": 59596,
+      "sha256": "d41d23626693f20303e753dce054a0a0afec3c42f4764c39286022c5f47b4aa2",
+      "originalBytesPreserved": true
+    },
+    {
+      "path": "k-raster-tests.log",
+      "role": "passing-k-renderer-suite-log",
+      "bytes": 1665,
+      "sha256": "08dbb88f05f30f584856e6be046ffef6d0ddf1fee0dc66729abeb471fa1910f8",
+      "originalBytesPreserved": true
+    },
+    {
+      "path": "browser-desktop.log",
+      "role": "passing-actual-desktop-game-log",
+      "bytes": 526,
+      "sha256": "86c91ac2482b0acda056956f0c6d388a3e2b2bcc232290dee5aa6003fd27c559",
+      "originalBytesPreserved": true
+    },
+    {
+      "path": "README.md",
+      "role": "public-review-guide",
+      "bytes": 9623,
+      "sha256": "b97ecc21ca893e82067950899f7178deddc61f3520d4f8e344f59408bb13f458"
+    }
+  ]
+}
