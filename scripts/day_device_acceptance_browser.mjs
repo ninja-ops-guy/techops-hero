@@ -6,12 +6,15 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { assertClockInHome } from './lib/day_clock_in_cue.mjs';
 import { openApp, inspectDesktop, traceLabels, repairQueue } from './lib/doors_workstation.mjs';
 
 const port = Number(process.env.DAY_DEVICE_PORT || 4187);
 const base = process.env.DAY_DEVICE_BASE_URL || `http://127.0.0.1:${port}/`;
 const origin = new URL(base).origin;
 const out = process.env.DAY_DEVICE_OUT_DIR || '/tmp/techops-day-device';
+const mutedOpening = process.env.DAY_DEVICE_MUSIC_MODE === 'muted';
+const openingOnly = process.env.DAY_DEVICE_OPENING_ONLY === '1';
 const profiles = [
   { id: 'desktop', width: 1280, height: 800, touch: false },
   { id: 'portrait', width: 390, height: 844, touch: true },
@@ -20,7 +23,8 @@ const profiles = [
 ].filter(p => !process.env.DAY_DEVICE_PROFILES || process.env.DAY_DEVICE_PROFILES.split(',').includes(p.id));
 const report = {
   status: 'running', fixture: true, browser: 'chromium',
-  scope: 'Fixture-assisted Day device UI: real New Day, Standard, Clock in and morning choices; declared scene-exit and coordinate fixtures at authored approach tiles. Printer-to-workstation routing is traversed with actual keyboard input; other scene entries remain fixture-assisted. Actual incident buttons drive evidence and case progression. Not a complete unassisted walk, physical-phone certification, or soundtrack playback certification. External requests are blocked; music mapping is verified against a stubbed playlist widget (recorded track id must match the playlist Red in the Mirror entry) while audible playback stays uncertified.',
+  scope: openingOnly ? 'Fixture-assisted morning controls through Company clock-in, including Doors Home readiness and unchanged progression. Each viewport has a separate new test context. External requests are blocked; explicit muted continuation is verified. This is not an unassisted route, physical-phone test, or audible playback certification.' : 'Fixture-assisted Day device UI: real New Day, Standard, Clock in and morning choices; declared scene-exit and coordinate fixtures at authored approach tiles. Printer-to-workstation routing is traversed with actual keyboard input; other scene entries remain fixture-assisted. Actual incident buttons drive evidence and case progression. Not a complete unassisted walk, physical-phone certification, or soundtrack playback certification. External requests are blocked; music mapping is verified against a stubbed playlist widget (recorded track id must match the playlist Red in the Mirror entry) while audible playback stays uncertified.',
+  musicMode: mutedOpening ? 'explicit-muted' : 'stubbed-playlist', openingOnly,
   profiles: []
 };
 let browser, activePage, server;
@@ -109,8 +113,15 @@ async function screenshot(page, id, scene) {
   await page.locator('#dlg-text, .day-workspace, .day-evidence').evaluateAll(nodes => nodes.forEach(el => { el.scrollTop = 0; }));
   await page.screenshot({ path: `${out}/${id}-${scene}.png`, fullPage: true });
 }
-async function assertConsole(page, label) {
+async function assertConsole(page, label, stationId) {
   await page.locator('#dialogue.day-device-mode').waitFor({ state: 'visible' });
+  // The modal opens before the lazily loaded equipment drawing rerenders it.
+  // Wait for this physical station's actual SVG before taking a layout snapshot.
+  await page.waitForFunction(id => {
+    const active = window.TechOpsDayExperience?.active();
+    const drawing = document.querySelector('#dialogue.day-device-mode .day-device-stage svg[role="img"][aria-label]');
+    return active?.stationId === id && active.surface === 'physical' && !!drawing?.getClientRects().length;
+  }, stationId, { timeout: 10000 });
   const layout = await page.evaluate(() => {
     const dialog = document.querySelector('#dialogue.day-device-mode'), rect = dialog.getBoundingClientRect();
     const progress = dialog.querySelector('.day-progress');
@@ -179,6 +190,7 @@ async function morningOpening(page, result) {
   await page.keyboard.press('e');
   result.deskFixture={scene:'itdept',input:'actual keyboard walk to visible side-room desk'};
   await page.locator('.os-desktop').waitFor({state:'visible'});
+  await assertClockInHome(page, false);
   await screenshot(page, result.id, 'simulated-desktop');
   await click(page, 'Maximize window');
   assert.equal(await page.locator('.os-window.os-maximized').count(),1);
@@ -195,6 +207,13 @@ async function morningOpening(page, result) {
   assert.equal(await page.locator('.doors-terminal img').count(), 0);
   await command.fill('open music'); await command.press('Enter');
   await page.getByRole('button', {name:'Play Red in the Mirror', exact:true}).waitFor();
+  if (mutedOpening) {
+    await click(page, 'Continue with music muted');
+    const listening = await page.evaluate(() => TechOpsCampaign.load(localStorage).morningListening);
+    assert.equal(listening.status, 'user_skipped');
+    assert.equal(listening.userSkipped, true);
+    result.musicMapping = { status: 'user_skipped', audiblePlayback: false };
+  } else {
   // Red in the Mirror mapping, metadata level: external soundtrack requests
   // are blocked, so drive the real MUSIC flow against a stub widget whose
   // playlist carries a decoy track before the real entry. The capture asserts
@@ -271,6 +290,7 @@ async function morningOpening(page, result) {
   assert.equal(result.musicMapping.status, 'playing', 'stubbed playlist confirms playback through the real flow');
   assert.equal(result.musicMapping.trackId, result.musicMapping.playlistEntryId, 'requested track id matches the playlist Red in the Mirror entry');
   assert.equal(result.musicMapping.title, result.musicMapping.playlistEntryTitle, 'recorded title is the playlist entry title');
+  }
   await click(page, 'Back to desktop');
   await click(page, 'COMPANY');
   await click(page, 'Open Felicia profile');
@@ -278,16 +298,26 @@ async function morningOpening(page, result) {
   await page.locator('.day-film-shot').waitFor({state:'visible'});
   await screenshot(page, result.id, 'company-cutscene');
   await click(page, 'Skip video');
+  const beforeHome = await page.evaluate(() => ({ campaign: TechOpsCampaign.load(localStorage), clock: S.clock, timers: S.meta.ticketTimersActive }));
+  await click(page, 'Back to desktop');
+  result.clockInCue = await assertClockInHome(page, true);
+  await screenshot(page, result.id, 'ready-clock-in');
+  assert.deepEqual(await page.evaluate(() => ({ campaign: TechOpsCampaign.load(localStorage), clock: S.clock, timers: S.meta.ticketTimersActive })), beforeHome, 'Reading the ready cue cannot start the shift');
+  await click(page, 'COMPANY');
   await click(page, 'CLOCK IN — START DAY SHIFT');
   await click(page, 'Stand up');
+  await page.keyboard.press('e');
+  await assertClockInHome(page, false, true);
+  await click(page, 'Exit workstation');
   result.opening = await page.evaluate(() => {
     const c = TechOpsCampaign.load(localStorage);
     return { unlocked: c.flags.day_work_unlocked, listening: c.morningListening, tickets: c.tickets, stations: TechOpsDayWorld.stations().map(s => ({ id: s.id, available: s.available })) };
   });
   assert.equal(result.opening.unlocked, true);
-  assert.equal(result.opening.listening.status, 'playing', 'track confirmed against the stubbed playlist; audible playback uncertified');
-  assert.equal(result.opening.listening.userSkipped, false);
+  assert.equal(result.opening.listening.status, mutedOpening ? 'user_skipped' : 'playing', 'listening receipt distinguishes explicit mute from stubbed playback');
+  assert.equal(result.opening.listening.userSkipped, mutedOpening);
   assert.equal(!!result.opening.tickets.shipping_cannot_print, false);
+  if (openingOnly) return;
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   result.floorScene = await page.evaluate(() => ({ room: S.room?.id || null, position: { px: S.px, py: S.py } }));
   if (result.floorScene.room) {
@@ -396,7 +426,12 @@ try {
     page.on('pageerror', error => result.pageErrors.push(String(error.stack || error)));
     try {
       await morningOpening(page, result);
-      result.checks.push('Real title and morning controls unlock Day; muted continuation is recorded explicitly');
+      result.checks.push('Home cue is visible after the real morning controls, writes no progress, and disappears after Company clock-in');
+      if (openingOnly) {
+        assert.deepEqual(result.pageErrors, []);
+        result.status = 'passed';
+        continue;
+      }
       result.offDevice = await page.evaluate(() => {
         closeDlg();
         if (S.room) v69ExitRoom();
@@ -416,7 +451,7 @@ try {
       result.checks.push('Remote device and workstation entry are rejected without teleporting');
 
       result.printerFixture = await fixtureAtStation(page, 'shipping_printer');
-      result.printerLayout = await assertConsole(page, `${profile.id} printer`);
+      result.printerLayout = await assertConsole(page, `${profile.id} printer`, 'shipping_printer');
       assert.equal(result.printerLayout.diagram, true);
       assert.equal(await page.locator('.day-stage-nav [data-day-action="screen"]').count(), 0, 'printer hardware has no remote desktop tab');
       await page.locator('.day-hotspot[data-value="printer_self_test"]').click();
@@ -540,10 +575,11 @@ try {
     ['side-room-desk','P1 · Spatial affordance','Desk is visible, keyboard approach opens the workstation, and the "use workstation" prompt now rides a dark pill that stays legible on bright backdrops and portrait crops. Remaining: the foreground desk is a canvas-drawn stand-in whose detail level differs from the backdrop furniture; replacing it with a matching furniture asset stays open.'],
     ['requester-conversation','P1 · Dialogue specificity','Questions must concern this incident and department. Answers must remain visible and already-discussed topics must not repeat.'],
     ['simulated-desktop','P1 · Interface hierarchy','Mike’s physical workstation runs Doors. Minimize, taskbar restore and typed Prompt commands are exercised on every viewport.'],
+    ['ready-clock-in','P1 · Clock-in guidance','With every morning prerequisite complete, Home names COMPANY and the existing clock-in action. The cue wraps within the content area, is reachable by scrolling, writes no campaign progress or ticket timers, and disappears after ordinary Company clock-in.'],
     ['company-cutscene','P2 · Texture / art direction','Review photoreal media versus pixel characters. Functional capture is not art approval; visual consistency remains an authored asset task.'],
     ['printer-inspection','P1 · Evidence before action','Physical printer inspection supplies the self-test. The separate dispatch workstation runs Doors Print Center and Queue Security.'],
     ['floor','P2 · World texture consistency','Fixed this round: NPC status markers are vector badges (gold ticket / pulsing red diamond / green check) instead of emoji glyphs, so the HUD stats row no longer picks up tofu boxes under the scrim in captures; the $80 / Tickets / Output row spacing is verified clean at 390px. Observed still open: top-down props, flat desk tiles and detailed side-room art have different pixel density and lighting. Next: choose one pixel grid, palette and light direction, then replace inconsistent props in both views.']
-  ];
+  ].filter(([scene]) => !openingOnly || ['entry-standup','side-room-desk','simulated-desktop','company-cutscene','ready-clock-in'].includes(scene));
   report.visualReview={standard:'docs/production/PRODUCTION-BIBLE-R1.md',automaticVerdict:report.status,aestheticCertification:false,priorities:reviews.map(([scene,priority,note])=>({scene,priority,note}))};
   const html='<!doctype html><meta charset="utf-8"><title>TechOps Hero — experience review</title><style>body{background:#0b1823;color:#dce8f0;font:16px/1.5 system-ui;margin:32px;max-width:1400px}article{border:1px solid #3c586b;padding:18px;margin:24px 0}img{display:block;max-width:100%;max-height:720px;margin:auto}b{color:#ffd38b}.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}figure{margin:0;position:relative}figcaption{padding:12px;background:#183448;border-left:4px solid #e7bb62}small{color:#9db4c6}</style><h1>TechOps Hero / captured experience review</h1><p>Fixture-assisted runs at four viewport sizes. Captures are annotated against the production bible. Automated functional passes do not certify texture consistency or AAA presentation.</p>'+reviews.map(([scene,priority,note])=>'<article><b>'+priority+'</b><h2>'+scene.replaceAll('-',' ')+'</h2><p>'+note+'</p><div class="shots">'+profiles.map(p=>'<figure><img loading="lazy" src="'+p.id+'-'+scene+'.png" alt="'+p.id+' '+scene+'"><figcaption>'+p.id+' · '+p.width+' × '+p.height+'<br><small>'+note+'</small></figcaption></figure>').join('')+'</div></article>').join('');
   await writeFile(`${out}/visual-review.html`,html);

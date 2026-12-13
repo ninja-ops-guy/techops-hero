@@ -130,9 +130,16 @@ let v63PropLayout;
 function v63PropSpots(s) {
   const dayStations = s.meta.dayStations;
   const contacts = s.meta.campaignAct1Native;
-  if (v63PropLayout?.map === s.map && v63PropLayout.dayStations === dayStations && v63PropLayout.contacts === contacts) return v63PropLayout.spots;
+  const travel = s._nightObjs;
+  if (v63PropLayout?.map === s.map && v63PropLayout.travel === travel && v63PropLayout.dayStations === dayStations && v63PropLayout.contacts === contacts) return v63PropLayout.spots;
   const occupied = new Set();
   const reserve = (x, y) => occupied.add(y * MAPW + x);
+  // Travel can be placed after scenery. Revalidate saved decorations against
+  // physical landmarks so the same visible object is picked up by Inspect.
+  if (travel) {
+    if (travel.door) reserve(travel.door.x, travel.door.y);
+    for (const p of [...travel.ramps || [], ...travel.shortcuts || []]) reserve(p.x, p.y);
+  }
   if (Array.isArray(dayStations?.items)) {
     for (const station of dayStations.items) {
       if (!station?.available) continue;
@@ -157,7 +164,7 @@ function v63PropSpots(s) {
   }
   s.meta._v63Spots = spots;
   s.meta._v63SpotsDay = s.day;
-  v63PropLayout = { map: s.map, dayStations, contacts, spots };
+  v63PropLayout = { map: s.map, dayStations, contacts, travel, spots };
   return spots;
 }
 function drawScenery(s, tm, x0, x1, y0, y1) {

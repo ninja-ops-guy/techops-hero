@@ -182,12 +182,18 @@
   }
 
   function workstationStatus(state) {
+    var flags = state.flags;
+    var shift = "DAY SHIFT LOCKED";
+    if (flags.day_work_unlocked) shift = "DAY SHIFT UNLOCKED";
+    else if (flags.standup_completed && flags.workstation_checked && flags.red_in_mirror_heard && flags.felicia_video_watched) {
+      shift = 'Ready to clock in. Open COMPANY and choose “CLOCK IN — START DAY SHIFT.”';
+    }
     return [
       "STANDUP " + (state.flags.standup_completed ? "✓" : "—"),
       "WORKSTATION " + (state.flags.workstation_checked ? "✓" : "—"),
       "MUSIC " + (state.flags.red_in_mirror_heard ? "✓" : "—"),
       "COMPANY " + (state.flags.felicia_video_watched ? "✓" : "—"),
-      "DAY SHIFT " + (state.flags.day_work_unlocked ? "UNLOCKED" : "LOCKED")
+      shift
     ].join(" · ");
   }
 
@@ -543,7 +549,7 @@
     if(!requireDesk())return false;
     // Use the existing global audio owner: it pauses an already-playing widget
     // and makes any delayed playlist callback observe the user's mute choice.
-    if(typeof root.setMusic==="function")root.setMusic(false);
+    if(typeof root.setMusic==="function")root.setMusic(false,{musicOnly:true});
     if(root.TechOpsDayAudio&&typeof root.TechOpsDayAudio.silence==="function")root.TechOpsDayAudio.silence();
     return commitMorningListening(true);
   }
