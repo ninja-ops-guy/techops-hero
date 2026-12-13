@@ -224,6 +224,12 @@ jobs:
           code=$?
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           exit 0
+      - name: Verify co-op input movement and isolation
+        env:
+          COOP_INPUT_BASE_URL: http://127.0.0.1:4173/
+          COOP_INPUT_OUT_DIR: runtime-bot-artifacts/coop-input
+          COOP_INPUT_BROWSERS: chromium,webkit
+        run: timeout --signal=TERM --kill-after=10s 120s node scripts/test_good_dogs_coop_input.mjs
       - name: Add reports to workflow summary
         if: always()
         run: |
