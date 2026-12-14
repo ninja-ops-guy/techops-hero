@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "approval": "WALDO-OFFLINE-R1 approved for isolated draft integration branch and review PR only; merge, deployment, public enablement and final art/tuning remain held.",
+  "baseline_head": "a6b2ece12fc69cc0482b91ecaca564e8d4681d5e",
+  "baseline_tree": "97bb825051029f1aafaa1e43a0455f4717a9534b",
+  "approved_archive_sha256": "e134f3c59d8fe0566a89879e2ed31c6601c87a0d53b67dfab1ef0534e882b04d",
+  "approved_runtime_patch_sha256": "d95d0b39dde750be78d337fa3cf68ed795e14c7a9522466f2eca009f9e593650",
+  "runtime_sha256": {
+    "night_combat.js": "828743ee30559bb0c993dc1b84a789d03fab1c218b5cf4f31d4285f19faa79b6",
+    "night_combat_lab.js": "5fb39ddfbccd02f84ac60b723baec28c235100c5611ecda75f08c0fe5df73f5b",
+    "night_progression.js": "92255a4913a25fa59446428a88c633b2c41cf52597cd015c428dd3aff87ebe83",
+    "night_move_visuals.js": "26d2fd3d3f109e908509ac264bcb2f703a553ea33bc8a04fe7bf0f6740124f98",
+    "night_waldo_prototype.js": "e87c4324e260d073643d753e8326a82a9e4a19f8253999beb5d78035da67dd82"
+  },
+  "inherited_scripts": [
+    "test_night_combat.js",
+    "test_night_combat_lab.js",
+    "test_night_progression.js",
+    "test_night_character_skills.js",
+    "test_felicia_specials.js",
+    "test_night_aerial_combos.js",
+    "test_night_air_grab.js",
+    "test_night_movement_combos.js",
+    "test_night_animation_flow.js",
+    "test_night_combo_flow.js",
+    "test_combat_drills.js"
+  ],
+  "unchanged_checkout_sha256": {
+    "test_night_combat.js": "e0d72ba1179e8f7079b819985300cb52c3f07d0a752d76f8432ac4266605fdb8",
+    "test_night_combat_lab.js": "04c4a778c611d300104b276921b2affabbd739739dc56c0c652c3b6040a14144",
+    "test_night_progression.js": "f91c30d0eeef71abf1e1aa6072164ec0a228dba045f299da0beb00a989ae8229",
+    "test_night_character_skills.js": "0ab528c76558af41c67b5897f94e95f0e77ea9e1bb8262c14b01bb469bebf4da",
+    "test_felicia_specials.js": "dec6a851c3d30d6055f0850778b4bd8873f44064ef3e09fdc4fe012cbbe64e19",
+    "test_night_aerial_combos.js": "8c9c5a66084d6e720dd864d6d01feced8745dd8abf1cbc22638fca37ad1bfb8c",
+    "test_night_air_grab.js": "55dfada9de6677ef93d81b907ab3ba0a3dcbfd75ebe0c2ec6d57eab9e0e723a8",
+    "test_night_movement_combos.js": "52a959b69b9d9aa9c0b7818f8560210407901b1e0da9f5d348ea11306306e5cd",
+    "test_night_animation_flow.js": "bd973aed4e14aa6f0ba7de81ecc459fd094022de1a75f6a5c9fece83b6f7ab22",
+    "test_night_combo_flow.js": "7678afa16d2525699c563c630f4201a99c3a99ad1059ca0360b0e2a2457541a0",
+    "test_combat_drills.js": "bbc08bc950cd0bc92e6ec0fd1d4a39be8eca5f7adcc0626df56bf2cb7079c989",
+    "production_bootstrap.js": "e17ebf9e1c3890f1df818fdde63b76a02f5b6a7e05c588af774707e76ed3ac14",
+    "night_hooks.js": "07fbe32dddebbce772279ba875cad2ccefeba862c22b2fcfac12bba76c9d0be8",
+    "night_combat_input.js": "4228f8aab151d5046fe95adb190208ff5fa96d3f56f31f54dcc386cd520c6a58",
+    "night_move_atlas.js": "310fadb6b7e329d2aa0ad824a52e2238b4e2c0bb456a5deea414390f86b685b4"
+  },
+  "baseline_services_sha256": {
+    "night_combat.js": "7b3ee9c830c1d2d9d45a16c10a5f863b1db3ca0529ec2c36c817fd10d35396ef",
+    "night_combat_lab.js": "7aaccb499b7fa42eeb0edba27433cc1027a6c2e4535f5669159d72a05d6425ef",
+    "night_progression.js": "1258c2c5949764f2fd240f48155591613e425abf020c3e5d202de598fd3218a0",
+    "night_move_visuals.js": "dcd46e94071eccbaf749dfa66c04a12493e2537d97ac1dba1a8e69a94850ba92"
+  },
+  "approved_support_sha256": {
+    "docs/production/waldo-offline-r1/WALDO-ANIMATION-WORK-ORDERS.md": "bd1637b64e7c55bcd89120d846f0cc4ca4b7a77914ab4aa5140228b305f56ddc",
+    "docs/production/waldo-offline-r1/Waldo-Combat-Lab-Offline.html": "9a1632ae8a6953bd292e11d300d29c294e5f0b100d2cb21937e51f6a8f253b8b",
+    "scripts/waldo-offline-r1/prior-w01/test-waldo-core.cjs": "b78cb294efe25f515702c229949221f54aef1e9474e4fd45c1eb2aba15189169",
+    "scripts/waldo-offline-r1/prior-w01/waldo-core.cjs": "3afa5ec63830e207c3f2ccc36949f8179a1357bf924d7f52205f899045441b15",
+    "scripts/waldo-offline-r1/source/offline-demo.js": "6bf8595d2f7471ab1d7206b81dea0363154e5c1f5638bc506086efce48473c12",
+    "scripts/waldo-offline-r1/source/offline-template.html": "530b77f292c2f4cf06cf2317c8d99025ba005277de7f7bdc04ab2fd208ca80ce",
+    "scripts/waldo-offline-r1/test_browser_offline.cjs": "625ebf003254c6dfb8361b51c133239e2912d5346920a1a59ec8951f2a9d4d0d",
+    "scripts/waldo-offline-r1/test_offline_shell.cjs": "1ef539a37257cda550e4ad86ced6fc9f1d0f651916331084414756c5d65faf3b",
+    "scripts/waldo-offline-r1/test_waldo_nonregression.js": "1e9fae0954b5f98b88ef69ee292054a833d57b0738e4c53f1ac6dd8a74481a8b",
+    "scripts/waldo-offline-r1/test_waldo_prototype.js": "9cb7f888f32ecc19b57545a30534cb3102a929db49eaae90e6c4ef98c66ca62a",
+    "scripts/waldo-offline-r1/tests/waldo_vm.cjs": "9aaba343f14af529e04c8a3a11c28c0ed1e4242cee8360bdf97837af5322911a"
+  }
+}

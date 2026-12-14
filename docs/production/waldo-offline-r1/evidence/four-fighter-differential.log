@@ -1,0 +1,11 @@
+PASS original RULES, MOVES, SKILLS and four-fighter practice modifiers are unchanged
+PASS all original fighters preserve explicit jab → cross → launcher links and their contact clocks
+PASS all original fighters retain paced rhythm damage, Focus gains and recovery
+PASS all original directional lights and heavies preserve mirrored contacts and reactions
+PASS all original fighters preserve four throw directions, crowd collision and landing recovery
+PASS all original two-slot specials preserve prerequisites, damage, meter and multi-contact timing
+PASS guard, whiff and cancellation paths remain unchanged for all original fighters
+PASS pause, hidden document and invalid deltas cannot change original simulation behavior
+PASS original Arena retry and street restoration preserve loadout, checkpoint and save isolation
+PASS existing earned progression values and saved allocations remain unchanged
+{"suite":"waldo-original-fighters-differential","passed":10,"traces":106,"failed":0,"baseline":"/tmp/waldo-r1-tests-p2l_7mbh/baseline"}

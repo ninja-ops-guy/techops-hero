@@ -1,0 +1,14 @@
+✔ single-file shell loads embedded exact services with no campaign, network, storage or extra timers (17.607696ms)
+✔ shell selection, focus refill and dogs use the real input and original Night step (176.153335ms)
+✔ shell pause and hidden-page suspension freeze the actual physics and companion clock (73.068179ms)
+✔ shell G & J performs exactly three contacts and returns to the same grappler (24.425947ms)
+✔ shell reset and exit retain only the chosen session loadout and restore the fixture (18.781704ms)
+✔ shell rendering is read-only and AI Arena uses the original opponent/physics loop (11.373824ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 482.688349

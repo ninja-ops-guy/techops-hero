@@ -1,0 +1,26 @@
+PASS mike special 1 has bounded contacts, actual damage and a focus cost
+PASS mike special 2 has bounded contacts, actual damage and a focus cost
+PASS k special 1 has bounded contacts, actual damage and a focus cost
+PASS k special 2 has bounded contacts, actual damage and a focus cost
+PASS iona special 1 has bounded contacts, actual damage and a focus cost
+PASS iona special 2 has bounded contacts, actual damage and a focus cost
+PASS felicia special 1 has bounded contacts, actual damage and a focus cost
+PASS felicia special 2 has bounded contacts, actual damage and a focus cost
+PASS character ownership in Living World resolves K and Felicia independently
+PASS learned special persists and another character cannot use it
+PASS locks, insufficient focus, pause, wrong posture and whiffs do not create free damage
+PASS Uzi cannot hit behind, across vertical floors or beyond its range
+PASS focus builds on real normal hits and blocks, caps, and drops on hurt
+PASS special multi-hit attacks respect the existing airborne juggle cap
+PASS confirmed multi-hit special terminated by air cap may gravity cancel without resetting the cap
+PASS gravity cancel still rejects a whiff and incomplete multi-hit attack
+PASS special slide cancels respect startup, focus, posture and one charge
+PASS gravity window accepts posture-valid specials and preserves rejected inputs
+PASS Uzi cover is checked at muzzle height for each contact and both facing directions
+PASS special buffer observes the existing late recovery window and captures direction once
+PASS buffered specials recheck focus and posture and are canceled by hurt or actor change
+PASS paused buffered input waits for combat clock and does not spend focus early
+PASS special-to-special buffer rechecks equipped move before spending
+PASS character passives affect only the appropriate actor and mechanic
+PASS practice skill catalog spends no points and keeps progression rewards excluded
+{"suite":"night-character-skills","checks":25}

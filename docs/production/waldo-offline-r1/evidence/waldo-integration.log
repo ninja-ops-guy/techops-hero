@@ -1,0 +1,44 @@
+✔ Waldo requires explicit offline enablement and a selected valid loadout (7.286211ms)
+✔ both alternatives occupy Special 1 exclusively; Special 2 and saved unlocks stay unavailable (6.426717ms)
+✔ Waldo loadout inspection is read-only and incompatible generic drills are not offered (2.395318ms)
+✔ forged or copied Lab states cannot acquire Waldo actions or replay a paid effect (4.632331ms)
+✔ binding rejects a forged Lab without an owned street checkpoint, including a cloned replacement world (3.477967ms)
+✔ replacing a marker on the same world cannot inherit the original Lab ownership (1.69433ms)
+✔ legacy Waldo district and locked campaign encounters cannot start the prototype (10.874414ms)
+✔ light and explicit grab use the recovered 100 ms reach and never deal pre-throw damage (8.454531ms)
+✔ light rechecks range and posture at contact, then retains full miss recovery (10.600151ms)
+✔ four throws preserve release delay, directional launches, baseline damage and +10 prototype Focus (10.790877ms)
+✔ Waldo heavy strikes preserve the recovered engine damage and directional move choices (11.328519ms)
+✔ air grapples keep the existing locked finisher and three-contact limit (2.740188ms)
+✔ both specials reject incomplete or invalid meter and debit exactly one full bar (3.440544ms)
+✔ Good Dogs lasts exactly 30,000 simulation ms, cannot stack and freezes while paused or hidden (107.774161ms)
+✔ Good Dogs emits no autonomous damage, and heavy whiffs or guards schedule no follow-up (35.385228ms)
+✔ a confirmed low heavy gets one coordinated two-dog event, no extra meter and no stun extension (9.458814ms)
+✔ dog assignments distinguish rising heavy, forward heavy and coordinated sweep (10.817898ms)
+✔ ordinary grapple and throw do not trigger a heavy-hit dog follow-up (6.248168ms)
+✔ hurt cancels a scheduled assist but retains the paid summon until its original expiry (6.146408ms)
+✔ dead, removed and same-id replacement targets cannot receive or redirect queued dog damage (19.232956ms)
+✔ dogs obey bounded travel, cover and expiry instead of granting a remote follow-up (22.188756ms)
+✔ dog assistance consumes the remaining air contact and cannot reset the three-hit cap (9.125662ms)
+✔ G & J requires a live front target and clear fire lane before charging the full bar (12.08483ms)
+✔ G & J has three exact contacts, one meter debit, complete recovery and no dog summon (6.834832ms)
+✔ G & J captures object identity at cast and never switches to another target (14.330597ms)
+✔ G & J rechecks cover, range and direction before each later contact (14.607001ms)
+✔ G & J interruptions stop remaining contacts and never refund or grant Focus (16.859711ms)
+✔ G & J cannot gravity-cancel its holster or recovery; original fighters retain confirmed-hit cancels (11.626144ms)
+✔ paused G & J cannot advance damage, choreography or remaining recovery (3.844196ms)
+✔ training reset cancels all transient specials while retaining the locked choice (6.248509ms)
+✔ Arena retry keeps the preselection, cancels transient effects and rejects stale result callbacks (4.791213ms)
+✔ KOs from Waldo specials award no campaign cash, kills, XP, saves or clock progression (12.415376ms)
+✔ checkpoint and leave restore the original street without retaining special state or loadout (8.478356ms)
+✔ replacing the current world cancels old pending damage and cannot restore another street (3.404296ms)
+✔ Waldo-specific poses share the #190 simulation clock and rendering cannot create contacts (5.903395ms)
+✔ reduced motion preserves Waldo contact articulation while removing decorative movement (2.951542ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 570.959228
