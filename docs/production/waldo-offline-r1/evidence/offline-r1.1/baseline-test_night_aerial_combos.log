@@ -1,0 +1,21 @@
+PASS down + light is a distinct quick aerial attack on keyboard and joystick
+PASS down light cannot strike above or outside its lower reach
+PASS down light hits grounded enemies below without launching or bouncing the player
+PASS Iona up + aerial kick pedals three contacts on the simulation clock
+PASS bicycle respects contacts already spent by previous air attacks
+PASS non-Iona retains the existing aerial kick and Iona ground-up retains rising kick
+PASS bicycle cannot farm grounded enemies or retarget a new victim between contacts
+PASS pause, interruption and leaving Iona viewpoint stop later contacts
+PASS multi-contact KO settles cash once and does not touch another enemy
+PASS buffered down-light preserves directional intent after aerial light recovery
+PASS pre-resolved throw poses never gain a duplicate delayed jab
+PASS actual Night physics: launch → jump → bicycle at 0.016s/frame
+PASS actual Night physics: launch → jump → light-bicycle at 0.016s/frame
+PASS actual Night physics: launch → jump → light-down at 0.016s/frame
+PASS actual Night physics: launch → jump → bicycle at 0.1s/frame
+PASS actual Night physics: launch → jump → light-bicycle at 0.1s/frame
+PASS actual Night physics: launch → jump → light-down at 0.1s/frame
+PASS actual Night physics: launch → jump → bicycle at 0.25s/frame
+PASS actual Night physics: launch → jump → light-bicycle at 0.25s/frame
+PASS actual Night physics: launch → jump → light-down at 0.25s/frame
+{"suite":"night-aerial-combos","passed":20,"failed":0}

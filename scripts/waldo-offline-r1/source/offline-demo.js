@@ -5,7 +5,8 @@
   'use strict';
   const $=id=>document.getElementById(id),C=TechOpsNightCombat,L=TechOpsCombatLab,W=TechOpsWaldoPrototype;
   const canvas=$('arena'),ctx=canvas.getContext('2d');
-  let selected=null,last=0,logSerial=0,rows=[],heldPointers=new Map();
+  let selected=null,last=0,logSerial=0,rows=[],observedCombat=null;
+  const heldPointers=new Map(),heldKeyboard=new Map(),heldButtonKeys=new Map();
   if(!W.enableOffline()){$('notice').textContent='Open the downloaded file locally, or serve it on localhost.';return;}
   function idleWorld(){return {district:'industrial',street:1,x:500,y:396,w:22,h:34,hp:100,face:1,onGround:true,
     vx:0,vy:0,enemies:[],platforms:[],cash:125,kills:2,cam:0,ifr:0,hitStop:0,dashT:0,dashCD:0,clear:false};}
@@ -31,6 +32,7 @@
     const mode=$('mode').value;
     if(!L.start(mode,'waldo',$('opponent').value,selected))return;
     C.state(NM);clearHeld();updateControls();
+    if(typeof innerWidth==='number'&&innerWidth<=850)canvas.closest('.stage')?.scrollIntoView({block:'start',behavior:'instant'});
     $('notice').textContent=mode==='training'?'Walk into reach. Light grabs; aim a direction after the hold. Fill Focus to try your special.':'Earn Focus with throws and heavy hits. Guard blocks forward heavies; a low heavy can open him up.';
   }
   function updateControls(){
@@ -55,17 +57,24 @@
   $('reset').onclick=()=>{if(L.resetTraining()){rows=[];logSerial=0;clearHeld();}};
   $('leave').onclick=()=>{L.leave();S.paused=false;clearHeld();updateControls();$('notice').textContent='Street fixture restored. Choose either special for a new session.';};
   $('pause').onclick=()=>{if(!L.active(NM))return;S.paused=!S.paused;clearHeld();updateControls();};
-  function clearHeld(){for(const k of Object.keys(keys))delete keys[k];joy.x=joy.y=0;heldPointers.clear();TechOpsNightInput.reset();}
+  function syncHeld(k){keys[k]=[...heldPointers.values(),...heldKeyboard.values(),...heldButtonKeys.values()].includes(k);}
+  function clearHeld(){for(const k of Object.keys(keys))delete keys[k];joy.x=joy.y=0;heldPointers.clear();heldKeyboard.clear();heldButtonKeys.clear();TechOpsNightInput.reset();}
   const movement={KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyK:'k'};
-  addEventListener('keydown',e=>{const k=movement[e.code];if(k&&!e.target.closest('select,input,textarea')){keys[k]=true;e.preventDefault();}});
-  addEventListener('keyup',e=>{const k=movement[e.code];if(k)keys[k]=false;});
+  addEventListener('keydown',e=>{const k=movement[e.code];if(k&&!e.target.closest('select,input,textarea')){heldKeyboard.set(e.code,k);syncHeld(k);e.preventDefault();}});
+  addEventListener('keyup',e=>{const k=movement[e.code];if(k){heldKeyboard.delete(e.code);syncHeld(k);}});
+  addEventListener('waldo-offline-button-key',e=>{const {code,key,down}=e.detail;if(down)heldButtonKeys.set(code,key);else heldButtonKeys.delete(code);syncHeld(key);});
   addEventListener('blur',clearHeld);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeld();});
   for(const b of document.querySelectorAll('[data-key]')){
-    b.onpointerdown=e=>{e.preventDefault();if(b.disabled)return;b.setPointerCapture(e.pointerId);heldPointers.set(e.pointerId,b.dataset.key);keys[b.dataset.key]=true;};
-    const release=e=>{const k=heldPointers.get(e.pointerId);heldPointers.delete(e.pointerId);if(k&&!Array.from(heldPointers.values()).includes(k))keys[k]=false;};
+    b.onpointerdown=e=>{e.preventDefault();if(b.disabled||e.button>0)return;b.setPointerCapture(e.pointerId);heldPointers.set(e.pointerId,b.dataset.key);syncHeld(b.dataset.key);};
+    const release=e=>{const k=heldPointers.get(e.pointerId);heldPointers.delete(e.pointerId);if(k)syncHeld(k);};
     b.onpointerup=release;b.onpointercancel=release;b.onlostpointercapture=release;
   }
-  for(const b of document.querySelectorAll('[data-action]'))b.onclick=()=>TechOpsNightInput.dispatch(b.dataset.action);
+  for(const b of document.querySelectorAll('[data-action]')){
+    // A second touch does not synthesize click. Pointerdown owns physical
+    // presses; native keyboard/assistive clicks have detail zero.
+    b.onpointerdown=e=>{if(b.disabled||e.button>0)return;e.preventDefault();TechOpsNightInput.dispatch(b.dataset.action);};
+    b.onclick=e=>{if(e&&e.detail!==0){e.preventDefault();return;}TechOpsNightInput.dispatch(b.dataset.action);};
+  }
   function text(value,x,y,color='#dce7ec',size=12,align='center'){ctx.fillStyle=color;ctx.font='600 '+size+'px system-ui';ctx.textAlign=align;ctx.fillText(value,x,y);}
   function marker(n,color,label,isPlayer){
     const cx=n.x+n.w/2-NM.cam,feet=n.y+n.h,face=n.face||-Math.sign(n.x-NM.x)||1;
@@ -83,6 +92,10 @@
   }
   function render(){
     const w=canvas.width,h=canvas.height,c=NM._nightCombat||{},a=c.attack,animation=W.animation(NM);
+    // Retry/reset replaces the combat state and restarts event IDs at one.
+    // Presentation history follows that identity without mutating simulation.
+    const identity=NM._nightCombat||null;
+    if(identity!==observedCombat){observedCombat=identity;rows=[];logSerial=0;}
     ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a121b';ctx.fillRect(0,0,w,h);
     ctx.strokeStyle='#1b2d3a';ctx.lineWidth=1;
     for(let x=0;x<w;x+=48){ctx.beginPath();ctx.moveTo(x,140);ctx.lineTo(x,430);ctx.stroke();}

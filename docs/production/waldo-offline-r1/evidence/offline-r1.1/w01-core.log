@@ -1,0 +1,22 @@
+✔ exclusive selection; invalid/midmatch switch rejected (1.129275ms)
+✔ both specials require exactly full threshold; G&J never activates dogs (0.366524ms)
+✔ 30,000 ms combat clock and no stacking (0.264694ms)
+✔ simulation timing invariant at 20/30/60/120hz (11.099427ms)
+✔ heavy windup positions dogs without damage or pending contact (0.931948ms)
+✔ whiff and guarded hit do not trigger companion (0.231752ms)
+✔ lights cannot issue dog commands (0.126586ms)
+✔ one hit-confirmed assist per attack with delay and target identity (0.197639ms)
+✔ late target contact can retry but expires (0.272869ms)
+✔ expiry cancels pending assist (0.313364ms)
+✔ down heavy positions both dogs; up heavy uses Manchez (0.409664ms)
+✔ movement is bounded, target-based and cannot teleport (0.217666ms)
+✔ companion contact requires actual horizontal and vertical proximity (0.237663ms)
+✔ world reset clears dogs, intent, pending, and timer (0.149709ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 113.726836

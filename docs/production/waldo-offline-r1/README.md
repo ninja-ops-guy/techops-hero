@@ -1,8 +1,8 @@
-# Waldo Combat Lab — approved R1 draft integration
+# Waldo Combat Lab — R1.1 offline qualification
 
 December 14, 2026. **Draft review only. Public release remains held.**
 
-The creator approved WALDO-OFFLINE-R1 for a separate integration branch and draft review PR after reviewing the offline packet. This approval permits the proposed repository changes below. Merge, deployment, public enablement, changes to protections, and final tuning/art approval remain held.
+The creator approved WALDO-OFFLINE-R1 for a separate integration branch and draft review PR after reviewing the offline packet. The subsequent instruction to proceed continues offline qualification and fixes on the isolated draft. R1.1 fixes the standalone controls and browser harness while retaining the five approved runtime files byte for byte. Merge, deployment, public enablement, changes to protections, and final tuning/art approval remain held.
 
 This branch is stacked on [PR #190](https://github.com/ninja-ops-guy/techops-hero/pull/190) at `a6b2ece12fc69cc0482b91ecaca564e8d4681d5e`, tree `97bb825051029f1aafaa1e43a0455f4717a9534b`. It inherits the four-fighter Combat Lab from [PR #187](https://github.com/ninja-ops-guy/techops-hero/pull/187) at `69327bc8b0b0339dcd0f4c1b68e61002407253bf`. Both heads were rechecked before preparing this draft. The five runtime files match the approved packet byte for byte.
 
@@ -19,6 +19,12 @@ The existing two-slot progression interface is retained. Waldo's selected altern
 
 The original Mike, K, Iona and Felicia `ROSTER`, `SKILLS`, `MOVES` and `RULES` tables remain intact. The adapter is disabled by default, rejects public browser origins, and requires ownership of the actual private Combat Lab session before binding. Fabricated or copied session markers are insufficient. The production entrypoint does not import or activate it.
 
+## R1.1 control fixes
+
+Real-browser checks exposed problems in the standalone shell. This follow-up preserves native Enter/Space button activation and matching key-release ownership, combines keyboard/pointer hold ownership, handles secondary-touch actions on pointerdown without duplicate clicks, resets event history when retry replaces the combat state, and fits the playfield plus 44 px controls into compact viewports. The browser harness now resolves the installed HTML correctly and waits for actual summon recovery before testing a heavy follow-up.
+
+The [browser qualification report](BROWSER-QUALIFICATION.md) records the reproduced failures, corrections, screenshots, source hashes and limits. No combat timing, damage, Focus cost, move table or progression value changed.
+
 ## Review locally
 
 Download [Waldo-Combat-Lab-Offline.html](Waldo-Combat-Lab-Offline.html) and open the local file. It is a self-contained mechanics/timing demonstration with geometric motion markers. It embeds the actual proposed services, existing input adapter and extracted Night physics step, and makes no network or browser-storage calls. It will not activate on a public host. This is not final Waldo or dog artwork.
@@ -32,7 +38,7 @@ Select Good Dogs or G & J, then enter Training or AI Arena. WASD/arrows move and
 | Root `night_combat.js`, `night_combat_lab.js`, `night_progression.js`, `night_move_visuals.js` | Four scoped service adaptations; exact approved bytes |
 | Root `night_waldo_prototype.js` | New, disabled-by-default Waldo module |
 | `scripts/waldo-offline-r1/` | Approved tests, fixture, four pinned baseline services, original demo sources, W01 core tests and the repository runner |
-| `scripts/waldo-offline-r1/source-binding.json` | Approved runtime, baseline, inherited dependency and support hashes |
+| `scripts/waldo-offline-r1/source-binding.json` | Approved runtime/baseline hashes, historical R1 support hashes and current qualified support hashes |
 | This directory | Offline HTML, ten animation work orders, source ledger and fresh integration evidence |
 
 No production entrypoint, runtime import, cache version, startup limit, workflow, release manifest, campaign owner or multiplayer path changes in this draft. Supporting tests are nested deliberately; the existing production gate does not automatically add them to its root test inventory.
@@ -45,7 +51,7 @@ Requirements: Python 3 and Node; the recorded run used Node v24.24.0. No package
 python3 scripts/waldo-offline-r1/run.py
 ```
 
-The runner first checks the five approved runtime hashes, the four pinned baseline services, all unchanged consumed test/dependency bytes, and the approved support files. It rebuilds the embedded HTML in memory and requires byte equality. It stages source in a temporary directory and writes fresh logs and a receipt to a separate temporary directory. Use `--output /absolute/new/directory` to choose a new evidence directory outside the checkout.
+The runner first checks the five approved runtime hashes, the four pinned baseline services, all unchanged consumed test/dependency bytes, and the current qualified support files. Historical R1 support hashes are retained separately to distinguish original approval from the shell follow-up. It rebuilds the embedded HTML in memory and requires byte equality. It stages source in a temporary directory and writes fresh logs and a receipt to a separate temporary directory. Use `--output /absolute/new/directory` to choose a new evidence directory outside the checkout.
 
 | Executed check | Result in the integration evidence |
 | --- | --- |
@@ -56,10 +62,19 @@ The runner first checks the five approved runtime hashes, the four pinned baseli
 | Reused deterministic W01 core | 14 tests passed |
 | Total process executions | 26 passed, zero failed |
 | Candidate JavaScript syntax, source stability and rebuilt HTML identity | Passed |
+| Real Chromium browser qualification | 42 applicable scenarios passed; 4 profiles; 2 desktop-only touch cases not applicable |
 
 The nine inherited scripts that report counts total 144 checks/groups per source; two older scripts report pass without a count. These counts overlap with specialized coverage and are not combined into an inflated unique-test total. The original inherited fixtures do not load Waldo; the differential replay enables it while checking all four original fighters.
 
-These results are local offline evidence, not a full production gate. The DOM/canvas stub does not establish browser rendering, layout or touch behavior. The prepared `test_browser_offline.cjs` requires an already installed Playwright/browser and remains unexecuted. Physical iPhone Safari, controllers, audible playback, frame pacing, final art and human balance review remain open. Historical PR #187/#190 browser and production results are not inherited as fresh Waldo qualification.
+The latest offline receipt is [evidence/offline-r1.1/receipt.json](evidence/offline-r1.1/receipt.json). Separate [real-browser evidence](evidence/browser-r1.1/result.json) covers desktop Chromium and emulated portrait, landscape and 568 × 320 touch viewports. It includes simultaneous touch, native keyboard buttons, pause, both specials, reset/retry and compact layout. The one public `finish(false)` Arena-result fixture is explicitly labelled; other scenarios use DOM input and read-only observations. Original R1 evidence is retained as historical evidence, including its then-unexecuted browser status.
+
+The browser harness requires an already installed Playwright/Chromium and runs locally without a server or download:
+
+```sh
+WALDO_BROWSER_EXECUTABLE=/absolute/path/to/chromium node scripts/waldo-offline-r1/test_browser_offline.cjs
+```
+
+Its HTML default now resolves correctly within the checkout. `WALDO_DEMO` may override that path; `WALDO_BROWSER_RESULT` selects a receipt location. Default results are written to a new temporary directory. This qualification establishes Chromium rendering and emulated input/layout, not physical iPhone Safari, controllers, audible playback, frame pacing, final art or human balance acceptance. Those remain open. Upstream historical qualification is not inherited as fresh Waldo evidence.
 
 ## Proposed tuning remains reviewable
 

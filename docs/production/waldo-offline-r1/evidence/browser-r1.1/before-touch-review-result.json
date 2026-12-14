@@ -1,0 +1,341 @@
+{
+  "results": [
+    {
+      "profile": {
+        "width": 390,
+        "height": 844
+      },
+      "db": {
+        "x": 65.65625,
+        "y": 341.3125,
+        "width": 39.671875,
+        "height": 44
+      },
+      "hb": {
+        "x": 264.5,
+        "y": 294.3125,
+        "width": 102.5,
+        "height": 44
+      },
+      "canvas": {
+        "x": 13,
+        "y": 91.734375,
+        "width": 364,
+        "height": 189.578125
+      },
+      "downHeld": {
+        "s": true
+      },
+      "afterTap": {
+        "keys": {
+          "s": true
+        },
+        "attack": null
+      },
+      "keysAfterAllReleased": {
+        "s": false
+      },
+      "inputEvents": [
+        {
+          "type": "pointerdown",
+          "target": "\u2193",
+          "pointerId": 6,
+          "x": 85.4921875,
+          "y": 363.3125
+        },
+        {
+          "type": "touchstart",
+          "target": "\u2193",
+          "touches": 1
+        },
+        {
+          "type": "pointerdown",
+          "target": "Heavy \u00b7 J",
+          "pointerId": 7,
+          "x": 315.75,
+          "y": 316.3125
+        },
+        {
+          "type": "touchstart",
+          "target": "Heavy \u00b7 J",
+          "touches": 2
+        },
+        {
+          "type": "pointerup",
+          "target": "Heavy \u00b7 J",
+          "pointerId": 7,
+          "x": 315.75,
+          "y": 316.3125
+        },
+        {
+          "type": "lostpointercapture",
+          "target": "Heavy \u00b7 J",
+          "pointerId": 7,
+          "x": 315.75,
+          "y": 316.3125
+        },
+        {
+          "type": "touchend",
+          "target": "Heavy \u00b7 J",
+          "touches": 1
+        },
+        {
+          "type": "pointerup",
+          "target": "\u2193",
+          "pointerId": 6,
+          "x": 85.4921875,
+          "y": 363.3125
+        },
+        {
+          "type": "lostpointercapture",
+          "target": "\u2193",
+          "pointerId": 6,
+          "x": 85.4921875,
+          "y": 363.3125
+        },
+        {
+          "type": "touchend",
+          "target": "\u2193",
+          "touches": 0
+        }
+      ],
+      "events": [
+        {
+          "type": "special",
+          "time": 133.2
+        },
+        {
+          "type": "waldo-summon",
+          "time": 133.2
+        }
+      ],
+      "horizontalOverflow": false,
+      "errors": []
+    },
+    {
+      "profile": {
+        "width": 844,
+        "height": 390
+      },
+      "db": {
+        "x": 82.65625,
+        "y": 171.578125,
+        "width": 46.671875,
+        "height": 44
+      },
+      "hb": {
+        "x": 403,
+        "y": 122.578125,
+        "width": 202,
+        "height": 44
+      },
+      "canvas": {
+        "x": 13,
+        "y": -320.453125,
+        "width": 818,
+        "height": 426.03125
+      },
+      "downHeld": {
+        "s": true
+      },
+      "afterTap": {
+        "keys": {
+          "s": true
+        },
+        "attack": null
+      },
+      "keysAfterAllReleased": {
+        "s": false
+      },
+      "inputEvents": [
+        {
+          "type": "pointerdown",
+          "target": "\u2193",
+          "pointerId": 6,
+          "x": 105.9921875,
+          "y": 193.578125
+        },
+        {
+          "type": "touchstart",
+          "target": "\u2193",
+          "touches": 1
+        },
+        {
+          "type": "pointerdown",
+          "target": "Heavy \u00b7 J",
+          "pointerId": 7,
+          "x": 504,
+          "y": 144.578125
+        },
+        {
+          "type": "touchstart",
+          "target": "Heavy \u00b7 J",
+          "touches": 2
+        },
+        {
+          "type": "pointerup",
+          "target": "Heavy \u00b7 J",
+          "pointerId": 7,
+          "x": 504,
+          "y": 144.578125
+        },
+        {
+          "type": "lostpointercapture",
+          "target": "Heavy \u00b7 J",
+          "pointerId": 7,
+          "x": 504,
+          "y": 144.578125
+        },
+        {
+          "type": "touchend",
+          "target": "Heavy \u00b7 J",
+          "touches": 1
+        },
+        {
+          "type": "pointerup",
+          "target": "\u2193",
+          "pointerId": 6,
+          "x": 105.9921875,
+          "y": 193.578125
+        },
+        {
+          "type": "lostpointercapture",
+          "target": "\u2193",
+          "pointerId": 6,
+          "x": 105.9921875,
+          "y": 193.578125
+        },
+        {
+          "type": "touchend",
+          "target": "\u2193",
+          "touches": 0
+        }
+      ],
+      "events": [
+        {
+          "type": "special",
+          "time": 133.20000000000002
+        },
+        {
+          "type": "waldo-summon",
+          "time": 133.20000000000002
+        }
+      ],
+      "horizontalOverflow": false,
+      "errors": []
+    },
+    {
+      "profile": {
+        "width": 568,
+        "height": 320
+      },
+      "db": {
+        "x": 82.65625,
+        "y": 131.3125,
+        "width": 46.671875,
+        "height": 44
+      },
+      "hb": {
+        "x": 311,
+        "y": 82.3125,
+        "width": 110,
+        "height": 44
+      },
+      "canvas": {
+        "x": 13,
+        "y": -216.96875,
+        "width": 542,
+        "height": 282.28125
+      },
+      "downHeld": {
+        "s": true
+      },
+      "afterTap": {
+        "keys": {
+          "s": true
+        },
+        "attack": null
+      },
+      "keysAfterAllReleased": {
+        "s": false
+      },
+      "inputEvents": [
+        {
+          "type": "pointerdown",
+          "target": "\u2193",
+          "pointerId": 6,
+          "x": 105.9921875,
+          "y": 153.3125
+        },
+        {
+          "type": "touchstart",
+          "target": "\u2193",
+          "touches": 1
+        },
+        {
+          "type": "pointerdown",
+          "target": "Heavy \u00b7 J",
+          "pointerId": 7,
+          "x": 366,
+          "y": 104.3125
+        },
+        {
+          "type": "touchstart",
+          "target": "Heavy \u00b7 J",
+          "touches": 2
+        },
+        {
+          "type": "pointerup",
+          "target": "Heavy \u00b7 J",
+          "pointerId": 7,
+          "x": 366,
+          "y": 104.3125
+        },
+        {
+          "type": "lostpointercapture",
+          "target": "Heavy \u00b7 J",
+          "pointerId": 7,
+          "x": 366,
+          "y": 104.3125
+        },
+        {
+          "type": "touchend",
+          "target": "Heavy \u00b7 J",
+          "touches": 1
+        },
+        {
+          "type": "pointerup",
+          "target": "\u2193",
+          "pointerId": 6,
+          "x": 105.9921875,
+          "y": 153.3125
+        },
+        {
+          "type": "lostpointercapture",
+          "target": "\u2193",
+          "pointerId": 6,
+          "x": 105.9921875,
+          "y": 153.3125
+        },
+        {
+          "type": "touchend",
+          "target": "\u2193",
+          "touches": 0
+        }
+      ],
+      "events": [
+        {
+          "type": "special",
+          "time": 116.69999999999999
+        },
+        {
+          "type": "waldo-summon",
+          "time": 116.69999999999999
+        }
+      ],
+      "horizontalOverflow": false,
+      "errors": []
+    }
+  ],
+  "original_local_html_path": null
+}

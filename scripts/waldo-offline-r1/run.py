@@ -43,7 +43,7 @@ def main():
         out.mkdir(parents=True, exist_ok=False)
     binding = json.loads((HERE / 'source-binding.json').read_text())
     expected = {}
-    for key in ['runtime_sha256', 'unchanged_checkout_sha256', 'approved_support_sha256']:
+    for key in ['runtime_sha256', 'unchanged_checkout_sha256', 'qualified_support_sha256']:
         expected.update(binding[key])
     expected.update({'scripts/waldo-offline-r1/baseline-pr190/' + name: value
                      for name, value in binding['baseline_services_sha256'].items()})
@@ -111,7 +111,7 @@ def main():
         'source_sha256': expected, 'results': results, 'syntax_checks': syntax,
         'source_stable': stable, 'embedded_demo_rebuilt_exactly': True,
         'summary': {'executions': len(results), 'failed': failed},
-        'browser': 'NOT RUN. DOM/canvas stub only. Browser/layout, physical-device, art/audio and full combined-release qualification remain open.',
+        'browser': 'This command runs the DOM/canvas stub only. The separate real-browser qualification and source binding are recorded in docs/production/waldo-offline-r1/evidence/browser-r1.1/result.json. Physical-device, final art/audio, tuning and combined-release qualification remain open.',
         'release': 'HOLD: draft integration only; no merge, deployment or public enablement approval.'
     }
     (out / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')

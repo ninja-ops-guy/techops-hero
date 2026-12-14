@@ -1,0 +1,65 @@
+{
+  "sha256": "9a1632ae8a6953bd292e11d300d29c294e5f0b100d2cb21937e51f6a8f253b8b",
+  "browser": "158.0.8127.0",
+  "cases": [
+    {
+      "name": "Focused Pause then Enter",
+      "paused": false,
+      "attack": {
+        "kind": "waldo-grab",
+        "actor": "waldo",
+        "action": "punch",
+        "entry": null,
+        "grounded": true,
+        "stage": 0,
+        "at": 16.69999999999999,
+        "hit": false,
+        "contactIndex": 0,
+        "connected": false,
+        "windup": 100,
+        "duration": 350,
+        "face": 1
+      },
+      "focus": "pause"
+    },
+    {
+      "name": "Focused Leave then Space",
+      "stillInLab": true,
+      "y": 376.65792576,
+      "onGround": false,
+      "focus": "leave"
+    },
+    {
+      "name": "Hold A plus Left, release only Left",
+      "xWithBoth": 637.630985864,
+      "keysAfterAliasRelease": {
+        "a": false
+      },
+      "xAfterRelease": 633.498559508,
+      "xWhileAStillHeld": 622.9579230927087
+    },
+    {
+      "name": "Arena public result and UI retry event log",
+      "fixture": "TechOpsCombatLab.finish(false) only",
+      "before": "0.10s \u00b7 whiff\n0.00s \u00b7 windup",
+      "priorSerial": 2,
+      "immediateAfterRetry": "0.10s \u00b7 whiff\n0.00s \u00b7 windup",
+      "afterNewAttack": "0.10s \u00b7 whiff\n0.00s \u00b7 windup",
+      "newEvents": [
+        {
+          "id": 1,
+          "type": "windup",
+          "time": 0
+        },
+        {
+          "id": 2,
+          "type": "whiff",
+          "time": 100
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "original_local_html_path": "/workspace/scratch/ebce052d81f2/integration-work/stage/docs/production/waldo-offline-r1/Waldo-Combat-Lab-Offline.html"
+}

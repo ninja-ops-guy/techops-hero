@@ -1,6 +1,6 @@
 {
-  "schema": 1,
-  "approval": "WALDO-OFFLINE-R1 approved for isolated draft integration branch and review PR only; merge, deployment, public enablement and final art/tuning remain held.",
+  "schema": 2,
+  "approval": "WALDO-OFFLINE-R1 approved for an isolated draft integration branch and review PR; subsequent Proceed continues offline qualification and fixes. Merge, deployment, public enablement and final art/tuning remain held.",
   "baseline_head": "a6b2ece12fc69cc0482b91ecaca564e8d4681d5e",
   "baseline_tree": "97bb825051029f1aafaa1e43a0455f4717a9534b",
   "approved_archive_sha256": "e134f3c59d8fe0566a89879e2ed31c6601c87a0d53b67dfab1ef0534e882b04d",
@@ -48,7 +48,8 @@
     "night_progression.js": "1258c2c5949764f2fd240f48155591613e425abf020c3e5d202de598fd3218a0",
     "night_move_visuals.js": "dcd46e94071eccbaf749dfa66c04a12493e2537d97ac1dba1a8e69a94850ba92"
   },
-  "approved_support_sha256": {
+  "revision": "R1.1 standalone controls and browser qualification; all five R1 runtime files remain byte-identical.",
+  "approved_r1_support_sha256": {
     "docs/production/waldo-offline-r1/WALDO-ANIMATION-WORK-ORDERS.md": "bd1637b64e7c55bcd89120d846f0cc4ca4b7a77914ab4aa5140228b305f56ddc",
     "docs/production/waldo-offline-r1/Waldo-Combat-Lab-Offline.html": "9a1632ae8a6953bd292e11d300d29c294e5f0b100d2cb21937e51f6a8f253b8b",
     "scripts/waldo-offline-r1/prior-w01/test-waldo-core.cjs": "b78cb294efe25f515702c229949221f54aef1e9474e4fd45c1eb2aba15189169",
@@ -56,6 +57,19 @@
     "scripts/waldo-offline-r1/source/offline-demo.js": "6bf8595d2f7471ab1d7206b81dea0363154e5c1f5638bc506086efce48473c12",
     "scripts/waldo-offline-r1/source/offline-template.html": "530b77f292c2f4cf06cf2317c8d99025ba005277de7f7bdc04ab2fd208ca80ce",
     "scripts/waldo-offline-r1/test_browser_offline.cjs": "625ebf003254c6dfb8361b51c133239e2912d5346920a1a59ec8951f2a9d4d0d",
+    "scripts/waldo-offline-r1/test_offline_shell.cjs": "1ef539a37257cda550e4ad86ced6fc9f1d0f651916331084414756c5d65faf3b",
+    "scripts/waldo-offline-r1/test_waldo_nonregression.js": "1e9fae0954b5f98b88ef69ee292054a833d57b0738e4c53f1ac6dd8a74481a8b",
+    "scripts/waldo-offline-r1/test_waldo_prototype.js": "9cb7f888f32ecc19b57545a30534cb3102a929db49eaae90e6c4ef98c66ca62a",
+    "scripts/waldo-offline-r1/tests/waldo_vm.cjs": "9aaba343f14af529e04c8a3a11c28c0ed1e4242cee8360bdf97837af5322911a"
+  },
+  "qualified_support_sha256": {
+    "docs/production/waldo-offline-r1/WALDO-ANIMATION-WORK-ORDERS.md": "bd1637b64e7c55bcd89120d846f0cc4ca4b7a77914ab4aa5140228b305f56ddc",
+    "docs/production/waldo-offline-r1/Waldo-Combat-Lab-Offline.html": "ead059f88d17d8cc0cb9bfcb015802fb3747b40f8f6599fc63424924ba67e4f9",
+    "scripts/waldo-offline-r1/prior-w01/test-waldo-core.cjs": "b78cb294efe25f515702c229949221f54aef1e9474e4fd45c1eb2aba15189169",
+    "scripts/waldo-offline-r1/prior-w01/waldo-core.cjs": "3afa5ec63830e207c3f2ccc36949f8179a1357bf924d7f52205f899045441b15",
+    "scripts/waldo-offline-r1/source/offline-demo.js": "7ba2f7f22ba74fe0f738f4cff1a5bc00bd5fb64118ca6a0e31967c4fcd153ea7",
+    "scripts/waldo-offline-r1/source/offline-template.html": "88c789677ac5f5ad5842013e74065916b06b0143b0d544ab1449401d67862306",
+    "scripts/waldo-offline-r1/test_browser_offline.cjs": "5d299586855dfa148b1cfcef71d94760d9c140185687cac4b742449863c145e8",
     "scripts/waldo-offline-r1/test_offline_shell.cjs": "1ef539a37257cda550e4ad86ced6fc9f1d0f651916331084414756c5d65faf3b",
     "scripts/waldo-offline-r1/test_waldo_nonregression.js": "1e9fae0954b5f98b88ef69ee292054a833d57b0738e4c53f1ac6dd8a74481a8b",
     "scripts/waldo-offline-r1/test_waldo_prototype.js": "9cb7f888f32ecc19b57545a30534cb3102a929db49eaae90e6c4ef98c66ca62a",

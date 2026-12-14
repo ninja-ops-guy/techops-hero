@@ -1,0 +1,11 @@
+PASS notes travel before contact, hit once per note and never refund focus
+PASS notes respect direction, vertical separation, walls and finite range
+PASS projectiles pause and disappear on hurt or actor replacement
+PASS missile locks one location, warns, then damages only its bounded area
+PASS moving out of a marked missile location avoids the impact
+PASS missile cancels on hurt, cannot fire airborne, and cannot borrow another actor
+PASS note contacts respect an existing finite airborne juggle
+PASS old saves retain original specials; learning and equipping alternatives persist
+PASS failed equip save rolls back the loadout; practice selection never writes progression
+PASS cat presentation uses full body geometry under the legacy hidden-body render pass
+{"suite":"felicia-specials","checks":10}

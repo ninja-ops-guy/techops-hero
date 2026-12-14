@@ -1,0 +1,40 @@
+{
+  "all_unchanged": true,
+  "files": [
+    {
+      "file": "night_combat.js",
+      "approved_sha256": "828743ee30559bb0c993dc1b84a789d03fab1c218b5cf4f31d4285f19faa79b6",
+      "candidate_sha256": "828743ee30559bb0c993dc1b84a789d03fab1c218b5cf4f31d4285f19faa79b6",
+      "integration_stage_sha256": "828743ee30559bb0c993dc1b84a789d03fab1c218b5cf4f31d4285f19faa79b6",
+      "unchanged": true
+    },
+    {
+      "file": "night_combat_lab.js",
+      "approved_sha256": "5fb39ddfbccd02f84ac60b723baec28c235100c5611ecda75f08c0fe5df73f5b",
+      "candidate_sha256": "5fb39ddfbccd02f84ac60b723baec28c235100c5611ecda75f08c0fe5df73f5b",
+      "integration_stage_sha256": "5fb39ddfbccd02f84ac60b723baec28c235100c5611ecda75f08c0fe5df73f5b",
+      "unchanged": true
+    },
+    {
+      "file": "night_progression.js",
+      "approved_sha256": "92255a4913a25fa59446428a88c633b2c41cf52597cd015c428dd3aff87ebe83",
+      "candidate_sha256": "92255a4913a25fa59446428a88c633b2c41cf52597cd015c428dd3aff87ebe83",
+      "integration_stage_sha256": "92255a4913a25fa59446428a88c633b2c41cf52597cd015c428dd3aff87ebe83",
+      "unchanged": true
+    },
+    {
+      "file": "night_move_visuals.js",
+      "approved_sha256": "26d2fd3d3f109e908509ac264bcb2f703a553ea33bc8a04fe7bf0f6740124f98",
+      "candidate_sha256": "26d2fd3d3f109e908509ac264bcb2f703a553ea33bc8a04fe7bf0f6740124f98",
+      "integration_stage_sha256": "26d2fd3d3f109e908509ac264bcb2f703a553ea33bc8a04fe7bf0f6740124f98",
+      "unchanged": true
+    },
+    {
+      "file": "night_waldo_prototype.js",
+      "approved_sha256": "e87c4324e260d073643d753e8326a82a9e4a19f8253999beb5d78035da67dd82",
+      "candidate_sha256": "e87c4324e260d073643d753e8326a82a9e4a19f8253999beb5d78035da67dd82",
+      "integration_stage_sha256": "e87c4324e260d073643d753e8326a82a9e4a19f8253999beb5d78035da67dd82",
+      "unchanged": true
+    }
+  ]
+}

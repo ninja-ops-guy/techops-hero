@@ -1,0 +1,1916 @@
+{
+  "scope": "Real local Chromium and DOM input; emulated viewports and touch; no physical-device, final-art, production, merge, or deployment clearance",
+  "started": "2026-12-14T20:50:50.598Z",
+  "demo": "/workspace/scratch/ebce052d81f2/qualification-work/candidate/docs/production/waldo-offline-r1/Waldo-Combat-Lab-Offline.html",
+  "resultPath": "/workspace/scratch/ebce052d81f2/qualification-work/browser-r1-1/result.json",
+  "timeout": 5000,
+  "profiles": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 900,
+      "touch": false,
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "name": "portrait-touch",
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "name": "landscape-touch",
+      "width": 844,
+      "height": 390,
+      "touch": true,
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "name": "small-landscape-touch",
+      "width": 568,
+      "height": 320,
+      "touch": true,
+      "pageErrors": [],
+      "externalRequests": []
+    }
+  ],
+  "cases": [
+    {
+      "profile": "desktop",
+      "name": "playfield and controls fit the compact viewport",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "canvas": {
+          "x": 65,
+          "y": 207.546875,
+          "width": 837,
+          "height": 435.9375,
+          "bottom": 643.484375,
+          "right": 902
+        },
+        "controls": {
+          "x": 65,
+          "y": 643.484375,
+          "width": 837,
+          "height": 127,
+          "bottom": 770.484375,
+          "right": 902
+        },
+        "stage": {
+          "x": 64,
+          "y": 154.296875,
+          "width": 839,
+          "height": 915.34375,
+          "bottom": 1069.640625,
+          "right": 903
+        },
+        "overflow": false,
+        "targets": [
+          {
+            "label": "↑",
+            "width": 46.671875,
+            "height": 44
+          },
+          {
+            "label": "←",
+            "width": 46.65625,
+            "height": 44
+          },
+          {
+            "label": "↓",
+            "width": 46.671875,
+            "height": 44
+          },
+          {
+            "label": "→",
+            "width": 46.671875,
+            "height": 44
+          },
+          {
+            "label": "Light / Grab · E",
+            "width": 208.328125,
+            "height": 44
+          },
+          {
+            "label": "Heavy · J",
+            "width": 208.328125,
+            "height": 44
+          },
+          {
+            "label": "Jump · Space",
+            "width": 208.328125,
+            "height": 44
+          },
+          {
+            "label": "Guard · K",
+            "width": 208.328125,
+            "height": 44
+          },
+          {
+            "label": "Special 1 · H",
+            "width": 208.328125,
+            "height": 44
+          }
+        ],
+        "screenshot": "/workspace/scratch/ebce052d81f2/qualification-work/browser-r1-1/browser-artifacts/desktop-playfield-fit.png"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "desktop",
+      "name": "native buttons preserve Enter and Space; pause freezes authoritative state",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "pausedTime": 483.29999999999995,
+        "dogsUntil": 30166.7,
+        "nativeActivations": [
+          "Pause: Enter",
+          "Resume: Space",
+          "Guard: Space hold/release",
+          "Aim down: Enter hold/release",
+          "Leave: Space"
+        ]
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "desktop",
+      "name": "gameplay Space release survives focus moving to a native button",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "releaseTarget": {
+          "tag": "BUTTON",
+          "id": "fill"
+        },
+        "onGround": true,
+        "jHeld": false,
+        "effectiveFocus": 0
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "desktop",
+      "name": "Good Dogs requires ready summon and confirms a directional heavy assist",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "input": "keyboard S plus mouse Heavy",
+        "events": [
+          {
+            "type": "special",
+            "time": 133.4
+          },
+          {
+            "type": "waldo-summon",
+            "time": 133.4
+          },
+          {
+            "type": "windup",
+            "time": 483.4
+          },
+          {
+            "type": "sweep",
+            "time": 583.4,
+            "damage": 16
+          },
+          {
+            "type": "waldo-assist",
+            "time": 1016.6999999999999,
+            "damage": 8
+          }
+        ],
+        "selected": "waldoGoodDogs"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "desktop",
+      "name": "G & J has three contacts, one debit, and complete recovery",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "targetHP": 99964,
+        "focus": 0,
+        "contacts": [
+          {
+            "id": 2,
+            "type": "waldo-g-and-j",
+            "time": 216.6,
+            "x": 733,
+            "y": 413,
+            "damage": 12,
+            "guarded": false
+          },
+          {
+            "id": 4,
+            "type": "waldo-g-and-j",
+            "time": 333.2,
+            "x": 742.1770442648191,
+            "y": 413,
+            "damage": 12,
+            "guarded": false
+          },
+          {
+            "id": 6,
+            "type": "waldo-g-and-j",
+            "time": 466.50000000000006,
+            "x": 751.5989168877082,
+            "y": 413,
+            "damage": 12,
+            "guarded": false
+          }
+        ],
+        "attack": null,
+        "selected": "waldoGJ"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "desktop",
+      "name": "keyboard aliases preserve independent hold ownership",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "xBefore": 644.1217211,
+        "xAfter": 619.846782032,
+        "finalKeys": {
+          "a": false
+        }
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "desktop",
+      "name": "simultaneous touch aim and Heavy dispatch exactly once",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "status": "not-applicable"
+    },
+    {
+      "profile": "desktop",
+      "name": "pointer cancellation, pause cleanup, and mixed ownership release",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "status": "not-applicable"
+    },
+    {
+      "profile": "desktop",
+      "name": "reset, leave, and reload retain one-special session boundaries",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "afterReset": {
+          "selected": "waldoGoodDogs",
+          "effectiveFocus": 0,
+          "targetHP": 100000
+        },
+        "restoredCash": 125,
+        "reloadedWithNoSelection": true
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "desktop",
+      "name": "Arena retry resets readout and preserves the preselected special",
+      "fixture": "TechOpsCombatLab.finish(false), solely to reach the existing Arena result boundary",
+      "input": "DOM input plus explicitly labelled public result fixture",
+      "evidence": {
+        "fixture": "Public TechOpsCombatLab.finish(false) sets a result boundary; no claim of organically completing Arena",
+        "before": "0.15s · whiff\n0.05s · windup",
+        "newReadout": "0.02s · windup",
+        "selected": "waldoGoodDogs"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "desktop",
+      "name": "reduced motion changes presentation without changing paused combat",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "pausedTime": 150.10000000000002,
+        "reduced": {
+          "x": 0,
+          "y": 0,
+          "lean": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "extension": 0.5245366912096168,
+          "crouch": 1.0480943145998745e-17,
+          "lift": 0,
+          "turn": 0
+        },
+        "normal": {
+          "x": 2.098146764838467,
+          "y": 4.6581969537772203e-17,
+          "lean": 0.031472201472577004,
+          "scaleX": 1,
+          "scaleY": 1,
+          "extension": 0.5245366912096168,
+          "crouch": 1.0480943145998745e-17,
+          "lift": 0,
+          "turn": 0
+        },
+        "qualification": "Checks proxy root weight transfer and authoritative state; final art and physical display motion remain unqualified"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "portrait-touch",
+      "name": "playfield and controls fit the compact viewport",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "canvas": {
+          "x": 13,
+          "y": 72.734375,
+          "width": 364,
+          "height": 189.578125,
+          "bottom": 262.3125,
+          "right": 377
+        },
+        "controls": {
+          "x": 13,
+          "y": 262.3125,
+          "width": 364,
+          "height": 191.375,
+          "bottom": 453.6875,
+          "right": 377
+        },
+        "stage": {
+          "x": 12,
+          "y": 0.234375,
+          "width": 366,
+          "height": 454.453125,
+          "bottom": 454.6875,
+          "right": 378
+        },
+        "overflow": false,
+        "targets": [
+          {
+            "label": "↑",
+            "width": 46,
+            "height": 44
+          },
+          {
+            "label": "←",
+            "width": 46,
+            "height": 44
+          },
+          {
+            "label": "↓",
+            "width": 46,
+            "height": 44
+          },
+          {
+            "label": "→",
+            "width": 46,
+            "height": 44
+          },
+          {
+            "label": "Light / Grab · E",
+            "width": 93,
+            "height": 55.1875
+          },
+          {
+            "label": "Heavy · J",
+            "width": 93,
+            "height": 55.1875
+          },
+          {
+            "label": "Jump · Space",
+            "width": 93,
+            "height": 44
+          },
+          {
+            "label": "Guard · K",
+            "width": 93,
+            "height": 44
+          },
+          {
+            "label": "Special 1 · H",
+            "width": 93,
+            "height": 55.1875
+          }
+        ],
+        "screenshot": "/workspace/scratch/ebce052d81f2/qualification-work/browser-r1-1/browser-artifacts/portrait-touch-playfield-fit.png"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "portrait-touch",
+      "name": "native buttons preserve Enter and Space; pause freezes authoritative state",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "pausedTime": 433.3,
+        "dogsUntil": 30133.3,
+        "nativeActivations": [
+          "Pause: Enter",
+          "Resume: Space",
+          "Guard: Space hold/release",
+          "Aim down: Enter hold/release",
+          "Leave: Space"
+        ]
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "portrait-touch",
+      "name": "gameplay Space release survives focus moving to a native button",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "releaseTarget": {
+          "tag": "BUTTON",
+          "id": "fill"
+        },
+        "onGround": true,
+        "jHeld": false,
+        "effectiveFocus": 0
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "portrait-touch",
+      "name": "Good Dogs requires ready summon and confirms a directional heavy assist",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "input": "keyboard S plus touch Heavy; true simultaneous touch is a separate case",
+        "events": [
+          {
+            "type": "special",
+            "time": 133.2
+          },
+          {
+            "type": "waldo-summon",
+            "time": 133.2
+          },
+          {
+            "type": "windup",
+            "time": 499.99999999999994
+          },
+          {
+            "type": "sweep",
+            "time": 599.9,
+            "damage": 16
+          },
+          {
+            "type": "waldo-assist",
+            "time": 1033.2,
+            "damage": 8
+          }
+        ],
+        "selected": "waldoGoodDogs"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "portrait-touch",
+      "name": "G & J has three contacts, one debit, and complete recovery",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "targetHP": 99964,
+        "focus": 0,
+        "contacts": [
+          {
+            "id": 2,
+            "type": "waldo-g-and-j",
+            "time": 250,
+            "x": 733,
+            "y": 413,
+            "damage": 12,
+            "guarded": false
+          },
+          {
+            "id": 4,
+            "type": "waldo-g-and-j",
+            "time": 366.70000000000005,
+            "x": 742.1752812128384,
+            "y": 413,
+            "damage": 12,
+            "guarded": false
+          },
+          {
+            "id": 6,
+            "type": "waldo-g-and-j",
+            "time": 500.0000000000001,
+            "x": 751.5983897341125,
+            "y": 413,
+            "damage": 12,
+            "guarded": false
+          }
+        ],
+        "attack": null,
+        "selected": "waldoGJ"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "portrait-touch",
+      "name": "keyboard aliases preserve independent hold ownership",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "xBefore": 644.104079372,
+        "xAfter": 615.2494183040001,
+        "finalKeys": {
+          "a": false
+        }
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "portrait-touch",
+      "name": "simultaneous touch aim and Heavy dispatch exactly once",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "inputEvents": [
+          {
+            "type": "pointerdown",
+            "target": "↓",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "↓",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerdown",
+            "target": "Heavy · J",
+            "pointerId": 7,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "Heavy · J",
+            "touches": 2,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerup",
+            "target": "Heavy · J",
+            "pointerId": 7,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "Heavy · J",
+            "pointerId": 7,
+            "isTrusted": true
+          },
+          {
+            "type": "touchend",
+            "target": "Heavy · J",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerup",
+            "target": "↓",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "↓",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "touchend",
+            "target": "↓",
+            "touches": 0,
+            "isTrusted": true
+          }
+        ],
+        "events": [
+          {
+            "type": "special",
+            "time": 166.70000000000002
+          },
+          {
+            "type": "waldo-summon",
+            "time": 166.70000000000002
+          },
+          {
+            "type": "windup",
+            "time": 700
+          },
+          {
+            "type": "sweep",
+            "time": 800.1,
+            "damage": 16
+          },
+          {
+            "type": "waldo-assist",
+            "time": 1233.5,
+            "damage": 8
+          }
+        ],
+        "screenshot": "/workspace/scratch/ebce052d81f2/qualification-work/browser-r1-1/browser-artifacts/portrait-touch-touch-controls.png"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "portrait-touch",
+      "name": "pointer cancellation, pause cleanup, and mixed ownership release",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "finalKeys": {
+          "a": false
+        },
+        "inputEvents": [
+          {
+            "type": "pointerdown",
+            "target": "↓",
+            "pointerId": 4,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "↓",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointercancel",
+            "target": "↓",
+            "pointerId": 4,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "↓",
+            "pointerId": 4,
+            "isTrusted": true
+          },
+          {
+            "type": "touchcancel",
+            "target": "↓",
+            "touches": 0,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerdown",
+            "target": "↓",
+            "pointerId": 5,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "↓",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "click",
+            "target": "Pause",
+            "pointerId": -1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerup",
+            "target": "↓",
+            "pointerId": 5,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "↓",
+            "pointerId": 5,
+            "isTrusted": true
+          },
+          {
+            "type": "touchend",
+            "target": "↓",
+            "touches": 0,
+            "isTrusted": true
+          },
+          {
+            "type": "click",
+            "target": "Choose one specialGood Dogs1 full bar · 30 secondsHeavy-hit follow-ups",
+            "pointerId": 5,
+            "isTrusted": true
+          },
+          {
+            "type": "click",
+            "target": "Resume",
+            "pointerId": -1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerdown",
+            "target": "←",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "←",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerup",
+            "target": "←",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "←",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "touchend",
+            "target": "←",
+            "touches": 0,
+            "isTrusted": true
+          },
+          {
+            "type": "click",
+            "target": "←",
+            "pointerId": 6,
+            "isTrusted": true
+          }
+        ]
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "portrait-touch",
+      "name": "reset, leave, and reload retain one-special session boundaries",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "afterReset": {
+          "selected": "waldoGoodDogs",
+          "effectiveFocus": 0,
+          "targetHP": 100000
+        },
+        "restoredCash": 125,
+        "reloadedWithNoSelection": true
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "portrait-touch",
+      "name": "Arena retry resets readout and preserves the preselected special",
+      "fixture": "TechOpsCombatLab.finish(false), solely to reach the existing Arena result boundary",
+      "input": "DOM input plus explicitly labelled public result fixture",
+      "evidence": {
+        "fixture": "Public TechOpsCombatLab.finish(false) sets a result boundary; no claim of organically completing Arena",
+        "before": "0.12s · whiff\n0.02s · windup",
+        "newReadout": "0.02s · windup",
+        "selected": "waldoGoodDogs"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "portrait-touch",
+      "name": "reduced motion changes presentation without changing paused combat",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "pausedTime": 150,
+        "reduced": {
+          "x": 0,
+          "y": 0,
+          "lean": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "extension": 0.5218120270473323,
+          "crouch": 1.054100466841042e-17,
+          "lift": 0,
+          "turn": 0
+        },
+        "normal": {
+          "x": 2.0872481081893293,
+          "y": 4.684890963737965e-17,
+          "lean": 0.03130872162283994,
+          "scaleX": 1,
+          "scaleY": 1,
+          "extension": 0.5218120270473323,
+          "crouch": 1.054100466841042e-17,
+          "lift": 0,
+          "turn": 0
+        },
+        "qualification": "Checks proxy root weight transfer and authoritative state; final art and physical display motion remain unqualified"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "landscape-touch",
+      "name": "playfield and controls fit the compact viewport",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "canvas": {
+          "x": 13,
+          "y": 41.296875,
+          "width": 818,
+          "height": 236,
+          "bottom": 277.296875,
+          "right": 831
+        },
+        "controls": {
+          "x": 13,
+          "y": 277.296875,
+          "width": 818,
+          "height": 107,
+          "bottom": 384.296875,
+          "right": 831
+        },
+        "stage": {
+          "x": 12,
+          "y": 6.296875,
+          "width": 820,
+          "height": 379,
+          "bottom": 385.296875,
+          "right": 832
+        },
+        "overflow": false,
+        "targets": [
+          {
+            "label": "↑",
+            "width": 44.671875,
+            "height": 44
+          },
+          {
+            "label": "←",
+            "width": 44.65625,
+            "height": 44
+          },
+          {
+            "label": "↓",
+            "width": 44.671875,
+            "height": 44
+          },
+          {
+            "label": "→",
+            "width": 44.671875,
+            "height": 44
+          },
+          {
+            "label": "Light / Grab · E",
+            "width": 211.328125,
+            "height": 44
+          },
+          {
+            "label": "Heavy · J",
+            "width": 211.328125,
+            "height": 44
+          },
+          {
+            "label": "Jump · Space",
+            "width": 211.328125,
+            "height": 44
+          },
+          {
+            "label": "Guard · K",
+            "width": 211.328125,
+            "height": 44
+          },
+          {
+            "label": "Special 1 · H",
+            "width": 211.328125,
+            "height": 44
+          }
+        ],
+        "screenshot": "/workspace/scratch/ebce052d81f2/qualification-work/browser-r1-1/browser-artifacts/landscape-touch-playfield-fit.png"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "landscape-touch",
+      "name": "native buttons preserve Enter and Space; pause freezes authoritative state",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "pausedTime": 483.3,
+        "dogsUntil": 30166.7,
+        "nativeActivations": [
+          "Pause: Enter",
+          "Resume: Space",
+          "Guard: Space hold/release",
+          "Aim down: Enter hold/release",
+          "Leave: Space"
+        ]
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "landscape-touch",
+      "name": "gameplay Space release survives focus moving to a native button",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "releaseTarget": {
+          "tag": "BUTTON",
+          "id": "fill"
+        },
+        "onGround": true,
+        "jHeld": false,
+        "effectiveFocus": 0
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "landscape-touch",
+      "name": "Good Dogs requires ready summon and confirms a directional heavy assist",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "input": "keyboard S plus touch Heavy; true simultaneous touch is a separate case",
+        "events": [
+          {
+            "type": "special",
+            "time": 150
+          },
+          {
+            "type": "waldo-summon",
+            "time": 150
+          },
+          {
+            "type": "windup",
+            "time": 516.6
+          },
+          {
+            "type": "sweep",
+            "time": 616.6,
+            "damage": 16
+          },
+          {
+            "type": "waldo-assist",
+            "time": 1049.9,
+            "damage": 8
+          }
+        ],
+        "selected": "waldoGoodDogs"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "landscape-touch",
+      "name": "G & J has three contacts, one debit, and complete recovery",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "targetHP": 99964,
+        "focus": 0,
+        "contacts": [
+          {
+            "id": 2,
+            "type": "waldo-g-and-j",
+            "time": 283.3,
+            "x": 733,
+            "y": 413,
+            "damage": 12,
+            "guarded": false
+          },
+          {
+            "id": 4,
+            "type": "waldo-g-and-j",
+            "time": 399.90000000000003,
+            "x": 742.1752812128383,
+            "y": 413,
+            "damage": 12,
+            "guarded": false
+          },
+          {
+            "id": 6,
+            "type": "waldo-g-and-j",
+            "time": 533.1999999999999,
+            "x": 751.599622990442,
+            "y": 413,
+            "damage": 12,
+            "guarded": false
+          }
+        ],
+        "attack": null,
+        "selected": "waldoGJ"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "landscape-touch",
+      "name": "keyboard aliases preserve independent hold ownership",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "xBefore": 644.104100576,
+        "xAfter": 615.2767995080001,
+        "finalKeys": {
+          "a": false
+        }
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "landscape-touch",
+      "name": "simultaneous touch aim and Heavy dispatch exactly once",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "inputEvents": [
+          {
+            "type": "pointerdown",
+            "target": "↓",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "↓",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerdown",
+            "target": "Heavy · J",
+            "pointerId": 7,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "Heavy · J",
+            "touches": 2,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerup",
+            "target": "Heavy · J",
+            "pointerId": 7,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "Heavy · J",
+            "pointerId": 7,
+            "isTrusted": true
+          },
+          {
+            "type": "touchend",
+            "target": "Heavy · J",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerup",
+            "target": "↓",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "↓",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "touchend",
+            "target": "↓",
+            "touches": 0,
+            "isTrusted": true
+          }
+        ],
+        "events": [
+          {
+            "type": "special",
+            "time": 133.40000000000003
+          },
+          {
+            "type": "waldo-summon",
+            "time": 133.40000000000003
+          },
+          {
+            "type": "windup",
+            "time": 600.0000000000001
+          },
+          {
+            "type": "sweep",
+            "time": 700.0000000000001,
+            "damage": 16
+          },
+          {
+            "type": "waldo-assist",
+            "time": 1133.3000000000002,
+            "damage": 8
+          }
+        ],
+        "screenshot": "/workspace/scratch/ebce052d81f2/qualification-work/browser-r1-1/browser-artifacts/landscape-touch-touch-controls.png"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "landscape-touch",
+      "name": "pointer cancellation, pause cleanup, and mixed ownership release",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "finalKeys": {
+          "a": false
+        },
+        "inputEvents": [
+          {
+            "type": "pointerdown",
+            "target": "↓",
+            "pointerId": 4,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "↓",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointercancel",
+            "target": "↓",
+            "pointerId": 4,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "↓",
+            "pointerId": 4,
+            "isTrusted": true
+          },
+          {
+            "type": "touchcancel",
+            "target": "↓",
+            "touches": 0,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerdown",
+            "target": "↓",
+            "pointerId": 5,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "↓",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "click",
+            "target": "Pause",
+            "pointerId": -1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerup",
+            "target": "↓",
+            "pointerId": 5,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "↓",
+            "pointerId": 5,
+            "isTrusted": true
+          },
+          {
+            "type": "touchend",
+            "target": "↓",
+            "touches": 0,
+            "isTrusted": true
+          },
+          {
+            "type": "click",
+            "target": "Move / aim: WASD or arrows. Light: E or G. Heavy: J. Jump: Space. Guar",
+            "pointerId": 5,
+            "isTrusted": true
+          },
+          {
+            "type": "click",
+            "target": "Resume",
+            "pointerId": -1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerdown",
+            "target": "←",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "←",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerup",
+            "target": "←",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "←",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "touchend",
+            "target": "←",
+            "touches": 0,
+            "isTrusted": true
+          },
+          {
+            "type": "click",
+            "target": "←",
+            "pointerId": 6,
+            "isTrusted": true
+          }
+        ]
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "landscape-touch",
+      "name": "reset, leave, and reload retain one-special session boundaries",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "afterReset": {
+          "selected": "waldoGoodDogs",
+          "effectiveFocus": 0,
+          "targetHP": 100000
+        },
+        "restoredCash": 125,
+        "reloadedWithNoSelection": true
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "landscape-touch",
+      "name": "Arena retry resets readout and preserves the preselected special",
+      "fixture": "TechOpsCombatLab.finish(false), solely to reach the existing Arena result boundary",
+      "input": "DOM input plus explicitly labelled public result fixture",
+      "evidence": {
+        "fixture": "Public TechOpsCombatLab.finish(false) sets a result boundary; no claim of organically completing Arena",
+        "before": "0.13s · whiff\n0.02s · windup",
+        "newReadout": "0.02s · windup",
+        "selected": "waldoGoodDogs"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "landscape-touch",
+      "name": "reduced motion changes presentation without changing paused combat",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "pausedTime": 233.3,
+        "reduced": {
+          "x": 0,
+          "y": 0,
+          "lean": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "extension": 0.5218120270473315,
+          "crouch": 1.0541004668410437e-17,
+          "lift": 0,
+          "turn": 0
+        },
+        "normal": {
+          "x": 2.087248108189326,
+          "y": 4.684890963737973e-17,
+          "lean": 0.03130872162283989,
+          "scaleX": 1,
+          "scaleY": 1,
+          "extension": 0.5218120270473315,
+          "crouch": 1.0541004668410437e-17,
+          "lift": 0,
+          "turn": 0
+        },
+        "qualification": "Checks proxy root weight transfer and authoritative state; final art and physical display motion remain unqualified"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "small-landscape-touch",
+      "name": "playfield and controls fit the compact viewport",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "canvas": {
+          "x": 13,
+          "y": 40.78125,
+          "width": 542,
+          "height": 166,
+          "bottom": 206.78125,
+          "right": 555
+        },
+        "controls": {
+          "x": 13,
+          "y": 206.78125,
+          "width": 542,
+          "height": 107,
+          "bottom": 313.78125,
+          "right": 555
+        },
+        "stage": {
+          "x": 12,
+          "y": 5.78125,
+          "width": 544,
+          "height": 309,
+          "bottom": 314.78125,
+          "right": 556
+        },
+        "overflow": false,
+        "targets": [
+          {
+            "label": "↑",
+            "width": 44.671875,
+            "height": 44
+          },
+          {
+            "label": "←",
+            "width": 44.65625,
+            "height": 44
+          },
+          {
+            "label": "↓",
+            "width": 44.671875,
+            "height": 44
+          },
+          {
+            "label": "→",
+            "width": 44.671875,
+            "height": 44
+          },
+          {
+            "label": "Light / Grab · E",
+            "width": 119.328125,
+            "height": 44
+          },
+          {
+            "label": "Heavy · J",
+            "width": 119.328125,
+            "height": 44
+          },
+          {
+            "label": "Jump · Space",
+            "width": 119.34375,
+            "height": 44
+          },
+          {
+            "label": "Guard · K",
+            "width": 119.328125,
+            "height": 44
+          },
+          {
+            "label": "Special 1 · H",
+            "width": 119.328125,
+            "height": 44
+          }
+        ],
+        "screenshot": "/workspace/scratch/ebce052d81f2/qualification-work/browser-r1-1/browser-artifacts/small-landscape-touch-playfield-fit.png"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "small-landscape-touch",
+      "name": "native buttons preserve Enter and Space; pause freezes authoritative state",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "pausedTime": 416.70000000000005,
+        "dogsUntil": 30116.7,
+        "nativeActivations": [
+          "Pause: Enter",
+          "Resume: Space",
+          "Guard: Space hold/release",
+          "Aim down: Enter hold/release",
+          "Leave: Space"
+        ]
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "small-landscape-touch",
+      "name": "gameplay Space release survives focus moving to a native button",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "releaseTarget": {
+          "tag": "BUTTON",
+          "id": "fill"
+        },
+        "onGround": true,
+        "jHeld": false,
+        "effectiveFocus": 0
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "small-landscape-touch",
+      "name": "Good Dogs requires ready summon and confirms a directional heavy assist",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "input": "keyboard S plus touch Heavy; true simultaneous touch is a separate case",
+        "events": [
+          {
+            "type": "special",
+            "time": 166.70000000000002
+          },
+          {
+            "type": "waldo-summon",
+            "time": 166.70000000000002
+          },
+          {
+            "type": "windup",
+            "time": 566.6000000000001
+          },
+          {
+            "type": "sweep",
+            "time": 666.6000000000001,
+            "damage": 16
+          },
+          {
+            "type": "waldo-assist",
+            "time": 1099.9000000000003,
+            "damage": 8
+          }
+        ],
+        "selected": "waldoGoodDogs"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "small-landscape-touch",
+      "name": "G & J has three contacts, one debit, and complete recovery",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "targetHP": 99964,
+        "focus": 0,
+        "contacts": [
+          {
+            "id": 2,
+            "type": "waldo-g-and-j",
+            "time": 250.10000000000002,
+            "x": 733,
+            "y": 413,
+            "damage": 12,
+            "guarded": false
+          },
+          {
+            "id": 4,
+            "type": "waldo-g-and-j",
+            "time": 366.79999999999995,
+            "x": 742.1770442648191,
+            "y": 413,
+            "damage": 12,
+            "guarded": false
+          },
+          {
+            "id": 6,
+            "type": "waldo-g-and-j",
+            "time": 483.5,
+            "x": 751.3558478126346,
+            "y": 413,
+            "damage": 12,
+            "guarded": false
+          }
+        ],
+        "attack": null,
+        "selected": "waldoGJ"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "small-landscape-touch",
+      "name": "keyboard aliases preserve independent hold ownership",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "xBefore": 644.104058168,
+        "xAfter": 619.8185171000001,
+        "finalKeys": {
+          "a": false
+        }
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "small-landscape-touch",
+      "name": "simultaneous touch aim and Heavy dispatch exactly once",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "inputEvents": [
+          {
+            "type": "pointerdown",
+            "target": "↓",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "↓",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerdown",
+            "target": "Heavy · J",
+            "pointerId": 7,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "Heavy · J",
+            "touches": 2,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerup",
+            "target": "Heavy · J",
+            "pointerId": 7,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "Heavy · J",
+            "pointerId": 7,
+            "isTrusted": true
+          },
+          {
+            "type": "touchend",
+            "target": "Heavy · J",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerup",
+            "target": "↓",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "↓",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "touchend",
+            "target": "↓",
+            "touches": 0,
+            "isTrusted": true
+          }
+        ],
+        "events": [
+          {
+            "type": "special",
+            "time": 183.29999999999998
+          },
+          {
+            "type": "waldo-summon",
+            "time": 183.29999999999998
+          },
+          {
+            "type": "windup",
+            "time": 683.3000000000001
+          },
+          {
+            "type": "sweep",
+            "time": 783.3000000000001,
+            "damage": 16
+          },
+          {
+            "type": "waldo-assist",
+            "time": 1216.6000000000001,
+            "damage": 8
+          }
+        ],
+        "screenshot": "/workspace/scratch/ebce052d81f2/qualification-work/browser-r1-1/browser-artifacts/small-landscape-touch-touch-controls.png"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "small-landscape-touch",
+      "name": "pointer cancellation, pause cleanup, and mixed ownership release",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "finalKeys": {
+          "a": false
+        },
+        "inputEvents": [
+          {
+            "type": "pointerdown",
+            "target": "↓",
+            "pointerId": 4,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "↓",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointercancel",
+            "target": "↓",
+            "pointerId": 4,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "↓",
+            "pointerId": 4,
+            "isTrusted": true
+          },
+          {
+            "type": "touchcancel",
+            "target": "↓",
+            "touches": 0,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerdown",
+            "target": "↓",
+            "pointerId": 5,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "↓",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "click",
+            "target": "Pause",
+            "pointerId": -1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerup",
+            "target": "↓",
+            "pointerId": 5,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "↓",
+            "pointerId": 5,
+            "isTrusted": true
+          },
+          {
+            "type": "touchend",
+            "target": "↓",
+            "touches": 0,
+            "isTrusted": true
+          },
+          {
+            "type": "click",
+            "target": "Move / aim: WASD or arrows. Light: E or G. Heavy: J. Jump: Space. Guar",
+            "pointerId": 5,
+            "isTrusted": true
+          },
+          {
+            "type": "click",
+            "target": "Resume",
+            "pointerId": -1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerdown",
+            "target": "←",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "touchstart",
+            "target": "←",
+            "touches": 1,
+            "isTrusted": true
+          },
+          {
+            "type": "pointerup",
+            "target": "←",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "lostpointercapture",
+            "target": "←",
+            "pointerId": 6,
+            "isTrusted": true
+          },
+          {
+            "type": "touchend",
+            "target": "←",
+            "touches": 0,
+            "isTrusted": true
+          },
+          {
+            "type": "click",
+            "target": "←",
+            "pointerId": 6,
+            "isTrusted": true
+          }
+        ]
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "small-landscape-touch",
+      "name": "reset, leave, and reload retain one-special session boundaries",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "afterReset": {
+          "selected": "waldoGoodDogs",
+          "effectiveFocus": 0,
+          "targetHP": 100000
+        },
+        "restoredCash": 125,
+        "reloadedWithNoSelection": true
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "small-landscape-touch",
+      "name": "Arena retry resets readout and preserves the preselected special",
+      "fixture": "TechOpsCombatLab.finish(false), solely to reach the existing Arena result boundary",
+      "input": "DOM input plus explicitly labelled public result fixture",
+      "evidence": {
+        "fixture": "Public TechOpsCombatLab.finish(false) sets a result boundary; no claim of organically completing Arena",
+        "before": "0.20s · whiff\n0.10s · windup",
+        "newReadout": "0.02s · windup",
+        "selected": "waldoGoodDogs"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    {
+      "profile": "small-landscape-touch",
+      "name": "reduced motion changes presentation without changing paused combat",
+      "fixture": null,
+      "input": "DOM input only; read-only simulation observations",
+      "evidence": {
+        "pausedTime": 183.3,
+        "reduced": {
+          "x": 0,
+          "y": 0,
+          "lean": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "extension": 0.5218120270473333,
+          "crouch": 1.0541004668410397e-17,
+          "lift": 0,
+          "turn": 0
+        },
+        "normal": {
+          "x": 2.0872481081893333,
+          "y": 4.684890963737955e-17,
+          "lean": 0.03130872162284,
+          "scaleX": 1,
+          "scaleY": 1,
+          "extension": 0.5218120270473333,
+          "crouch": 1.0541004668410397e-17,
+          "lift": 0,
+          "turn": 0
+        },
+        "qualification": "Checks proxy root weight transfer and authoritative state; final art and physical display motion remain unqualified"
+      },
+      "status": "pass",
+      "pageErrors": [],
+      "externalRequests": []
+    }
+  ],
+  "demoSHA256": "ead059f88d17d8cc0cb9bfcb015802fb3747b40f8f6599fc63424924ba67e4f9",
+  "harnessSHA256": "5d299586855dfa148b1cfcef71d94760d9c140185687cac4b742449863c145e8",
+  "browserExecutable": "/workspace/scratch/5eb12af3aaf1/browser-runtime/chromium",
+  "browserExecutableSHA256": "78af8b346e62fd075f14f898754c867a217302095cac0efb5560f9307aff3121",
+  "browserVersion": "158.0.8127.0",
+  "finished": "2026-12-14T20:51:25.478Z",
+  "passed": 42,
+  "failed": 0,
+  "notApplicable": 2,
+  "demoSHA256After": "ead059f88d17d8cc0cb9bfcb015802fb3747b40f8f6599fc63424924ba67e4f9",
+  "sourceStable": true
+}

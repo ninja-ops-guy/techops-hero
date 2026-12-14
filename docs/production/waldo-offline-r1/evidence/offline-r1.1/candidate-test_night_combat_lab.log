@@ -1,0 +1,16 @@
+PASS entry requires a safe street, no pending attack, and valid mode
+PASS training uses baseline modifiers and cannot earn combat or clear rewards
+PASS checkpoint and exit restore street without practice health, kills or cash
+PASS arena finish is once-only and retry produces a fresh opponent
+PASS roster uses bounded distinct practice attributes and rejects invented actors
+PASS combat identity unlocks only Iona bicycle and selected arena opponent persists on retry
+PASS entry refuses special modes without altering them
+PASS street Focus, enemy timers and follow-up survive practice and independent checkpoint reads
+PASS retries retain the chosen special, clear transient state and ignore stale result buttons
+PASS replacing the current world cannot expose or restore a different street
+PASS reset clears motion and stale actions and puts a stationary dummy in jab range
+PASS campaign equipment and reward hooks stay outside practice, even on a KO
+PASS the left edge keeps punch available instead of opening Charger travel
+PASS a wall impact and landing in the same frame count as two contacts
+PASS a finished run, knockout or social scene cannot enter the lab
+{"suite":"night-combat-lab","checks":15}

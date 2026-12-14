@@ -1,0 +1,13 @@
+PASS level thresholds, multiple levels, cap and finite point budgets
+PASS same encounter cannot award twice across JSON reload; streets remain distinct
+PASS costs, prerequisites, caps and skills cannot overspend
+PASS bad saves fail closed, including forged overspend and premature jumps
+PASS jump upgrades give bounded third/fourth jumps and never auto-repeat
+PASS save failure rolls allocations back and preserves old XP
+PASS day/dogs/Sector04 are isolated and legacy saves preserve baseline
+PASS real contact receives strength and dexterity; combo window and dash skill apply
+PASS KO and street-clear rewards persist once with actual street number
+PASS quiet and unfinished chapters give no XP; completed dangerous chapters reward once
+PASS failed XP save is retryable without minting duplicate rewards
+PASS walking off an edge consumes the ground jump after grace expires
+{"suite":"night-progression","checks":12}

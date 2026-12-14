@@ -9,7 +9,7 @@ December 14, 2026. This public ledger preserves source identities without exposi
 | [PR #187: four-fighter Combat Lab](https://github.com/ninja-ops-guy/techops-hero/pull/187) | `69327bc8b0b0339dcd0f4c1b68e61002407253bf` | `e7d8974643601d3c92fb6d623a73f41d0e78cb71` |
 | [PR #190: motion, progression and K transparency](https://github.com/ninja-ops-guy/techops-hero/pull/190) | `a6b2ece12fc69cc0482b91ecaca564e8d4681d5e` | `97bb825051029f1aafaa1e43a0455f4717a9534b` |
 
-#190 is the exact integration parent. Its Combat Lab and progression services inherit #187 unchanged. Its combat links and four-phase animation sampler provide the adaptation contract. The new branch does not move either predecessor ref.
+#190 is the exact upstream base for R1. The R1.1 shell-qualification follow-up descends from the published R1 commit `4b700c8f03805de5f87f81bbd53d50e7371623d8`. Its Combat Lab and progression services inherit #187 unchanged. Its combat links and four-phase animation sampler provide the adaptation contract. The new branch does not move either predecessor ref.
 
 | Pinned #190 file | Git blob |
 | --- | --- |
@@ -49,6 +49,6 @@ The rejected V3 composite board is excluded from identity anchoring. The V2 ZIP 
 | `Waldo-Combat-Lab-Offline-R1.zip` — 454,699 bytes, 129 members | `e134f3c59d8fe0566a89879e2ed31c6601c87a0d53b67dfab1ef0534e882b04d` |
 | Five-file runtime patch | `d95d0b39dde750be78d337fa3cf68ed795e14c7a9522466f2eca009f9e593650` |
 
-All 128 manifest-listed members and the manifest were independently checked without mismatches, duplicates or extras. The five runtime files, new test sources, standalone HTML, animation work orders and reused W01 core are copied unchanged. The added repository runner, this public ledger and the integration README adapt packaging and approval status only. They do not alter mechanics or claim additional qualification.
+All 128 manifest-listed members and the manifest were independently checked without mismatches, duplicates or extras. At the initial R1 commit, the five runtime files, new test sources, standalone HTML, animation work orders and reused W01 core were copied unchanged. R1.1 preserves all five runtime files, mechanic tests, animation work orders and W01 core. Its standalone shell, browser harness, runner metadata and documentation change for the concrete issues in [BROWSER-QUALIFICATION.md](BROWSER-QUALIFICATION.md). The source binding retains original support hashes separately from the current qualified hashes. Fresh browser results are bound to the actual R1.1 HTML and harness; they do not authorize a public release or final art/tuning.
 
-The source order remains #186 then #187; keep #187 frozen and resolve #189/#190 overlap before a combined release. Physical-device, browser/layout, audible playback, final visual and human balance acceptance remain open. Draft approval does not remove any hold.
+The source order remains #186 then #187; keep #187 frozen and resolve #189/#190 overlap before a combined release. Physical-device, full-game browser/layout, audible playback, final visual and human balance acceptance remain open. R1.1 standalone Chromium results are limited to the documented local/emulated scope. Draft approval does not remove any hold.

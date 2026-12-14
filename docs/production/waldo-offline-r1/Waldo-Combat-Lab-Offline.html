@@ -3,7 +3,18 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Waldo · Offline Combat Lab</title>
 <style>
-:root{color-scheme:dark;--bg:#080f16;--panel:#101d28;--edge:#263b49;--text:#e3edf3;--muted:#9cb0be;--amber:#f4b66a;--green:#8fceb5}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,sans-serif}main{max-width:1200px;margin:auto;padding:26px 24px 40px}header{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:22px}.eyebrow{color:var(--amber);font-size:11px;letter-spacing:.17em;font-weight:750}h1{font-size:clamp(27px,5vw,40px);letter-spacing:-.04em;line-height:1.1;margin:8px 0}h2{font-size:15px;margin:0 0 10px}p{margin:6px 0;color:var(--muted)}.badge{font-size:11px;border:1px solid #69503b;color:#f9d39e;border-radius:100px;padding:7px 12px;white-space:nowrap}.layout{display:grid;grid-template-columns:1fr 295px;gap:18px}.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:18px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.choice{text-align:left;padding:14px;min-height:98px}.choice strong{display:block;font-size:18px;color:var(--text)}.choice small{display:block;margin-top:5px;color:var(--muted);line-height:1.45}.choice[aria-pressed=true]{border-color:var(--amber);background:#33291f}.choice:disabled{opacity:1}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}label{font-size:12px;color:var(--muted)}select{width:100%;margin-top:5px;padding:11px;background:#0c1620;border:1px solid var(--edge);border-radius:8px;color:var(--text);min-height:44px}button{font:inherit;font-size:13px;font-weight:650;color:var(--text);border:1px solid #36505f;background:#172b39;border-radius:8px;min-height:44px;padding:9px 13px;cursor:pointer;touch-action:manipulation}button:hover:not(:disabled){border-color:var(--amber)}button:focus-visible{outline:3px solid #94c8ff;outline-offset:3px}button:disabled{opacity:.45;cursor:default}button.primary{background:var(--amber);color:#251d13;border-color:var(--amber)}#start{width:100%;margin-bottom:10px}.muted,.small{font-size:12px;color:var(--muted)}.small{line-height:1.5}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.stage{padding:0;overflow:hidden}canvas{width:100%;height:auto;display:block;aspect-ratio:960/500}.stage-head{display:flex;gap:14px;padding:14px 18px;border-bottom:1px solid var(--edge);align-items:center;justify-content:space-between}.stage-head span{font-size:11px;letter-spacing:.06em;color:var(--muted)}.status{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.status label{display:flex;justify-content:space-between}.bar{height:5px;background:#263a48;border-radius:6px;margin-top:7px;overflow:hidden}.bar i{height:100%;display:block;background:var(--green);width:100%}#focusbar{background:var(--amber);width:0}.controls{display:grid;grid-template-columns:150px 1fr;gap:14px;padding:16px 18px;border-top:1px solid var(--edge)}.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;align-content:start}.dpad button{padding:6px;touch-action:none}.dpad .up{grid-column:2}.dpad .left{grid-column:1}.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.actions button{font-size:12px;padding:8px 6px}.readout{margin-top:16px}.readout strong{font-size:12px;display:block;margin-bottom:5px}.clockrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--edge);font-size:12px}.clockrow span{color:var(--muted)}pre{font:11px/1.7 ui-monospace,monospace;color:#afc6d4;white-space:pre-wrap;min-height:135px;margin:10px 0 0}.footer{margin-top:18px;font-size:12px;color:var(--muted)}#dialog{position:fixed;inset:0;background:#000a;padding:24px;z-index:10;display:flex;align-items:center;justify-content:center}#dialog[hidden]{display:none}.dialog-card{max-width:570px;width:100%;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:24px}#dialog-options{display:grid;gap:8px;margin-top:18px}#dialog-body{font-size:14px;color:var(--muted)}#notice{min-height:50px}#timeline{background:#94bde2;width:0}@media(max-width:850px){main{padding:18px 12px}.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr;gap:16px}.readout{margin-top:0}header{align-items:flex-start}.badge{font-size:10px}}@media(max-width:540px){.sidebar{display:block}.readout{margin-top:18px}.controls{grid-template-columns:125px 1fr;padding:12px 10px;gap:8px}.actions{grid-template-columns:repeat(2,1fr)}.dpad{gap:3px}.dpad button{min-width:38px}.panel{padding:14px}.stage{padding:0}.stage-head{padding:12px}.badge{display:none}.choice{padding:11px}.choice strong{font-size:16px}.status{gap:12px}}
+:root{color-scheme:dark;--bg:#080f16;--panel:#101d28;--edge:#263b49;--text:#e3edf3;--muted:#9cb0be;--amber:#f4b66a;--green:#8fceb5}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,sans-serif}main{max-width:1200px;margin:auto;padding:26px 24px 40px}header{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:22px}.eyebrow{color:var(--amber);font-size:11px;letter-spacing:.17em;font-weight:750}h1{font-size:clamp(27px,5vw,40px);letter-spacing:-.04em;line-height:1.1;margin:8px 0}h2{font-size:15px;margin:0 0 10px}p{margin:6px 0;color:var(--muted)}.badge{font-size:11px;border:1px solid #69503b;color:#f9d39e;border-radius:100px;padding:7px 12px;white-space:nowrap}.layout{display:grid;grid-template-columns:1fr 295px;gap:18px}.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:18px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.choice{text-align:left;padding:14px;min-height:98px}.choice strong{display:block;font-size:18px;color:var(--text)}.choice small{display:block;margin-top:5px;color:var(--muted);line-height:1.45}.choice[aria-pressed=true]{border-color:var(--amber);background:#33291f}.choice:disabled{opacity:1}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}label{font-size:12px;color:var(--muted)}select{width:100%;margin-top:5px;padding:11px;background:#0c1620;border:1px solid var(--edge);border-radius:8px;color:var(--text);min-height:44px}button{font:inherit;font-size:13px;font-weight:650;color:var(--text);border:1px solid #36505f;background:#172b39;border-radius:8px;min-height:44px;padding:9px 13px;cursor:pointer;touch-action:manipulation}button:hover:not(:disabled){border-color:var(--amber)}button:focus-visible{outline:3px solid #94c8ff;outline-offset:3px}button:disabled{opacity:.45;cursor:default}button.primary{background:var(--amber);color:#251d13;border-color:var(--amber)}#start{width:100%;margin-bottom:10px}.muted,.small{font-size:12px;color:var(--muted)}.small{line-height:1.5}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.stage{padding:0;overflow:hidden}canvas{width:100%;height:auto;display:block;aspect-ratio:960/500}.stage-head{display:flex;gap:14px;padding:14px 18px;border-bottom:1px solid var(--edge);align-items:center;justify-content:space-between}.stage-head span{font-size:11px;letter-spacing:.06em;color:var(--muted)}.status{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.status label{display:flex;justify-content:space-between}.bar{height:5px;background:#263a48;border-radius:6px;margin-top:7px;overflow:hidden}.bar i{height:100%;display:block;background:var(--green);width:100%}#focusbar{background:var(--amber);width:0}.controls{display:grid;grid-template-columns:150px 1fr;gap:14px;padding:16px 18px;border-top:1px solid var(--edge)}.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;align-content:start}.dpad button{padding:6px;touch-action:none}.dpad .up{grid-column:2}.dpad .left{grid-column:1}.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.actions button{font-size:12px;padding:8px 6px;touch-action:none}.readout{margin-top:16px}.readout strong{font-size:12px;display:block;margin-bottom:5px}.clockrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--edge);font-size:12px}.clockrow span{color:var(--muted)}pre{font:11px/1.7 ui-monospace,monospace;color:#afc6d4;white-space:pre-wrap;min-height:135px;margin:10px 0 0}.footer{margin-top:18px;font-size:12px;color:var(--muted)}#dialog{position:fixed;inset:0;background:#000a;padding:24px;z-index:10;display:flex;align-items:center;justify-content:center}#dialog[hidden]{display:none}.dialog-card{max-width:570px;width:100%;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:24px}#dialog-options{display:grid;gap:8px;margin-top:18px}#dialog-body{font-size:14px;color:var(--muted)}#notice{min-height:50px}#timeline{background:#94bde2;width:0}@media(max-width:850px){main{padding:18px 12px}.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr;gap:16px}.readout{margin-top:0}header{align-items:flex-start}.badge{font-size:10px}}@media(max-width:540px){.sidebar{display:block}.readout{margin-top:18px}.controls{grid-template-columns:144px 1fr;padding:12px 10px;gap:8px}.actions{grid-template-columns:repeat(2,1fr)}.dpad{gap:3px}.dpad button{min-width:44px}.panel{padding:14px}.stage{padding:0}.stage-head{padding:12px}.badge{display:none}.choice{padding:11px}.choice strong{font-size:16px}.status{gap:12px}}
+
+@media(orientation:landscape) and (max-height:500px){
+  .stage{scroll-margin-top:6px}
+  .stage-head{padding:7px 10px;min-height:34px}
+  .stage-head h2{font-size:12px}
+  .stage-head span{font-size:10px}
+  .controls{grid-template-columns:144px 1fr;padding:6px 10px;gap:8px}
+  .actions{grid-template-columns:repeat(3,1fr)}
+  .actions button{font-size:11px;padding:5px 4px}
+  canvas{height:calc(100svh - 154px);min-height:125px;object-fit:contain}
+}
 </style></head><body><main>
 <header><div><div class="eyebrow">TECHOPS HERO / COMBAT LAB</div><h1>Waldo. Close the distance.</h1><p>Grapple, throw, launch. One special, chosen before the fight.</p></div><span class="badge">OFFLINE REVIEW · RELEASE HELD</span></header>
 <div class="layout"><section class="panel stage"><div class="stage-head"><h2 style="margin:0" id="session">PRACTICE SETUP</h2><span>KEYBOARD + TOUCH</span></div>
@@ -18,6 +29,38 @@
 <div class="readout"><strong id="slot1">SPECIAL 1 · Choose a special</strong><div class="clockrow"><span>Pose</span><b id="phase">ready</b></div><div class="clockrow"><span>Good Dogs remaining</span><b id="timer">—</b></div><div style="margin-top:14px"><strong id="move">Ready</strong><div class="bar"><i id="timeline"></i></div><p id="contacts" class="small">Contact timing follows the combat simulation</p></div><pre id="events">Confirmed actions will appear here.</pre></div></aside></div>
 <p class="footer">Move / aim: WASD or arrows. Light: E or G. Heavy: J. Jump: Space. Guard: K. Special: H. The motion markers make contact timing visible; final Waldo and dog artwork remains under review. Training and AI Arena use an isolated in-memory street fixture.</p>
 </main><div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" hidden><div class="dialog-card"><h2 id="dialog-title"></h2><div id="dialog-body"></div><div id="dialog-options"></div></div></div>
+<script data-source="offline-native-button-keys">
+/* Keep native button activation ahead of the inherited game-key capture.
+ * This applies only to the standalone review document, not the game adapter. */
+(function(){
+  'use strict';
+  const held=new Map(),nativeKeys=new Set();
+  function send(code,key,down){dispatchEvent(new CustomEvent('waldo-offline-button-key',{detail:{code,key,down}}));}
+  function route(e){
+    if(e.code!=='Enter'&&e.code!=='Space')return;
+    const prior=held.get(e.code),button=e.target?.closest?.('button');
+    if(e.type==='keyup'){
+      const owned=nativeKeys.delete(e.code);
+      if(prior){e.preventDefault();e.stopImmediatePropagation();held.delete(e.code);send(e.code,prior,false);return;}
+      // A gameplay press may end after focus moves onto a button. Its release
+      // must reach the inherited adapter so jump/hold state cannot get stuck.
+      if(owned)e.stopImmediatePropagation();
+      return;
+    }
+    if(!button)return;
+    e.stopImmediatePropagation();
+    if(!e.repeat)nativeKeys.add(e.code);
+    if(button.dataset.key){
+      e.preventDefault();
+      if(e.type==='keydown'&&!e.repeat&&!button.disabled){held.set(e.code,button.dataset.key);send(e.code,button.dataset.key,true);}
+    }
+  }
+  addEventListener('keydown',route,true);addEventListener('keyup',route,true);
+  function clear(){held.clear();nativeKeys.clear();}
+  addEventListener('blur',clear);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
+})();
+</script>
 <script data-source="offline-globals">
 var S=null,NM=null,keys={},joy={x:0,y:0},cv=null;var NM_W=1800,NM_FLOOR=430,NM_GRAV=.48;var clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 </script>
@@ -1422,7 +1465,8 @@ function stepNM(dt) {
   'use strict';
   const $=id=>document.getElementById(id),C=TechOpsNightCombat,L=TechOpsCombatLab,W=TechOpsWaldoPrototype;
   const canvas=$('arena'),ctx=canvas.getContext('2d');
-  let selected=null,last=0,logSerial=0,rows=[],heldPointers=new Map();
+  let selected=null,last=0,logSerial=0,rows=[],observedCombat=null;
+  const heldPointers=new Map(),heldKeyboard=new Map(),heldButtonKeys=new Map();
   if(!W.enableOffline()){$('notice').textContent='Open the downloaded file locally, or serve it on localhost.';return;}
   function idleWorld(){return {district:'industrial',street:1,x:500,y:396,w:22,h:34,hp:100,face:1,onGround:true,
     vx:0,vy:0,enemies:[],platforms:[],cash:125,kills:2,cam:0,ifr:0,hitStop:0,dashT:0,dashCD:0,clear:false};}
@@ -1448,6 +1492,7 @@ function stepNM(dt) {
     const mode=$('mode').value;
     if(!L.start(mode,'waldo',$('opponent').value,selected))return;
     C.state(NM);clearHeld();updateControls();
+    if(typeof innerWidth==='number'&&innerWidth<=850)canvas.closest('.stage')?.scrollIntoView({block:'start',behavior:'instant'});
     $('notice').textContent=mode==='training'?'Walk into reach. Light grabs; aim a direction after the hold. Fill Focus to try your special.':'Earn Focus with throws and heavy hits. Guard blocks forward heavies; a low heavy can open him up.';
   }
   function updateControls(){
@@ -1472,17 +1517,24 @@ function stepNM(dt) {
   $('reset').onclick=()=>{if(L.resetTraining()){rows=[];logSerial=0;clearHeld();}};
   $('leave').onclick=()=>{L.leave();S.paused=false;clearHeld();updateControls();$('notice').textContent='Street fixture restored. Choose either special for a new session.';};
   $('pause').onclick=()=>{if(!L.active(NM))return;S.paused=!S.paused;clearHeld();updateControls();};
-  function clearHeld(){for(const k of Object.keys(keys))delete keys[k];joy.x=joy.y=0;heldPointers.clear();TechOpsNightInput.reset();}
+  function syncHeld(k){keys[k]=[...heldPointers.values(),...heldKeyboard.values(),...heldButtonKeys.values()].includes(k);}
+  function clearHeld(){for(const k of Object.keys(keys))delete keys[k];joy.x=joy.y=0;heldPointers.clear();heldKeyboard.clear();heldButtonKeys.clear();TechOpsNightInput.reset();}
   const movement={KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyK:'k'};
-  addEventListener('keydown',e=>{const k=movement[e.code];if(k&&!e.target.closest('select,input,textarea')){keys[k]=true;e.preventDefault();}});
-  addEventListener('keyup',e=>{const k=movement[e.code];if(k)keys[k]=false;});
+  addEventListener('keydown',e=>{const k=movement[e.code];if(k&&!e.target.closest('select,input,textarea')){heldKeyboard.set(e.code,k);syncHeld(k);e.preventDefault();}});
+  addEventListener('keyup',e=>{const k=movement[e.code];if(k){heldKeyboard.delete(e.code);syncHeld(k);}});
+  addEventListener('waldo-offline-button-key',e=>{const {code,key,down}=e.detail;if(down)heldButtonKeys.set(code,key);else heldButtonKeys.delete(code);syncHeld(key);});
   addEventListener('blur',clearHeld);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeld();});
   for(const b of document.querySelectorAll('[data-key]')){
-    b.onpointerdown=e=>{e.preventDefault();if(b.disabled)return;b.setPointerCapture(e.pointerId);heldPointers.set(e.pointerId,b.dataset.key);keys[b.dataset.key]=true;};
-    const release=e=>{const k=heldPointers.get(e.pointerId);heldPointers.delete(e.pointerId);if(k&&!Array.from(heldPointers.values()).includes(k))keys[k]=false;};
+    b.onpointerdown=e=>{e.preventDefault();if(b.disabled||e.button>0)return;b.setPointerCapture(e.pointerId);heldPointers.set(e.pointerId,b.dataset.key);syncHeld(b.dataset.key);};
+    const release=e=>{const k=heldPointers.get(e.pointerId);heldPointers.delete(e.pointerId);if(k)syncHeld(k);};
     b.onpointerup=release;b.onpointercancel=release;b.onlostpointercapture=release;
   }
-  for(const b of document.querySelectorAll('[data-action]'))b.onclick=()=>TechOpsNightInput.dispatch(b.dataset.action);
+  for(const b of document.querySelectorAll('[data-action]')){
+    // A second touch does not synthesize click. Pointerdown owns physical
+    // presses; native keyboard/assistive clicks have detail zero.
+    b.onpointerdown=e=>{if(b.disabled||e.button>0)return;e.preventDefault();TechOpsNightInput.dispatch(b.dataset.action);};
+    b.onclick=e=>{if(e&&e.detail!==0){e.preventDefault();return;}TechOpsNightInput.dispatch(b.dataset.action);};
+  }
   function text(value,x,y,color='#dce7ec',size=12,align='center'){ctx.fillStyle=color;ctx.font='600 '+size+'px system-ui';ctx.textAlign=align;ctx.fillText(value,x,y);}
   function marker(n,color,label,isPlayer){
     const cx=n.x+n.w/2-NM.cam,feet=n.y+n.h,face=n.face||-Math.sign(n.x-NM.x)||1;
@@ -1500,6 +1552,10 @@ function stepNM(dt) {
   }
   function render(){
     const w=canvas.width,h=canvas.height,c=NM._nightCombat||{},a=c.attack,animation=W.animation(NM);
+    // Retry/reset replaces the combat state and restarts event IDs at one.
+    // Presentation history follows that identity without mutating simulation.
+    const identity=NM._nightCombat||null;
+    if(identity!==observedCombat){observedCombat=identity;rows=[];logSerial=0;}
     ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a121b';ctx.fillRect(0,0,w,h);
     ctx.strokeStyle='#1b2d3a';ctx.lineWidth=1;
     for(let x=0;x<w;x+=48){ctx.beginPath();ctx.moveTo(x,140);ctx.lineTo(x,430);ctx.stroke();}
