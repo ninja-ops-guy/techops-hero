@@ -13,6 +13,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { assertClockInHome } from './lib/day_clock_in_cue.mjs';
 import { traceLabels, repairQueue } from './lib/doors_workstation.mjs';
 
 const port = Number(process.env.DAY_PLAYTHROUGH_PORT || 4195);
@@ -225,6 +226,7 @@ try {
   await page.keyboard.press('e');
   await page.locator('.os-desktop').waitFor({ state: 'visible', timeout: 8000 });
   await beat('workstation-opened', { dialog: await page.locator('#dlg-name').innerText() });
+  await assertClockInHome(page, false);
 
   // 5 · Morning at the desk: read the assigned work, then complete the morning.
   await click(page, 'QUEUE');
@@ -261,6 +263,12 @@ try {
   await page.locator('.day-film-shot').waitFor({ state: 'visible', timeout: 8000 });
   await screenshot(page, '05-company-cutscene');
   await click(page, 'Skip video');
+  const beforeHome = await state(page);
+  await click(page, 'Back to desktop');
+  report.clockInCue = await assertClockInHome(page, true);
+  await screenshot(page, '05b-ready-clock-in');
+  assert.deepEqual(await state(page), beforeHome, 'Reading the ready cue cannot change campaign state');
+  await click(page, 'COMPANY');
   await click(page, 'CLOCK IN — START DAY SHIFT');
   await click(page, 'Stand up');
   report.afterClockIn = await state(page);
@@ -268,6 +276,9 @@ try {
   assert.equal(report.afterClockIn.flags.felicia_video_watched, true);
   assert.equal(report.afterClockIn.flags.workstation_checked, true);
   await beat('clock-in');
+  await page.keyboard.press('e');
+  await assertClockInHome(page, false, true);
+  await click(page, 'Exit workstation');
 
   // 6 · Return to the floor; capture portrait HUD geometry (overlap check).
   await page.keyboard.press('q');

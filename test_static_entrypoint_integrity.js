@@ -27,7 +27,8 @@ for(const src of ["game.js","runtime_day_audio.js"])assert.strictEqual(refFor(sr
 for(const src of ["v55_hooks.js","v69_hooks.js"])assert.strictEqual(refFor(src),src+"?v=20261120-day-field");
 for(const src of ["campaign_act1.js","campaign_runtime.js","campaign_sector04.js","campaign_sector04_runtime.js"])assert.strictEqual(refFor(src),src+"?v=20261209-service-gate-review");
 for(const src of ["campaign_service_gate.js","campaign_service_gate_runtime.js","campaign_scene_schema.js"])assert.strictEqual(refFor(src),src+"?v=20261209-service-gate-patrol-r3","approved patrol clarification must bypass the earlier review cache");
-for(const src of ["campaign_native_act1.js","runtime_day_world.js"])assert.strictEqual(refFor(src),src+"?v=20261212-living-consolidation-r1","composed source must bypass both incoming candidate caches");
+assert.strictEqual(refFor("campaign_native_act1.js"),"campaign_native_act1.js?v=20261213-living-clock-in-r1","combined clock-in cue must bypass stale caches");
+assert.strictEqual(refFor("runtime_day_world.js"),"runtime_day_world.js?v=20261212-living-consolidation-r1","composed source must bypass both incoming candidate caches");
 assert.ok(html.includes('href="runtime_day.css?v=20261212-day-unified-r1"'));
 for(const [asset,version] of [["runtime_day_doors.js","20261212-day-unified-r1"],["runtime_day_doors.css","20261212-day-unified-r1"]]){
   const url=asset+"?v="+version;
