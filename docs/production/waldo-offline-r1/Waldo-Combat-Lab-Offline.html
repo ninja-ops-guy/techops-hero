@@ -1,0 +1,1599 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Waldo · Offline Combat Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#080f16;--panel:#101d28;--edge:#263b49;--text:#e3edf3;--muted:#9cb0be;--amber:#f4b66a;--green:#8fceb5}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,sans-serif}main{max-width:1200px;margin:auto;padding:26px 24px 40px}header{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:22px}.eyebrow{color:var(--amber);font-size:11px;letter-spacing:.17em;font-weight:750}h1{font-size:clamp(27px,5vw,40px);letter-spacing:-.04em;line-height:1.1;margin:8px 0}h2{font-size:15px;margin:0 0 10px}p{margin:6px 0;color:var(--muted)}.badge{font-size:11px;border:1px solid #69503b;color:#f9d39e;border-radius:100px;padding:7px 12px;white-space:nowrap}.layout{display:grid;grid-template-columns:1fr 295px;gap:18px}.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:18px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.choice{text-align:left;padding:14px;min-height:98px}.choice strong{display:block;font-size:18px;color:var(--text)}.choice small{display:block;margin-top:5px;color:var(--muted);line-height:1.45}.choice[aria-pressed=true]{border-color:var(--amber);background:#33291f}.choice:disabled{opacity:1}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}label{font-size:12px;color:var(--muted)}select{width:100%;margin-top:5px;padding:11px;background:#0c1620;border:1px solid var(--edge);border-radius:8px;color:var(--text);min-height:44px}button{font:inherit;font-size:13px;font-weight:650;color:var(--text);border:1px solid #36505f;background:#172b39;border-radius:8px;min-height:44px;padding:9px 13px;cursor:pointer;touch-action:manipulation}button:hover:not(:disabled){border-color:var(--amber)}button:focus-visible{outline:3px solid #94c8ff;outline-offset:3px}button:disabled{opacity:.45;cursor:default}button.primary{background:var(--amber);color:#251d13;border-color:var(--amber)}#start{width:100%;margin-bottom:10px}.muted,.small{font-size:12px;color:var(--muted)}.small{line-height:1.5}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.stage{padding:0;overflow:hidden}canvas{width:100%;height:auto;display:block;aspect-ratio:960/500}.stage-head{display:flex;gap:14px;padding:14px 18px;border-bottom:1px solid var(--edge);align-items:center;justify-content:space-between}.stage-head span{font-size:11px;letter-spacing:.06em;color:var(--muted)}.status{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.status label{display:flex;justify-content:space-between}.bar{height:5px;background:#263a48;border-radius:6px;margin-top:7px;overflow:hidden}.bar i{height:100%;display:block;background:var(--green);width:100%}#focusbar{background:var(--amber);width:0}.controls{display:grid;grid-template-columns:150px 1fr;gap:14px;padding:16px 18px;border-top:1px solid var(--edge)}.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;align-content:start}.dpad button{padding:6px;touch-action:none}.dpad .up{grid-column:2}.dpad .left{grid-column:1}.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.actions button{font-size:12px;padding:8px 6px;touch-action:none}.readout{margin-top:16px}.readout strong{font-size:12px;display:block;margin-bottom:5px}.clockrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--edge);font-size:12px}.clockrow span{color:var(--muted)}pre{font:11px/1.7 ui-monospace,monospace;color:#afc6d4;white-space:pre-wrap;min-height:135px;margin:10px 0 0}.footer{margin-top:18px;font-size:12px;color:var(--muted)}#dialog{position:fixed;inset:0;background:#000a;padding:24px;z-index:10;display:flex;align-items:center;justify-content:center}#dialog[hidden]{display:none}.dialog-card{max-width:570px;width:100%;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:24px}#dialog-options{display:grid;gap:8px;margin-top:18px}#dialog-body{font-size:14px;color:var(--muted)}#notice{min-height:50px}#timeline{background:#94bde2;width:0}@media(max-width:850px){main{padding:18px 12px}.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr;gap:16px}.readout{margin-top:0}header{align-items:flex-start}.badge{font-size:10px}}@media(max-width:540px){.sidebar{display:block}.readout{margin-top:18px}.controls{grid-template-columns:144px 1fr;padding:12px 10px;gap:8px}.actions{grid-template-columns:repeat(2,1fr)}.dpad{gap:3px}.dpad button{min-width:44px}.panel{padding:14px}.stage{padding:0}.stage-head{padding:12px}.badge{display:none}.choice{padding:11px}.choice strong{font-size:16px}.status{gap:12px}}
+
+@media(orientation:landscape) and (max-height:500px){
+  .stage{scroll-margin-top:6px}
+  .stage-head{padding:7px 10px;min-height:34px}
+  .stage-head h2{font-size:12px}
+  .stage-head span{font-size:10px}
+  .controls{grid-template-columns:144px 1fr;padding:6px 10px;gap:8px}
+  .actions{grid-template-columns:repeat(3,1fr)}
+  .actions button{font-size:11px;padding:5px 4px}
+  canvas{height:calc(100svh - 154px);min-height:125px;object-fit:contain}
+}
+</style></head><body><main>
+<header><div><div class="eyebrow">TECHOPS HERO / COMBAT LAB</div><h1>Waldo. Close the distance.</h1><p>Grapple, throw, launch. One special, chosen before the fight.</p></div><span class="badge">OFFLINE REVIEW · RELEASE HELD</span></header>
+<div class="layout"><section class="panel stage"><div class="stage-head"><h2 style="margin:0" id="session">PRACTICE SETUP</h2><span>KEYBOARD + TOUCH</span></div>
+<canvas id="arena" width="960" height="500" aria-label="Waldo offline combat simulation with diagnostic motion markers"></canvas>
+<div class="controls"><div class="dpad" aria-label="Move and aim"><button class="up" data-key="w" aria-label="Aim up">↑</button><button class="left" data-key="a" aria-label="Move and aim left">←</button><button data-key="s" aria-label="Aim down">↓</button><button data-key="d" aria-label="Move and aim right">→</button></div>
+<div class="actions"><button data-action="punch">Light / Grab · E</button><button data-action="kick">Heavy · J</button><button data-action="jump">Jump · Space</button><button data-key="k">Guard · K</button><button data-action="special1">Special 1 · H</button><button id="special2" disabled>Special 2 · unused</button></div></div></section>
+<aside class="panel sidebar"><div><h2>Choose one special</h2><div class="choices"><button id="dogs" class="choice" aria-pressed="false"><strong>Good Dogs</strong><small>1 full bar · 30 seconds<br>Heavy-hit follow-ups</small></button><button id="guns" class="choice" aria-pressed="false"><strong>G & J</strong><small>1 full bar<br>Dual-pistol finisher</small></button></div>
+<div class="fields"><label>Mode<select id="mode"><option value="training">Training</option><option value="arena">AI Arena</option></select></label><label>Opponent<select id="opponent"><option value="guard">Guard</option><option value="skimmer">Skimmer</option><option value="hunter">Hunter</option></select></label></div>
+<button id="start" class="primary" disabled>Enter Combat Lab</button><p id="notice" class="small">Choose a special, then enter. Your choice stays locked until you leave the session.</p>
+<div class="status"><div><label>Health <b id="hp">100 / 100</b></label><div class="bar"><i id="hpbar"></i></div></div><div><label>Focus <b id="focus">0 / 100</b></label><div class="bar"><i id="focusbar"></i></div></div></div>
+<div class="toolbar"><button id="fill" disabled>Fill Focus</button><button id="reset" disabled>Reset target</button><button id="pause" disabled>Pause</button><button id="leave" disabled>Leave session</button></div></div>
+<div class="readout"><strong id="slot1">SPECIAL 1 · Choose a special</strong><div class="clockrow"><span>Pose</span><b id="phase">ready</b></div><div class="clockrow"><span>Good Dogs remaining</span><b id="timer">—</b></div><div style="margin-top:14px"><strong id="move">Ready</strong><div class="bar"><i id="timeline"></i></div><p id="contacts" class="small">Contact timing follows the combat simulation</p></div><pre id="events">Confirmed actions will appear here.</pre></div></aside></div>
+<p class="footer">Move / aim: WASD or arrows. Light: E or G. Heavy: J. Jump: Space. Guard: K. Special: H. The motion markers make contact timing visible; final Waldo and dog artwork remains under review. Training and AI Arena use an isolated in-memory street fixture.</p>
+</main><div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" hidden><div class="dialog-card"><h2 id="dialog-title"></h2><div id="dialog-body"></div><div id="dialog-options"></div></div></div>
+<script data-source="offline-native-button-keys">
+/* Keep native button activation ahead of the inherited game-key capture.
+ * This applies only to the standalone review document, not the game adapter. */
+(function(){
+  'use strict';
+  const held=new Map(),nativeKeys=new Set();
+  function send(code,key,down){dispatchEvent(new CustomEvent('waldo-offline-button-key',{detail:{code,key,down}}));}
+  function route(e){
+    if(e.code!=='Enter'&&e.code!=='Space')return;
+    const prior=held.get(e.code),button=e.target?.closest?.('button');
+    if(e.type==='keyup'){
+      const owned=nativeKeys.delete(e.code);
+      if(prior){e.preventDefault();e.stopImmediatePropagation();held.delete(e.code);send(e.code,prior,false);return;}
+      // A gameplay press may end after focus moves onto a button. Its release
+      // must reach the inherited adapter so jump/hold state cannot get stuck.
+      if(owned)e.stopImmediatePropagation();
+      return;
+    }
+    if(!button)return;
+    e.stopImmediatePropagation();
+    if(!e.repeat)nativeKeys.add(e.code);
+    if(button.dataset.key){
+      e.preventDefault();
+      if(e.type==='keydown'&&!e.repeat&&!button.disabled){held.set(e.code,button.dataset.key);send(e.code,button.dataset.key,true);}
+    }
+  }
+  addEventListener('keydown',route,true);addEventListener('keyup',route,true);
+  function clear(){held.clear();nativeKeys.clear();}
+  addEventListener('blur',clear);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
+})();
+</script>
+<script data-source="offline-globals">
+var S=null,NM=null,keys={},joy={x:0,y:0},cv=null;var NM_W=1800,NM_FLOOR=430,NM_GRAV=.48;var clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+</script>
+<script data-source="night_waldo_prototype.js">
+/* WALDO-OFFLINE-R1. Review-only adapter; production never imports this file.
+ * Reuses the W01 deterministic companion helper. No campaign, storage,
+ * network, timer, or reward authority. All numeric tuning is provisional.
+ */
+(function(root){
+  'use strict';
+  let enabled=false;
+  const bindings=new WeakMap();
+  const COST=100,DURATION=30000;
+  const IDS=Object.freeze(['waldoGoodDogs','waldoGJ']);
+  const PROFILE=Object.freeze({name:'Waldo · mechanics prototype',speed:.95,damage:1});
+  const SKILLS=Object.freeze({
+    waldoGoodDogs:Object.freeze({name:'Waldo · Good Dogs',actor:'waldo',slot:1,move:'waldo-summon',description:'100 Focus · 30 seconds of simulated time. Confirmed heavy hits can receive a coordinated follow-up from Manchez and Katrin.'}),
+    waldoGJ:Object.freeze({name:'Waldo · G & J',actor:'waldo',slot:1,move:'waldo-g-and-j',description:'100 Focus · one target, three choreographed dual-pistol contacts, then return to grappling.'})
+  });
+  const MOVES=Object.freeze({
+    'waldo-grab':Object.freeze({actor:'waldo',damage:0,reach:58,windup:100,recovery:350,visual:'jab'}),
+    'waldo-summon':Object.freeze({actor:'waldo',damage:0,reach:0,windup:0,recovery:300,contacts:Object.freeze([]),focus:COST,visual:'block'}),
+    'waldo-g-and-j':Object.freeze({actor:'waldo',damage:12,reach:300,windup:110,recovery:650,contacts:Object.freeze([110,230,350]),focus:COST,ranged:true,visual:'jab'})
+  });
+  const bound=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const game=()=>typeof S!=='undefined'?S:root.S;
+  const valid=id=>IDS.includes(id);
+  function enableOffline(){
+    // A production URL cannot accidentally enable the prototype.
+    if(root.location&&root.location.protocol!=='file:'&&
+      !['localhost','127.0.0.1','[::1]'].includes(root.location.hostname))return false;
+    enabled=true;return true;
+  }
+  function active(n){
+    const b=n&&bindings.get(n),lab=n?._combatLab;
+    return !!(enabled&&b&&b.lab===lab&&n===game()?.nightMode&&
+      root.TechOpsCombatLab?.owns(n)&&lab.actor==='waldo'&&!lab.done&&n.hp>0&&
+      lab.preselectedSpecial===b.id&&lab.equipped?.['waldo:1']===b.id&&
+      !Object.hasOwn(lab.equipped,'waldo:2'));
+  }
+  function bind(n,id){
+    if(!enabled||!valid(id)||n!==game()?.nightMode||!root.TechOpsCombatLab?.owns(n)||n._combatLab.actor!=='waldo')return false;
+    const lab=n._combatLab,previous=bindings.get(n);
+    if(previous?.lab===lab&&previous.id!==id)return false;
+    if(lab.preselectedSpecial!==undefined&&lab.preselectedSpecial!==id)return false;
+    if(!Object.hasOwn(lab,'preselectedSpecial'))Object.defineProperty(lab,'preselectedSpecial',{value:id,enumerable:true,writable:false,configurable:false});
+    const descriptor=Object.getOwnPropertyDescriptor(lab,'equipped');
+    if(descriptor&&!descriptor.configurable){
+      if(lab.equipped?.['waldo:1']!==id||Object.keys(lab.equipped).length!==1)return false;
+    }else Object.defineProperty(lab,'equipped',{value:Object.freeze({'waldo:1':id}),enumerable:true,writable:false,configurable:false});
+    bindings.set(n,{lab,id});return true;
+  }
+  function selected(n,slot){return active(n)&&slot===1?[bindings.get(n).id,SKILLS[bindings.get(n).id]]:null;}
+  function has(n,id){return active(n)&&bindings.get(n).id===id;}
+  function clear(c){if(!c)return;delete c.waldoUntil;delete c.waldoPending;delete c.waldoIntent;delete c.waldoDogs;}
+  function cleanup(n){clear(n?._nightCombat);}
+  function interrupted(n){const c=n?._nightCombat;if(c){delete c.waldoPending;delete c.waldoIntent;}}
+  function dogsActive(c){return !!c&&Number.isFinite(c.waldoUntil)&&c.time<c.waldoUntil;}
+  function activate(n,id,focus){
+    if(!has(n,id)||!Number.isFinite(focus)||focus<COST)return false;
+    const c=n._nightCombat;
+    if(!c||dogsActive(c))return false;
+    if(id==='waldoGoodDogs'){c.waldoUntil=c.time+DURATION;c.waldoPending=null;}
+    return true;
+  }
+  function position(n,a){
+    const c=n._nightCombat;
+    if(!active(n)||!dogsActive(c)||a.action!=='kick')return false;
+    // W01 roles: high launch -> Manchez, forward/aerial -> Katrin,
+    // low sweep/slam -> both dogs, one combined damage event.
+    const dogs=a.kind==='sweep'||a.kind==='air-slam'?['manchez','katrin']:a.kind==='rising-kick'?['manchez']:['katrin'];
+    c.waldoIntent={attack:a,face:a.face,dogs,until:c.time+a.duration};return true;
+  }
+  function confirm(n,a,e,id){
+    const c=n._nightCombat;
+    if(!active(n)||!dogsActive(c)||!a.connected||a.action!=='kick'||a.waldoConfirmed||
+      c.waldoIntent?.attack!==a||!Number.isInteger(id)||!e.alive||!n.enemies.includes(e))return false;
+    a.waldoConfirmed=true;
+    // Preserve one pending contact instead of overwriting it with a new hit.
+    if(c.waldoPending)return false;
+    c.waldoPending={id,target:e,at:c.time+180,expires:c.time+700,dogs:[...c.waldoIntent.dogs],face:a.face};return true;
+  }
+  function clearPath(n,from,to,y){
+    const lo=Math.min(from,to),hi=Math.max(from,to);
+    return !(n.platforms||[]).some(b=>y>=b.y&&y<=b.y+(b.h||12)&&b.x+b.w>lo&&b.x<hi);
+  }
+  function update(n,dt,lookup){
+    const c=n._nightCombat;
+    if(!active(n)||!dogsActive(c)){clear(c);return;}
+    if(c.waldoPending){const p=c.waldoPending,e=lookup(p.id);if(e!==p.target||!e?.alive||!n.enemies.includes(e))delete c.waldoPending;}
+    const x=n.x+n.w/2,feet=n.y+n.h,face=n.face||1;
+    if(!c.waldoDogs)c.waldoDogs={manchez:{x:bound(x-face*32,12,1788),y:feet},katrin:{x:bound(x+face*32,12,1788),y:feet}};
+    const distance=440*bound(Number.isFinite(dt)?dt:0,0,.05),p=c.waldoPending,target=p&&lookup(p.id);
+    for(const [i,name] of ['manchez','katrin'].entries()){
+      const d=c.waldoDogs[name];let goal=x+(i?1:-1)*face*42;
+      if(c.waldoIntent?.dogs.includes(name))goal=x+c.waldoIntent.face*(i?70:52);
+      if(target?.alive&&p.dogs.includes(name))goal=target.x+target.w/2-p.face*(i?12:18);
+      goal=bound(goal,12,1788);const next=d.x+bound(goal-d.x,-distance,distance);
+      if(clearPath(n,d.x,next,d.y-8))d.x=next;
+      // Provisional floor-level motion; never snap to an airborne target.
+      if(n.onGround)d.y+=bound(feet-d.y,-distance,distance);
+    }
+    if(c.waldoIntent&&c.time>=c.waldoIntent.until)delete c.waldoIntent;
+    if(c.waldoPending&&c.time>c.waldoPending.expires)delete c.waldoPending;
+  }
+  function take(n,eligible){
+    const c=n._nightCombat,p=c?.waldoPending;
+    if(!active(n)||!dogsActive(c)){clear(c);return null;}
+    if(!p||c.time<p.at)return null;
+    if(c.time>p.expires){delete c.waldoPending;return null;}
+    if(!eligible(p))return null;
+    delete c.waldoPending;return p;
+  }
+  function inReach(n,p,e){return !!e?.alive&&e===p.target&&p.dogs.every(name=>{
+    const d=n._nightCombat.waldoDogs?.[name];
+    return d&&Math.abs(d.x-e.x-e.w/2)<=48&&Math.abs(d.y-e.y-e.h)<=55&&clearPath(n,d.x,e.x+e.w/2,e.y+e.h-8);
+  });}
+  function animation(n){
+    if(!active(n))return null;
+    const c=n._nightCombat||{},a=c.attack,time=c.time||0,age=a?Math.max(0,time-a.at):0;
+    let phase='ready',weapons=[];
+    if(a?.kind==='waldo-g-and-j'){
+      phase=age<110?'draw':age<230?'G contact':age<350?'J contact':age<410?'dual finish':'holster';
+      weapons=age>=40&&age<590?['G','J']:[];
+    }else if(a?.kind==='waldo-grab')phase=age<100?'grapple reach':a.finished?'miss recovery':'hold';
+    else if(c.grab)phase='hold · aim to throw';
+    else if(a?.kind==='waldo-summon')phase='call companions';
+    else if(a)phase=age<(a.windup||0)?'anticipation':'follow through';
+    return {phase,weapons,age,dogsRemaining:dogsActive(c)?c.waldoUntil-time:0,
+      dogs:Object.entries(c.waldoDogs||{}).map(([id,d])=>({id,x:d.x,y:d.y})),
+      pending:c.waldoPending?{dogs:[...c.waldoPending.dogs],at:c.waldoPending.at}:null};
+  }
+  function characterMoves(n,back){
+    const entry=selected(n,1);if(!entry)return false;
+    const lab=n._combatLab;
+    root.dlg('WALDO · LOCKED LOADOUT',entry[1].description+'<br><br>H / Special 1. Special 2 is unused. Light or Grab reaches for a grapple; aim a direction to throw. Kick is the heavy attack. Leave the lab to choose the other special.',[
+      {t:'Back',f:()=>n===game()?.nightMode&&n._combatLab===lab&&back?.()}
+    ]);return true;
+  }
+  const api={get enabled(){return enabled;},enableOffline,active,bind,selected,has,cleanup,interrupted,
+    COST,DURATION,IDS,SKILLS,MOVES,PROFILE,valid,activate,dogsActive,position,confirm,update,take,inReach,clearPath,animation,characterMoves};
+  root.TechOpsWaldoPrototype=Object.freeze(api);
+  if(typeof module==='object')module.exports=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script data-source="night_progression.js">
+/* Night training is player progression, not a character's autobiographical memory.
+ * No timers, campaign grants, or replacement physics loop. */
+(function(root){
+'use strict';
+const CAP=20, STATS=['strength','speed','jumps','dexterity','intelligence'];
+const SKILLS={
+ feliciaNotes:{name:'Felicia · Violin volley',actor:'felicia',slot:1,level:4,stat:'intelligence',rank:2,description:'35 focus · H / Special 1. Play three traveling projectile notes. Select this move to replace Evasive sweep.',move:'felicia-notes'},
+ feliciaMissile:{name:'Felicia · Mr. Kali missile call',actor:'felicia',slot:2,level:6,stat:'intelligence',rank:3,description:'70 focus · Y / Special 2. Mr. Kali coordinates a missile at a marked location after a 0.9-second warning. Grounded only. Select to replace Precision kick.',move:'felicia-missile'},
+ mikeBreaker:{"name":"Mike \u00b7 Breaker strike","actor":"mike","slot":1,"level":3,"stat":"strength","rank":2,"description":"30 focus \u00b7 H / Special 1. A grounded heavy launcher.","move":"mike-breaker"},
+ mikeSweep:{"name":"Mike \u00b7 Anchor sweep","actor":"mike","slot":2,"level":5,"stat":"strength","rank":3,"description":"35 focus \u00b7 Y / Special 2. A grounded low knockdown.","move":"mike-sweep"},
+ mikeGrip:{"name":"Mike \u00b7 Firm grip","actor":"mike","slot":0,"level":4,"stat":"strength","rank":2,"description":"Passive: +10% directional throw damage.","move":null},
+ kRise:{"name":"K \u00b7 Rising arc","actor":"k","slot":1,"level":3,"stat":"dexterity","rank":2,"description":"30 focus \u00b7 H / Special 1. A grounded launcher for aerial follow-ups.","move":"k-rise"},
+ kDescent:{"name":"K \u00b7 Falling star","actor":"k","slot":2,"level":5,"stat":"jumps","rank":1,"description":"40 focus \u00b7 Y / Special 2. Airborne only; a downward slam.","move":"k-descent"},
+ kAir:{"name":"K \u00b7 Air rhythm","actor":"k","slot":0,"level":4,"stat":"dexterity","rank":2,"description":"Passive: +12% damage while airborne.","move":null},
+ ionaFlurry:{"name":"Iona \u00b7 Nunchuck flurry","actor":"iona","slot":1,"level":3,"stat":"dexterity","rank":2,"description":"30 focus \u00b7 H / Special 1. Three close-range contacts.","move":"iona-flurry"},
+ ionaBurst:{"name":"Iona \u00b7 Uzi burst","actor":"iona","slot":2,"level":5,"stat":"intelligence","rank":2,"description":"50 focus \u00b7 Y / Special 2. A three-shot horizontal burst, maximum range 380.","move":"iona-burst"},
+ ionaRhythm:{"name":"Iona \u00b7 Unbroken rhythm","actor":"iona","slot":0,"level":4,"stat":"dexterity","rank":2,"description":"Passive: landed light attacks earn 4 extra focus.","move":null},
+ feliciaSweep:{"name":"Felicia \u00b7 Evasive sweep","actor":"felicia","slot":1,"level":3,"stat":"speed","rank":2,"description":"25 focus \u00b7 H / Special 1. Grounded low strike with a brief evasive startup.","move":"felicia-sweep"},
+ feliciaPrecision:{"name":"Felicia \u00b7 Precision kick","actor":"felicia","slot":2,"level":5,"stat":"dexterity","rank":3,"description":"40 focus \u00b7 Y / Special 2. A fast, longer-reaching kick.","move":"felicia-precision"},
+ feliciaFootwork:{"name":"Felicia \u00b7 Quiet footwork","actor":"felicia","slot":0,"level":4,"stat":"speed","rank":2,"description":"Passive: dash cooldown reduced a further 15%.","move":null},
+ heavyHands:{name:'Heavy hands',level:3,stat:'strength',rank:2,description:'+15% direct attack damage.'},
+ fleetFoot:{name:'Fleet foot',level:3,stat:'speed',rank:2,description:'Dash cooldown reduced by 20%.'},
+ airControl:{name:'Air control',level:5,stat:'jumps',rank:1,description:'+15% airborne acceleration.'},
+ flow:{name:'Flow state',level:5,stat:'dexterity',rank:3,description:'Attack recovery reduced by a further 10%.'},
+ insight:{name:'Combat insight',level:5,stat:'intelligence',rank:3,description:'An extra 100 ms to land the next timed combo input.'}
+};
+const descriptions={strength:'+6% direct attack damage per rank.',speed:'+3% running speed and acceleration per rank.',jumps:'One extra jump per rank. Ranks require levels 5 / 10 and cost 3 stat points each.',dexterity:'Attack recovery reduced by 2% per rank.',intelligence:'Timed combo input window widened by 20 ms per rank.'};
+const fresh=()=>({version:1,xp:0,stats:Object.fromEntries(STATS.map(k=>[k,0])),skills:[],awards:[]});
+const cost=l=>100+25*(l-1);
+function level(p){let l=1,left=p.xp;while(l<CAP&&left>=cost(l)){left-=cost(l);l++;}return {level:l,progress:left,next:l===CAP?0:cost(l)};}
+const MAX_XP=Array.from({length:CAP-1},(_,i)=>cost(i+1)).reduce((a,b)=>a+b,0);
+function points(p){const l=level(p).level;return {stat:2*(l-1)-STATS.reduce((n,k)=>n+p.stats[k]*(k==='jumps'?3:1),0),skill:Math.floor(l/2)-p.skills.length};}
+function validate(p){
+ const ok=p&&p.version===1&&Number.isInteger(p.xp)&&p.xp>=0&&p.xp<=MAX_XP&&p.stats&&STATS.every(k=>Number.isInteger(p.stats[k])&&p.stats[k]>=0&&p.stats[k]<=(k==='jumps'?2:10))&&Array.isArray(p.skills)&&p.skills.every(k=>Object.hasOwn(SKILLS,k))&&new Set(p.skills).size===p.skills.length&&Array.isArray(p.awards)&&p.awards.length<=4096&&p.awards.every(k=>typeof k==='string'&&k.length<=180)&&new Set(p.awards).size===p.awards.length;
+ if(!ok)throw Error('Training record needs recovery; it has not been overwritten.');
+ if(p.equipped!==undefined){if(!p.equipped||typeof p.equipped!=='object'||Array.isArray(p.equipped)||Object.entries(p.equipped).some(([slot,id])=>!p.skills.includes(id)||!SKILLS[id]?.move||slot!==SKILLS[id].actor+':'+SKILLS[id].slot))throw Error('Invalid equipped character move.');}
+ const l=level(p).level,q=points(p);if(q.stat<0||q.skill<0||p.stats.jumps>0&&l<5||p.stats.jumps>1&&l<10||p.skills.some(k=>l<SKILLS[k].level||p.stats[SKILLS[k].stat]<SKILLS[k].rank))throw Error('Training allocations exceed earned points.');return p;
+}
+function award(p,key,amount){validate(p);if(typeof key!=='string'||key.length>180||!Number.isInteger(amount)||amount<=0||amount>200)throw Error('Invalid training reward');if(p.awards.includes(key)||p.xp>=MAX_XP)return false;if(p.awards.length>=4096)throw Error('Training reward history is full.');p.awards.push(key);p.xp=Math.min(MAX_XP,p.xp+amount);return true;}
+function upgrade(p,k){validate(p);if(!STATS.includes(k))throw Error('Unknown stat');const q=points(p),l=level(p).level,c=k==='jumps'?3:1;if(p.stats[k]>=(k==='jumps'?2:10))throw Error('Maximum rank reached');if(q.stat<c)throw Error('Not enough stat points');if(k==='jumps'&&l<(p.stats.jumps?10:5))throw Error('Requires level '+(p.stats.jumps?10:5));p.stats[k]++;return true;}
+function learn(p,k){validate(p);const s=SKILLS[k];if(!Object.hasOwn(SKILLS,k))throw Error('Unknown skill');if(p.skills.includes(k))throw Error('Already learned');if(points(p).skill<1||level(p).level<s.level||p.stats[s.stat]<s.rank)throw Error('Requires level '+s.level+', '+s.stat+' rank '+s.rank+' and 1 skill point');p.skills.push(k);if(s.move){p.equipped=p.equipped||{};p.equipped[s.actor+':'+s.slot]=k;}return true;}
+function bonuses(p){validate(p);return {damage:1+.06*p.stats.strength+(p.skills.includes('heavyHands')?.15:0),speed:1+.03*p.stats.speed,jumps:2+p.stats.jumps,recovery:1-.02*p.stats.dexterity-(p.skills.includes('flow')?.1:0),combo:20*p.stats.intelligence+(p.skills.includes('insight')?100:0),dash:p.skills.includes('fleetFoot')?.8:1,air:p.skills.includes('airControl')?1.15:1};}
+const game=()=>typeof S!=='undefined'?S:root.S;
+function eligible(n){const s=game();return !!(s&&s.nightMode===n&&n&&!n.drive&&!n._combatLab&&!n._v736&&!n._sector04&&n.district!=='waldo'&&(!n._livingWorld||['mike','k','iona','felicia'].includes(root.TechOpsLivingWorldRuntime?.viewpoint(n))));}
+function record(){const s=game();if(!s)throw Error('Start a Night run first');s.meta=s.meta||{};if(!s.meta.nightTraining)s.meta.nightTraining=fresh();return validate(s.meta.nightTraining);}
+function modifiers(n){try{if(n?._combatLab&&root.TechOpsCombatLab)return root.TechOpsCombatLab.modifiers(n);return eligible(n)?bonuses(record()):bonuses(fresh());}catch(_){return bonuses(fresh());}}
+function persist(){const f=typeof save==='function'?save:root.save;if(!f||!f())throw Error('Training could not be saved. No points were spent; retry when storage is available.');}
+function transact(fn){const p=record(),before=JSON.stringify(p);try{const result=fn(p);if(result)persist();return result;}catch(e){game().meta.nightTraining=JSON.parse(before);throw e;}}
+function notify(text){if(root.toast)root.toast(text,3500);}
+function reward(key,amount){try{const before=level(record()).level;const changed=transact(p=>award(p,key,amount));if(changed)notify(level(record()).level>before?'LEVEL '+level(record()).level+' · Open Stats & skills to train.':'+'+amount+' Night XP');return changed;}catch(e){notify(e.message);return false;}}
+function defeat(n,e){if(!eligible(n))return false;const s=game(),a=s.meta?.livingWorld?.active;const scope=n._livingWorld&&a?'chapter:'+a.id+':'+a.room+':'+a.step+':'+(a.task||''):'street:'+String(s.day||1)+':'+n.district+':'+n.street;const mission=n._nightwalker?':report:'+String(n._nightwalker.runtimeId||'westAnnex'):'';const i=n.enemies.indexOf(e);if(i<0)return false;return reward(scope+mission+':enemy:'+i,20);}
+function chapter(id){const a=root.TechOpsLivingWorld,e=a?.episode(id);if(!e||!e.danger||!game()?.meta?.livingWorld?.done?.includes(id))return false;return reward('chapter-clear:'+id,200);}
+function clear(n){if(!eligible(n)||n._livingWorld||n._nightwalker||!n.enemies?.length||n.enemies.some(e=>e.alive))return false;return reward('street-clear:'+String(game().day||1)+':'+n.district+':'+n.street,100);}
+function dialog(title,body,options){root.dlg(title,body,options);}
+function open(back){const n=game()?.nightMode;if(!eligible(n))return false;back=typeof back==='function'?back:root.closeDlg;try{
+ const p=record(),l=level(p),q=points(p),b=bonuses(p);
+ const options=STATS.map(k=>({t:(k==='jumps'?'Jump count':k[0].toUpperCase()+k.slice(1))+' — '+(k==='jumps'?b.jumps:p.stats[k])+' · Train',f:()=>detail(k,back)}));
+ options.push({t:'Learn skills',f:()=>skills(back)},{t:'Reset allocations — free',f:()=>dialog('RESET TRAINING','Return all spent stat and skill points? Your level and XP stay the same.',[{t:'Reset stat and skill allocations',f:()=>act(p=>{p.stats=fresh().stats;p.skills=[];delete p.equipped;return true;},()=>open(back))},{t:'Keep this build',f:()=>open(back)}])},{t:'Back',f:back});
+ dialog('NIGHT WALKER · LEVEL '+l.level,(l.next?l.progress+' / '+l.next+' XP to next level':'Maximum level reached')+'<br><b>'+q.stat+' stat points · '+q.skill+' skill points</b><br><br>First defeat +20 XP · Street clear +100 · Dangerous chapter +200.<br>Rewards are counted once per encounter; street rewards renew on a new game day. Quiet scenes give no XP.<br><br>Shared training for this Night save. Base moves and double jump stay unlocked.<br><br>Damage ×'+b.damage.toFixed(2)+' · Run speed ×'+b.speed.toFixed(2)+' · '+b.jumps+' jumps',options);return true;
+ }catch(e){dialog('TRAINING UNAVAILABLE',e.message,[{t:'Back',f:back}]);return false;}}
+function act(fn,next){try{transact(fn);next();}catch(e){dialog('TRAINING UNCHANGED',e.message,[{t:'Back to training',f:next}]);}}
+function detail(k,back){const p=record(),rank=p.stats[k],need=k==='jumps'?3:1;dialog(k.toUpperCase()+' · RANK '+rank,descriptions[k]+'<br><br>'+points(p).stat+' stat points available. Maximum rank '+(k==='jumps'?2:10)+'.', [{t:'Increase '+k+' — '+need+' point'+(need>1?'s':''),f:()=>act(p=>upgrade(p,k),()=>open(back))},{t:'Back to training',f:()=>open(back)}]);}
+function generalSkills(back){const p=record();dialog('LEARN SKILLS',points(p).skill+' skill points available. Earn one every two levels. General skills apply across fighters. Character moves and passives have separate requirements.',Object.entries(SKILLS).filter(([,s])=>!s.actor).map(([k,s])=>({t:s.name+(p.skills.includes(k)?' · Learned':' · Level '+s.level),f:()=>dialog(s.name,s.description+'<br><br>Requires level '+s.level+' and '+s.stat+' rank '+s.rank+'.',[{t:p.skills.includes(k)?'Already learned':'Learn — 1 skill point',f:()=>act(p=>learn(p,k),()=>skills(back))},{t:'Back to skills',f:()=>skills(back)}])})).concat(['mike','k','iona','felicia'].map(a=>({t:a.toUpperCase()+' — skills & moves',f:()=>characterMoves(a,()=>skills(back))})),{t:'Back to training',f:()=>open(back)}));}
+function skills(back){return generalSkills(back);}
+function has(n,id){if(n?._combatLab?.actor==='waldo')return root.TechOpsWaldoPrototype?.active(n)?!!root.TechOpsWaldoPrototype.has(n,id):false;const entry=SKILLS[id],combat=root.TechOpsNightCombat;if(!entry||!combat||!combat.active(n)||combat.actor(n)!==entry.actor)return false;if(root.TechOpsCombatLab?.active(n))return true;try{return eligible(n)&&record().skills.includes(id);}catch(_){return false;}}
+function selected(n,slot){if(n?._combatLab?.actor==='waldo')return slot===1&&root.TechOpsWaldoPrototype?.active(n)?root.TechOpsWaldoPrototype.selected(n,slot):null;const actor=root.TechOpsNightCombat?.actor(n),practice=!!root.TechOpsCombatLab?.active(n);let id;try{id=(practice?n._combatLab.equipped:record().equipped)?.[actor+':'+slot];}catch(_){return null;}
+ const fallback={mike:['mikeBreaker','mikeSweep'],k:['kRise','kDescent'],iona:['ionaFlurry','ionaBurst'],felicia:['feliciaSweep','feliciaPrecision']};id=id||fallback[actor]?.[slot-1];return id&&SKILLS[id]?.actor===actor&&SKILLS[id].slot===slot?[id,SKILLS[id]]:null;}
+function equip(p,id){validate(p);const s=SKILLS[id];if(!s?.move||!p.skills.includes(id))throw Error('Learn this move before equipping it.');p.equipped=p.equipped||{};p.equipped[s.actor+':'+s.slot]=id;return true;}
+function selectMove(id,next){const n=game()?.nightMode,s=SKILLS[id];if(root.TechOpsCombatLab?.active(n)){if(!s?.move||s.actor!==n._combatLab.actor)return false;n._combatLab.equipped=n._combatLab.equipped||{};n._combatLab.equipped[s.actor+':'+s.slot]=id;next();return true;}return act(p=>equip(p,id),next);}
+function characterMoves(actor,back){
+ const n=game()?.nightMode;
+ if(actor==='waldo')return root.TechOpsWaldoPrototype?.active(n)?root.TechOpsWaldoPrototype.characterMoves(n,back):false;
+ const practice=!!root.TechOpsCombatLab?.active(n),list=Object.entries(SKILLS).filter(([,s])=>s.actor===actor);if(!list.length)return false;
+ const reopen=()=>characterMoves(actor,back);
+ dialog(actor.toUpperCase()+' · SKILLS & MOVES','H / Special 1 · Y / Special 2. Touch: MORE exposes both specials.<br>Land ordinary attacks to build focus; timed combos add more. Guarded contacts add focus, taking a hit loses 25.<br><br>'+(practice?'Combat Lab uses a complete preset. Choose a move to change its slot. Training can refill focus. No unlocks are saved.':points(record()).skill+' skill points available. Each unlock costs 1 point and equips that move; learned alternatives can be swapped freely.'),list.map(([id,s])=>({t:s.name+(practice?' · Practice':record().skills.includes(id)?' · Learned':' · Level '+s.level),f:()=>{
+ const owned=practice||record().skills.includes(id),options=[];
+ if(s.move&&owned)options.push({t:'Equip Special '+s.slot,f:()=>selectMove(id,reopen)});
+ if(!practice&&!owned)options.push({t:'Learn — 1 skill point',f:()=>act(p=>learn(p,id),reopen)});
+ options.push({t:'Back to moves',f:reopen});
+ dialog(s.name,s.description+'<br><br>Requires level '+s.level+' and '+s.stat+' rank '+s.rank+'.'+(s.move&&root.TechOpsNightCombat?.actor(n)===actor&&selected(n,s.slot)?.[0]===id?'<br><b>Currently equipped in Special '+s.slot+'.</b>':''),options);
+ }})).concat({t:'Back',f:back||root.closeDlg}));
+}
+function jump(n,dt,pressed,locked,maxJumps=2){
+    const f=n._fieldFeel||(n._fieldFeel={held:false,buffer:0,grace:0});dt=Math.min(.05,Math.max(0,Number(dt)||0));
+    if(locked){f.buffer=0;f.held=!!pressed;f.grace=0;return false;}
+    f.buffer=Math.max(0,f.buffer-dt);f.grace=n.onGround?.09:Math.max(0,f.grace-dt);
+    if(pressed&&!f.held)f.buffer=.14;f.held=!!pressed;
+    if(f.buffer<=0)return false;
+    if(n.onGround||f.grace>0){n.vy=-10.4;n.onGround=false;n.jumps=1;}
+    else if(n.jumps<Math.min(4,Math.max(2,maxJumps))){n.vy=-8.8;n.jumps=Math.max(1,n.jumps)+1;n.flip=16;}
+    else return false;
+    f.buffer=0;f.grace=0;return true;
+  }
+const api={jump,selected,equip,has,characterMoves,CAP,STATS,SKILLS,MAX_XP,fresh,cost,level,points,validate,award,upgrade,learn,bonuses,eligible,record,modifiers,transact,defeat,chapter,clear,open};root.TechOpsNightProgression=api;if(typeof module==='object')module.exports=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script data-source="night_combat.js">
+/* Contextual street combat. The existing Night loop calls this service once per
+ * step; it owns no timer, input listener, renderer wrapper or campaign state. */
+(function(root){
+  'use strict';
+  const RULES=Object.freeze({beatMin:260,beatMax:500,chainLife:900,windup:70,recovery:230,buffer:65,linkBuffer:120,grabLife:1600,stun:240,maxAirHits:3,grabReach:58,doubleTap:260,dashGrabWindow:340,followVertical:155});
+  let nextEnemyId=0;
+  const waldo=()=>root.TechOpsWaldoPrototype;
+  const invalidWaldo=n=>n?._combatLab?.actor==='waldo'&&!waldo()?.active(n);
+  function moveSpec(n,kind){return (waldo()?.active(n)&&waldo().MOVES[kind])||MOVES[kind];}
+  function lineOfFire(n,e){const from=n.x+n.w/2,to=e.x+e.w/2,y=n.y+n.h-20;
+    return waldo().clearPath(n,from,to,y);
+  }
+  function waldoSpecial(n,slot,k){
+    const W=waldo(),c=state(n),entry=W.selected(n,slot);
+    if(!entry||slot!==1||c.attack||c.slide||c.gravity||!Number.isFinite(c.focus)||c.focus<100||c.focus>100||W.dogsActive(c))return false;
+    const keys=readInput(k),face=inputFace(n,keys),move=W.MOVES[entry[1].move];
+    let captured=null;
+    if(entry[0]==='waldoGJ'){
+      captured=target(n,{},false,{face,reach:move.reach,ranged:true});
+      if(!captured||enemy(captured).locked||!lineOfFire(n,captured)){say(n,'G & J · FACE A CLEAR TARGET');return false;}
+    }
+    if(!W.activate(n,entry[0],focus(n)))return false;
+    n.face=face;gainFocus(n,-100);c.dash=null;c.lastInput=c.time;
+    c.attack={kind:entry[1].move,actor:'waldo',stage:0,at:c.time,hit:false,contactIndex:0,connected:false,
+      windup:move.windup,duration:move.recovery,face,finished:entry[0]==='waldoGoodDogs'};
+    if(captured)c.attack.target=captured;
+    n.jabAnim=20;event(n,'special',null,{kind:entry[1].move});
+    if(entry[0]==='waldoGoodDogs')event(n,'waldo-summon',null,{duration:30000});
+    say(n,entry[0]==='waldoGoodDogs'?'GOOD DOGS · 30 SECONDS':'G & J · −100 FOCUS');return true;
+  }
+  function tickWaldo(n,dt){
+    const W=waldo(),c=state(n);if(!W)return;
+    if(!W.active(n)){W.cleanup(n);return;}
+    const lookup=id=>(n.enemies||[]).find(e=>enemy(e).id===id);
+    W.update(n,dt,lookup);
+    const p=W.take(n,p=>{const e=lookup(p.id),ec=e&&enemy(e);
+      return e===p.target&&!!e?.alive&&!ec.held&&!ec.locked&&ec.recoverUntil<=c.time&&W.inReach(n,p,e)&&
+        Math.abs(e.x+e.w/2-n.x-n.w/2)<=180&&Math.abs(e.y+e.h-n.y-n.h)<=110;
+    });
+    if(!p)return;
+    const e=p.target,ec=enemy(e),previousStun=ec.stunUntil;
+    // Existing damage/KO authority, but no stun refresh, focus, recursive assist,
+    // or air-hit reset. A coordinated pair is one eight-damage event.
+    if(damage(n,e,8,'waldo-assist',{dogs:p.dogs})){ec.stunUntil=previousStun;
+      if(e.alive&&ec.air){ec.airHits++;if(ec.airHits>=RULES.maxAirHits){ec.locked=true;ec.vy=10;}}
+    }
+  }
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function active(n){return !!n&&Array.isArray(n.enemies)&&typeof n.district==='string'&&!n._v736&&!n._sector04&&n.district!=='waldo';}
+  function actor(n){
+    const s=typeof S!=='undefined'?S:root.S,linked=root.TechOpsLinked;
+    const expedition=root.TechOpsLivingWorldRuntime;
+    if(active(n)&&s&&s.nightMode===n&&n._combatLab&&(root.TechOpsCombatLab?.ROSTER[n._combatLab.actor]||waldo()?.active(n)))return n._combatLab.actor;
+    if(active(n)&&!n.drive&&s&&s.nightMode===n&&expedition&&['mike','k','iona','felicia'].includes(expedition.viewpoint(n)))return expedition.viewpoint(n);
+    if(!active(n)||n.drive||!s||s.nightMode!==n||!linked)return 'mike';
+    const op=linked.mission(),id=s.meta&&s.meta.seeWorldLink;
+    return op&&op.actor==='iona'&&op.district===n.district&&id&&op.runId===id.runId&&op.profileId===id.profileId&&linked.health().selected?'iona':'mike';
+  }
+  function state(n){return n._nightCombat||(n._nightCombat={time:0,attack:null,grab:null,stunUntil:0,lastInput:-10000,lastHit:-10000,stage:0,hits:0,beat:false,events:[],fx:[],serial:0});}
+  function enemy(e){return e._nightCombat||(e._nightCombat={id:++nextEnemyId,stunUntil:0,air:false,airHits:0,recoverUntil:0,vx:0,vy:0,flightHits:[],held:false});}
+  function sound(id){try{if(!root.TechOpsCombatAudio&&typeof root.sfx==='function')root.sfx(id);}catch(_){/* Cosmetic audio cannot abort a hit or reward. */}}
+  function inputBlocked(){const s=typeof S!=='undefined'?S:root.S;return !!(s&&(s.inDialog||s.inBattle||s.paused||s.gameOver)||root.document&&root.document.hidden||root.TechOpsNightRuntime&&root.TechOpsNightRuntime.blocked());}
+  function wallClock(){return root.performance?root.performance.now():Date.now();}
+  function say(n,text){n.msg=text;n.msgT=wallClock()+1000;}
+  function event(n,type,e,extra){const c=state(n),r=Object.assign({id:++c.serial,type,time:c.time,x:e?e.x+e.w/2:n.x+n.w/2,y:e?e.y+e.h/2:n.y},extra||{});c.events.push(r);if(c.events.length>32)c.events.shift();c.fx.push(r);if(c.fx.length>24)c.fx.shift();root.__nightCombatEvent=r;if(root.TechOpsCombatLab?.onCombatEvent)root.TechOpsCombatLab.onCombatEvent(n,r);try{if(root.TechOpsCombatAudio){const map={uppercut:'launcher',low:'jab',kick:'launcher','rising-kick':'launcher',sweep:'cross','air-kick':'air','air-slam':'slam','air-down':'air','bicycle-kick':'air','grab-miss':'whiff'};root.TechOpsCombatAudio.emit(n,map[type]?Object.assign({},r,{type:map[type]}):r);}}catch(_){}return r;}
+  // Capture joystick state when the action is pressed, not only inside v55's
+  // temporary joystick-to-keys frame bridge. Never mutate the caller's keys.
+  function normalizeInput(k={},j={}){
+    const left=!!(k.arrowleft||k.a||j.x<-.3),right=!!(k.arrowright||k.d||j.x>.3);
+    const up=!!(k.arrowup||k.w||j.y<-.4),down=!!(k.arrowdown||k.s||j.y>.4);
+    return Object.assign({},k,{a:left&&!right,d:right&&!left,w:up&&!down,s:down&&!up,
+      arrowleft:left&&!right,arrowright:right&&!left,arrowup:up&&!down,arrowdown:down&&!up});
+  }
+  function readInput(k){
+    if(root.TechOpsNightInput)return root.TechOpsNightInput.snapshot(k);
+    const j=typeof joy!=='undefined'?joy:(root.joy||{});
+    return normalizeInput(k||{},j);
+  }
+  function direction(k){return k.arrowup||k.w?'up':k.arrowdown||k.s?'down':k.arrowleft||k.a?'left':k.arrowright||k.d?'right':null;}
+  function faceInput(n,k){if(k.arrowleft||k.a)n.face=-1;else if(k.arrowright||k.d)n.face=1;}
+  function inputFace(n,k){return k.arrowleft||k.a?-1:k.arrowright||k.d?1:n.face||1;}
+  const MOVES=Object.freeze({
+    'felicia-notes':Object.freeze({actor:'felicia',damage:9,reach:420,windup:100,recovery:580,contacts:Object.freeze([100,230,360]),focus:35,notes:true,visual:'cross'}),
+    'felicia-missile':Object.freeze({actor:'felicia',damage:52,reach:550,windup:900,recovery:1120,focus:70,missile:true,groundOnly:true,visual:'jab'}),
+    'mike-breaker':Object.freeze({actor:'mike',damage:32,reach:105,windup:170,recovery:500,launch:true,vx:1.3,vy:-9.8,focus:30,groundOnly:true,visual:'uppercut'}),
+    'mike-sweep':Object.freeze({actor:'mike',damage:26,reach:115,windup:140,recovery:450,low:true,knockdown:true,focus:35,groundOnly:true,visual:'sweep'}),
+    'k-rise':Object.freeze({actor:'k',damage:24,reach:110,windup:100,recovery:390,launch:true,vx:1,vy:-10,focus:30,groundOnly:true,visual:'uppercut'}),
+    'k-descent':Object.freeze({actor:'k',damage:30,reach:110,windup:110,recovery:440,slam:true,knockdown:true,downward:true,focus:40,playerAirOnly:true,visual:'air-slam'}),
+    'iona-flurry':Object.freeze({actor:'iona',damage:7,reach:135,windup:80,recovery:410,contacts:Object.freeze([80,150,220]),focus:30,visual:'cross'}),
+    'iona-burst':Object.freeze({actor:'iona',damage:7,reach:380,windup:100,recovery:530,contacts:Object.freeze([100,190,280]),focus:50,ranged:true,visual:'jab'}),
+    'felicia-sweep':Object.freeze({actor:'felicia',damage:18,reach:125,windup:100,recovery:340,low:true,knockdown:true,focus:25,groundOnly:true,evade:8,visual:'sweep'}),
+    'felicia-precision':Object.freeze({actor:'felicia',damage:28,reach:140,windup:80,recovery:330,focus:40,visual:'kick'}),
+    jab:Object.freeze({damage:14,reach:76,windup:70,recovery:230}),
+    cross:Object.freeze({damage:18,reach:76,windup:70,recovery:230}),
+    launcher:Object.freeze({damage:24,reach:80,windup:70,recovery:230,launch:true,vx:1.4,vy:-9.6}),
+    uppercut:Object.freeze({damage:20,reach:82,windup:80,recovery:270,launch:true,vx:.9,vy:-9.8}),
+    low:Object.freeze({damage:12,reach:76,windup:65,recovery:210,low:true}),
+    kick:Object.freeze({damage:22,reach:104,windup:100,recovery:300,launch:true,vx:1.8,vy:-8.8}),
+    'rising-kick':Object.freeze({damage:26,reach:94,windup:110,recovery:320,launch:true,vx:1,vy:-10.2}),
+    sweep:Object.freeze({damage:16,reach:96,windup:90,recovery:300,low:true,knockdown:true}),
+    air:Object.freeze({damage:14,reach:112,windup:70,recovery:230}),
+    'air-kick':Object.freeze({damage:18,reach:102,windup:70,recovery:230}),
+    'air-slam':Object.freeze({damage:22,reach:98,windup:85,recovery:260,slam:true}),
+    'air-down':Object.freeze({damage:12,reach:96,windup:50,recovery:180,downward:true,visual:'air-slam'}),
+    'bicycle-kick':Object.freeze({damage:6,reach:108,windup:75,recovery:340,contacts:Object.freeze([75,145,215]),airOnly:true,actor:'iona',visual:'air-kick'})
+  });
+  function target(n,k,grab,move={}){
+    const c=state(n),cx=n.x+n.w/2,face=move.face||n.face||1;
+    return (n.enemies||[]).filter(e=>{
+      if(!e.alive||e.hp<=0)return false;
+      const ec=enemy(e),dx=e.x+e.w/2-cx,feet=(e.y+e.h)-(n.y+n.h);
+      if(ec.held||ec.recoverUntil>c.time)return false;
+      if(move.onlyEnemy&&e!==move.onlyEnemy||move.airOnly&&!ec.air)return false;
+      if(grab){if(e.hover||e.grabbable===false||Math.abs(dx)>=RULES.grabReach||dx*face<=-12)return false;
+        if(n.onGround)return !ec.air&&Math.abs(feet)<=18;
+        return ec.air&&!ec.locked&&ec.airHits<RULES.maxAirHits&&Math.abs(feet)<=45;
+      }
+      if(move.low&&(ec.air||e.hover))return false;
+      const follow=!!(c.follow&&c.follow.engaged&&c.follow.enemy===e&&ec.air&&!ec.locked);
+      const vertical=move.ranged?45:move.downward?130:follow?RULES.followVertical:(move.launch?120:n.onGround?65:92);
+      if(move.downward&&feet<-18)return false;
+      return Math.abs(feet)<vertical&&dx*face>-10&&Math.abs(dx)<(move.reach||76);
+    }).sort((a,b)=>Math.abs(a.x+a.w/2-cx)-Math.abs(b.x+b.w/2-cx))[0]||null;
+  }
+  function focus(n){return clamp(Number(state(n).focus)||0,0,100);}
+  function has(n,id){return !!root.TechOpsNightProgression?.has(n,id);}
+  function gainFocus(n,amount){state(n).focus=clamp(focus(n)+amount,0,100);}
+  function special(n,slot,k={},buffered=false){
+    if(!active(n)||inputBlocked()||invalidWaldo(n)||n.drive||n.hp<=0||n.block||![1,2].includes(slot))return false;
+    const c=state(n);if(c.grab||n.dashT>0||c.stunUntil>c.time)return false;
+    if(waldo()?.active(n))return waldoSpecial(n,slot,k);
+    if(c.attack){
+      const a=c.attack,entry=root.TechOpsNightProgression?.selected(n,slot);
+      const keys=readInput(k);
+      if((!a.actor||a.actor===actor(n))&&c.time-a.at>=a.duration-RULES.buffer&&!a.buffer&&entry&&has(n,entry[0]))
+        a.buffer={specialSlot:slot,keys:Object.assign({},keys),face:inputFace(n,keys),actor:actor(n),skill:entry[0]};
+      return false;
+    }
+    const entry=root.TechOpsNightProgression?.selected(n,slot);
+    if(!entry||!has(n,entry[0])){say(n,'LEARN THIS MOVE · STATS & SKILLS');return false;}
+    const move=moveSpec(n,entry[1].move);if(move.groundOnly&&!n.onGround||move.playerAirOnly&&n.onGround){say(n,move.groundOnly?'GROUND MOVE · LAND FIRST':'AIR MOVE · JUMP FIRST');return false;}
+    if(focus(n)<move.focus){say(n,'NEED '+move.focus+' FOCUS · LAND ATTACKS');return false;}
+    // Failed prerequisites must not consume the slide or gravity window.
+    if(c.slide&&!cancelSlide(n))return false;
+    if(c.gravity)c.gravity=null;
+    if(buffered&&buffered.face)n.face=buffered.face;
+    faceInput(n,buffered?k:readInput(k));gainFocus(n,-move.focus);c.dash=null;c.lastInput=c.time;
+    c.attack={kind:entry[1].move,actor:actor(n),stage:0,beat:false,at:c.time,hit:false,contactIndex:0,connected:false,launch:!!move.launch,windup:move.windup,duration:Math.max((move.contacts?.at(-1)||move.windup)+45,move.recovery*(root.TechOpsNightProgression?.modifiers(n).recovery||1)),face:n.face||1};
+    if(move.missile){const e=target(n,{},false,{face:n.face,reach:move.reach});c.attack.impactX=clamp(e?e.x+e.w/2:n.x+n.w/2+(n.face||1)*220,30,1770);c.attack.impactY=e?e.y+e.h/2:n.y+n.h-17;}
+    if(move.evade)n.ifr=Math.max(n.ifr||0,move.evade);n.jabAnim=20;event(n,'special',null,{kind:entry[1].move});say(n,entry[1].name+' · −'+move.focus+' FOCUS');return true;
+  }
+  function clearChain(n){const c=state(n);c.hits=0;c.stage=0;c.beat=false;c.lastHit=-10000;n.combo=0;}
+  function cancel(n){if(!active(n))return;const c=state(n);if(c.grab){const ec=enemy(c.grab.enemy);ec.held=false;ec.stunUntil=c.time+180;}c.grab=null;c.attack=null;waldo()?.interrupted(n);c.notes=[];c.dash=null;c.slide=null;c.gravity=null;c.follow=null;n.jabAnim=0;clearChain(n);}
+  function dash(n,face){
+    if(!active(n)||inputBlocked())return false;
+    const c=state(n);if(n.drive||n.hp<=0||n.block||n.dashCD>0||c.grab||c.attack||c.stunUntil>c.time)return false;
+    face=face<0?-1:1;n.face=face;n.dashT=10;n.dashCD=42*(root.TechOpsNightProgression?.modifiers(n).dash||1)*(has(n,'feliciaFootwork')?.85:1);n.ifr=Math.max(n.ifr||0,12);n.vx=face*9.5;
+    c.dash={at:c.time,until:c.time+RULES.dashGrabWindow,face,spent:false};event(n,'dash');sound('dash');return true;
+  }
+  // Slide has no invulnerability and shares dash cooldown. A deliberate jump
+  // or attack after startup cancels it; held directions cannot chain slides.
+  function slide(n,face){
+    if(!active(n)||inputBlocked()||!n.onGround)return false;
+    const c=state(n);if(n.drive||n.hp<=0||n.block||n.dashCD>0||c.grab||c.attack||c.slide||c.stunUntil>c.time)return false;
+    face=face<0?-1:1;n.face=face;n.dashCD=48;n.vx=face*7.2;c.dash=null;c.slide={at:c.time,until:c.time+500,face};event(n,'slide');return true;
+  }
+  function cancelSlide(n){if(!active(n))return false;const c=state(n);if(!c.slide||c.time-c.slide.at<100)return false;c.slide=null;n.vx=Math.max(-4.8,Math.min(4.8,n.vx));event(n,'slide-cancel');return true;}
+  // One airborne gravity cancel per jump sequence. No invulnerability or extra
+  // jump; it spends dash cooldown and can cancel only a confirmed attack.
+  function gravityCancel(n){
+    if(!active(n)||inputBlocked()||n.onGround)return false;
+    const c=state(n),a=c.attack,move=a&&moveSpec(n,a.kind);
+    if(n.drive||n.hp<=0||n.block||n.dashCD>0||c.grab||c.slide||c.gravity||c.gravityUsed||c.stunUntil>c.time)return false;
+    if(waldo()?.active(n)&&a?.kind==='waldo-g-and-j')return false; // Complete the finisher's holster and recovery.
+    if(a&&(!a.connected||(move?.contacts&&!a.finished&&a.contactIndex<move.contacts.length)))return false;
+    if(a){c.attack=null;n.jabAnim=0;}c.dash=null;c.gravityUsed=true;c.gravity={at:c.time,until:c.time+180};n.dashCD=60;n.vy=0;n.vx=clamp(n.vx||0,-3.4,3.4);event(n,'gravity-cancel');say(n,'GRAVITY CANCEL · ATTACK NOW');return true;
+  }
+  function damage(n,e,value,kind,flags){if(!e.alive||e.hp<=0)return false;value*=root.TechOpsNightProgression?.modifiers(n).damage||1;if(kind==='throw'&&has(n,'mikeGrip'))value*=1.1;if(!n.onGround&&has(n,'kAir'))value*=1.12;const c=state(n),ec=enemy(e);e.hp=Math.max(0,e.hp-Math.round(value));e.hitT=8;e.windup=0;ec.stunUntil=Math.max(ec.stunUntil,c.time+RULES.stun);n.hitStop=Math.max(n.hitStop||0,kind==='throw'||kind==='launcher'?5:3);event(n,kind,e,Object.assign({damage:Math.round(value)},flags||{}));if(root.TechOpsArtHandoff)root.TechOpsArtHandoff.impact(n,e,kind==='jab'?'hit':'finisher',wallClock());sound('hit');if(e.hp<=0){e.alive=false;ec.held=false;if(n._combatLab){event(n,'ko',e,{cash:0});return true;}n.kills=(n.kills||0)+1;const cash=e.cash||[0,0],pay=cash[0]+Math.floor(Math.random()*(cash[1]-cash[0]+1));n.cash=(n.cash||0)+pay;event(n,'ko',e,{cash:pay});if(root.TechOpsNightProgression)root.TechOpsNightProgression.defeat(n,e);say(n,'KNOCKOUT · +$'+pay);if(typeof root.nmCheckClear==='function')root.nmCheckClear();}return true;}
+  function lift(n,e,vx,vy,thrown){const c=state(n),ec=enemy(e);ec.held=false;ec.air=true;ec.airHits=0;ec.locked=false;ec.vx=vx;ec.vy=vy;ec.thrown=thrown;ec.flightHits=[];ec.wallHit=false;ec.stunUntil=c.time+450;e.launch=0;e.down=0;e.kb=0;c.follow={enemy:e,engaged:false};}
+  function throwHeld(n,dir){
+    const c=state(n),g=c.grab;if(!g)return false;
+    if(c.time-g.at<120){g.pending=dir;return false;}
+    const e=g.enemy;c.grab=null;if(!e.alive){enemy(e).held=false;return false;}
+    const sign=dir==='left'?-1:dir==='right'?1:(n.face||1);n.face=sign;
+    e.x=clamp(n.x+(sign>0?n.w+3:-e.w-3),0,1800-e.w);e.y=n.y+n.h-e.h;
+    // A side toss still collides with crowds, but stays inside a jump's reach.
+    lift(n,e,dir==='up'?sign*.9:dir==='down'?0:sign*2.8,dir==='up'?-9.8:dir==='down'?3:-8.8,true);
+    if(g.air){const ec=enemy(e);ec.airHits=RULES.maxAirHits;ec.locked=true;if(dir==='down')ec.vy=10;}
+    else if(dir==='down')enemy(e).locked=true;
+    if(damage(n,e,dir==='up'?16:dir==='down'?22:24,'throw')&&waldo()?.active(n))gainFocus(n,10);
+    c.attack={kind:dir==='up'?'throw-up':dir==='down'?'throw-down':'throw',actor:actor(n),at:c.time,hit:true,connected:true,launch:dir!=='down',stage:0,duration:270,face:sign};
+    n.jabAnim=17;c.hits++;c.lastHit=c.time;n.combo=c.hits;n.comboT=wallClock()+RULES.chainLife;
+    say(n,dir==='up'?'LAUNCH · JUMP + ATTACK':dir==='down'?'SLAM':'THROW · LINE THEM UP');return true;
+  }
+  // Legacy callers retain their walk-in grab shortcut. The explicit input
+  // adapter dispatches punch/kick/grab, so a directional punch is never a grab.
+  function attack(n,k={},action='legacy'){
+    if(!active(n)||inputBlocked()||invalidWaldo(n)||!['legacy','punch','kick','grab'].includes(action))return false;try{if(root.TechOpsCombatAudio)root.TechOpsCombatAudio.unlock();}catch(_){}
+    const c=state(n);if(n.drive||n.block||n.hp<=0||c.stunUntil>c.time||root.S&&(root.S.inDialog||root.S.inBattle))return false;
+    k=readInput(k);
+    if(c.slide&&!cancelSlide(n))return false;
+    if(c.grab)return throwHeld(n,direction(k)||((n.face||1)<0?'left':'right'));
+    if(c.attack){
+      const a=c.attack,age=c.time-a.at;
+      if(a.buffer||a.actor&&a.actor!==actor(n))return false;
+      const queued={at:c.time,keys:Object.assign({},k),action,actor:actor(n),face:inputFace(n,k),grounded:!!n.onGround};
+      const window=bufferedStage(n,a,queued)?RULES.linkBuffer:RULES.buffer;
+      if(age>=a.duration-window){queued.requiresLink=age<a.duration-RULES.buffer;a.buffer=queued;}
+      return false;
+    }
+    return begin(n,k,c.time,action);
+  }
+  // An explicit neutral punch can link a confirmed ground jab/cross through
+  // its one input slot. Confirmed links have a 120ms input window so touch
+  // presses can be received before recovery ends; other actions keep 65ms.
+  // This selects the next move, not a rhythm bonus: original beat timing stays.
+  function bufferedStage(n,a,q){
+    const c=state(n);
+    if(a.action!=='punch'||q.action!=='punch'||!a.connected||!a.groundContact||!a.grounded||!q.grounded||!n.onGround||
+      direction(q.keys)||q.face!==a.face||q.actor!==a.actor||a.actor!==actor(n)||c.gravity||c.lastHit<0||c.time-c.lastHit>=RULES.chainLife)return 0;
+    return a.kind==='jab'?1:a.kind==='cross'?2:0;
+  }
+  function begin(n,k,pressedAt,action='legacy',buffered=null){
+    const c=state(n);if(buffered)n.face=buffered.face;faceInput(n,k);
+    const dir=direction(k);
+    if(waldo()?.active(n)&&(action==='punch'||action==='legacy'||action==='grab')){
+      if(c.dash)c.dash.spent=true;c.lastInput=pressedAt;
+      const move=moveSpec(n,'waldo-grab');
+      c.attack={kind:'waldo-grab',actor:'waldo',action:'punch',entry:dir,grounded:!!n.onGround,stage:0,at:c.time,
+        hit:false,contactIndex:0,connected:false,windup:move.windup,duration:move.recovery,face:n.face||1};
+      n.jabAnim=16;event(n,'windup',null,{kind:'waldo-grab'});return true;
+    }
+    const implicit=action==='legacy' &&n.onGround&&(dir==='left'||dir==='right');
+    const dashGrab=c.dash&&!c.dash.spent&&c.time<=c.dash.until&&n.onGround&&dir!=='up'&&dir!=='down'&&(n.face||1)===c.dash.face;
+    const e=(action==='grab'||implicit||dashGrab)?target(n,k,true):null;
+    if(c.dash)c.dash.spent=true;
+    if(e){
+      n.face=e.x+e.w/2<n.x+n.w/2?-1:1;const ec=enemy(e);ec.held=true;e.windup=0;e.kb=0;
+      c.grab={enemy:e,at:c.time,entry:dir,armed:false,air:!n.onGround};n.vx=0;n.dashT=0;event(n,'grab',e,{fromDash:!!dashGrab});say(n,n.onGround?'GRABBED · ← / → THROW · ↑ LAUNCH · ↓ SLAM':'AIR GRAB · DIRECTION TO FINISH');return true;
+    }
+    if(action==='grab'){clearChain(n);event(n,'grab-miss');say(n,n.onGround?'GRAB · GET CLOSE TO A GROUNDED ENEMY':'AIR GRAB · GET CLOSE TO A LAUNCHED ENEMY');return false;}
+    const gap=pressedAt-c.lastInput,connected=c.lastHit>=0&&c.time-c.lastHit<RULES.chainLife;
+    const beat=connected&&gap>=RULES.beatMin&&gap<=RULES.beatMax+(root.TechOpsNightProgression?.modifiers(n).combo||0);
+    const eq=!n._combatLab&&root.v733&&root.v733.equipped?root.v733.equipped():[];
+    const linked=!!(connected&&buffered&&buffered.stage),stage=linked?buffered.stage:beat?(c.stage+1)%3:0;
+    const f=c.follow,fe=f&&f.enemy,fec=fe&&enemy(fe);
+    const followAir=!!(f&&f.engaged&&fe&&fe.alive&&n.enemies.includes(fe)&&fec.air&&!fec.locked&&Math.abs((fe.y+fe.h)-(n.y+n.h))<RULES.followVertical);
+    const groundedCancel=!!(c.gravity&&action!=='grab');if(groundedCancel)c.gravity=null;
+    let kind;
+    if((!n.onGround||followAir)&&!groundedCancel)kind=action==='kick'?(dir==='down'?'air-slam':dir==='up'&&actor(n)==='iona'?'bicycle-kick':'air-kick'):(dir==='down'?'air-down':'air');
+    else if(action==='kick')kind=dir==='up'?'rising-kick':dir==='down'?'sweep':'kick';
+    else kind=dir==='up'?'uppercut':dir==='down'?'low':stage===2||stage===1&&eq.includes('pivot')?'launcher':stage===1?'cross':'jab';
+    const move=moveSpec(n,kind);c.lastInput=pressedAt;
+    c.attack={kind,actor:actor(n),action,grounded:!!n.onGround,linked,stage,beat,at:c.time,hit:false,contactIndex:0,connected:false,launch:!!move.launch,windup:move.windup,duration:Math.max((move.contacts?.at(-1)||move.windup)+45,move.recovery*(root.TechOpsNightProgression?.modifiers(n).recovery||1)),face:n.face||1};
+    if(waldo()?.active(n))waldo().position(n,c.attack);
+    n.jabAnim=16;n.jabStage=stage+1;n.lastJab=wallClock();event(n,'windup',null,{kind});return true;
+  }
+  // A confirmed launcher may cancel recovery into a player-requested jump.
+  // No auto-jump, whiff reward, target teleport or extra simulation loop.
+  function jumpCancel(n){
+    if(!active(n))return false;const c=state(n),a=c.attack;
+    if(!n.onGround||c.grab||c.stunUntil>c.time||!a||!a.connected||!a.launch)return false;
+    c.attack=null;n.jabAnim=0;
+    const f=c.follow;if(f&&f.enemy.alive&&enemy(f.enemy).air){f.engaged=true;const dx=f.enemy.x+f.enemy.w/2-n.x-n.w/2;n.vx=clamp(dx*.045,-3.4,3.4);}
+    return true;
+  }
+  // Bounded drift toward the launched target, only after the player jumps.
+  // Directional input owns movement; no snapping, auto-hop or extra air hits.
+  function followAir(n,dt,k){
+    const c=state(n),f=c.follow;if(!f)return;
+    const e=f.enemy,ec=enemy(e);
+    if(!e.alive||!n.enemies.includes(e)||!ec.air||ec.locked){c.follow=null;return;}
+    if(!f.engaged||n.onGround||k.a||k.d||k.arrowleft||k.arrowright)return;
+    const dx=e.x+e.w/2-n.x-n.w/2,dy=e.y+e.h-n.y-n.h;
+    if(Math.abs(dx)>160||Math.abs(dy)>RULES.followVertical)return;
+    const desired=clamp(ec.vx+(dx-(n.face||1)*38)*.05,-3.4,3.4),amount=.28*Math.min(Math.max(dt||0,0),.05)*60;
+    n.vx+=(clamp(desired-(n.vx||0),-amount,amount));
+  }
+  function specialContact(n,e,value,kind,face,knockdown){
+    const c=state(n),ec=enemy(e);if(!e.alive||ec.held||ec.locked)return false;
+    if(!damage(n,e,value,kind))return false;
+    if(ec.air){ec.airHits++;ec.locked=knockdown||ec.airHits>=RULES.maxAirHits;ec.vy=ec.locked?10:-3;ec.vx=face;}
+    else{e.kb=face*2;ec.stunUntil=c.time+(knockdown?420:200);if(knockdown)ec.recoverUntil=c.time+420;}
+    return true;
+  }
+  function tickNotes(n,dt){const c=state(n);if(actor(n)!=='felicia'){c.notes=[];return;}
+    c.notes=(c.notes||[]).filter(p=>{
+      const distance=Math.min(700*Math.max(0,Math.min(dt||0,.05)),420-p.travel),old=p.x,next=old+p.face*distance;
+      p.travel+=distance;p.x=next;
+      // Swept collision prevents fast notes skipping a target or platform.
+      const lo=Math.min(old,next)-5,hi=Math.max(old,next)+5;
+      const wall=(n.platforms||[]).filter(b=>p.y>=b.y&&p.y<=b.y+(b.h||12)&&hi>=b.x&&lo<=b.x+b.w).sort((a,b)=>Math.abs(a.x-old)-Math.abs(b.x-old))[0];
+      const hits=(n.enemies||[]).filter(e=>e.alive&&!enemy(e).held&&!enemy(e).locked&&p.y>=e.y-5&&p.y<=e.y+e.h+5&&hi>=e.x&&lo<=e.x+e.w).sort((a,b)=>p.face>0?a.x-b.x:b.x-a.x);
+      const e=hits[0],wallEdge=wall&&(p.face>0?wall.x:wall.x+wall.w),enemyEdge=e&&(p.face>0?e.x:e.x+e.w);
+      if(wall&&(!e||p.face>0&&wallEdge<=enemyEdge||p.face<0&&wallEdge>=enemyEdge))return false;
+      if(e){specialContact(n,e,9,'felicia-notes',p.face,false);return false;}
+      return p.travel<420&&next>=0&&next<=1800;
+    });
+  }
+  function strike(n,a){
+    const c=state(n),move=moveSpec(n,a.kind)||MOVES.jab;
+    if(a.kind==='waldo-grab'){
+      if(!waldo()?.active(n)){a.finished=true;return;}
+      const e=target(n,{},true,{face:a.face});
+      if(!e||!!n.onGround!==a.grounded){a.finished=true;clearChain(n);event(n,'grab-miss');say(n,'GRAB MISSED · RECOVER');return;}
+      n.face=e.x+e.w/2<n.x+n.w/2?-1:1;const ec=enemy(e);ec.held=true;e.windup=0;e.kb=0;
+      c.grab={enemy:e,at:c.time,entry:a.entry,armed:false,air:!n.onGround};c.attack=null;n.vx=0;n.dashT=0;
+      event(n,'grab',e);say(n,'GRABBED · AIM TO THROW');return;
+    }
+    if(move.notes){c.notes=c.notes||[];if(c.notes.length<6)c.notes.push({x:n.x+n.w/2+a.face*16,y:n.y+n.h-20,face:a.face,travel:0});event(n,'note-release');return;}
+    if(move.missile){event(n,'missile-impact',null,{x:a.impactX,y:a.impactY});for(const e of n.enemies||[])if(Math.abs(e.x+e.w/2-a.impactX)<=85&&Math.abs(e.y+e.h/2-a.impactY)<=60)specialContact(n,e,move.damage,a.kind,a.face,true);a.finished=true;return;}
+    if(a.target&&(!a.target.alive||!n.enemies.includes(a.target)||enemy(a.target).locked)){a.finished=true;return;}
+    const e=target(n,{},false,Object.assign({face:a.face,onlyEnemy:a.target},move));
+    if(!e){a.finished=true;if(!a.contactIndex){clearChain(n);event(n,'whiff');sound('ping');}return;}
+    // A horizontal burst cannot pass through a platform at muzzle height.
+    // Check every contact so a moving target or newly intervening cover matters.
+    if(move.ranged){const from=n.x+n.w/2,to=e.x+e.w/2,y=n.y+n.h-20,lo=Math.min(from,to),hi=Math.max(from,to);
+      if((n.platforms||[]).some(p=>y>=p.y&&y<=p.y+(p.h||12)&&p.x+p.w>lo&&p.x<hi)){a.finished=true;if(!a.contactIndex){clearChain(n);event(n,'whiff');sound('ping');}return;}}
+    const ec=enemy(e);if(ec.air&&ec.locked){clearChain(n);event(n,'whiff');return;}
+    if(move.contacts)a.target=e;
+    const eq=!n._combatLab&&root.v733&&root.v733.equipped?root.v733.equipped():[];
+    let value=move.damage+(a.beat&&!a.contactIndex?3:0);
+    const shield=e.blocks&&(a.kind==='jab'||(waldo()?.active(n)&&a.action==='kick'&&a.kind!=='sweep'))&&!a.beat&&!ec.air&&ec.stunUntil<=c.time;
+    if(shield){value=5;clearChain(n);event(n,'guard',e);say(n,'GUARD · GRAB OR AIM LOW');}
+    else{c.hits++;c.stage=a.stage;c.beat=a.beat;c.lastHit=c.time;n.combo=c.hits;n.comboT=wallClock()+RULES.chainLife;if(a.beat)n.perfectT=wallClock()+550;}
+    if(eq.includes('orbital')&&(ec.air||move.launch)){e.marked=true;value+=4;}
+    a.connected=damage(n,e,value,a.kind,{guarded:!!shield})&&!shield;
+    a.groundContact=a.connected&&!ec.air;
+    if(waldo()?.active(n))waldo().confirm(n,a,e,ec.id);
+    if(a.connected&&!move.focus)gainFocus(n,8+(a.beat?4:0)+(has(n,'ionaRhythm')&&['jab','cross','low','air','air-down'].includes(a.kind)?4:0));
+    if(a.connected&&c.follow&&c.follow.enemy===e)c.follow=null;
+    if(move.focus)say(n,Object.values(root.TechOpsNightProgression?.SKILLS||{}).find(s=>s.move===a.kind)?.name||'SPECIAL');
+    if(move.ranged)event(n,'burst-trace',e,{from:n.x+n.w/2,fy:n.y+n.h-20});
+    if(!e.alive){a.finished=true;return;}
+    // Air reactions come FIRST: a second uppercut must not reset the juggle cap.
+    if(ec.air){
+      ec.airHits++;ec.vx=a.face*1.5;ec.locked=!!move.slam||ec.airHits>=RULES.maxAirHits;
+      // A confirmed contact supplies enough shared lift for a human touch
+      // follow-up after recovery, including slower WebKit input frames.
+      ec.vy=ec.locked?10:move.downward?4.2:-5.8;
+      if(!ec.locked){
+        c.follow={enemy:e,engaged:true};
+        if(!n.onGround&&!move.downward){n.vy=-5.8;n.vx=a.face*1.5;}
+      }
+      if(ec.locked)a.finished=true;
+      say(n,ec.locked?'AIR FINISH · SLAM':move.downward?'DOWN LIGHT · FOLLOW THE LANDING':a.kind==='bicycle-kick'?'BICYCLE · '+ec.airHits+' / '+RULES.maxAirHits:'AIR '+ec.airHits+' / '+RULES.maxAirHits);
+    }else if(move.launch&&!shield){
+      lift(n,e,a.face*move.vx,move.vy,false);say(n,a.kind==='uppercut'?'UPPERCUT · JUMP TO FOLLOW':a.kind==='rising-kick'?'RISING KICK · JUMP TO FOLLOW':a.kind==='kick'?'KICK LAUNCH · JUMP TO FOLLOW':'RISING FINISH · JUMP TO FOLLOW');
+    }else if(move.knockdown){
+      e.kb=a.face*3;ec.stunUntil=c.time+420;ec.recoverUntil=c.time+420;say(n,'LOW SWEEP');
+    }else{
+      e.kb=a.face*(shield?1.5:3);ec.stunUntil=c.time+(a.beat?360:RULES.stun);
+      if(!shield)say(n,move.low?'LOW STRIKE':a.beat?'ON BEAT · '+(a.stage===1?'CROSS':'JAB'):a.linked?'CROSS · TAP AGAIN NEAR RECOVERY':'JAB · TAP ON THE GOLD BEAT');
+    }
+    if(eq.includes('telemetry')&&c.hits>=5)e.showHp=wallClock()+4000;
+    if(a.beat&&eq.includes('intercept'))e.exposed=wallClock()+2500;
+    c.relay=a.beat?(c.relay||0)+1:0;if(eq.includes('relay')&&c.relay>=3){n.dashCD=0;c.relay=0;say(n,'LOW-ORBIT RELAY · DASH READY');}
+    if(move.focus)say(n,Object.values(root.TechOpsNightProgression?.SKILLS||{}).find(s=>s.move===a.kind)?.name||'SPECIAL');
+  }
+  function tick(n,dt,k){if(!active(n))return {locked:false};if(invalidWaldo(n)){cancel(n);waldo()?.cleanup(n);return {locked:true};}if(n.drive||inputBlocked())return {locked:true};const c=state(n);k=readInput(k);c.time+=(Number.isFinite(dt)?Math.min(Math.max(dt,0),.05):0)*1000;
+    if(c.slide&&c.time>=c.slide.until)c.slide=null;
+    if(n.onGround){c.gravity=null;c.gravityUsed=false;}else if(c.gravity&&c.time>=c.gravity.until)c.gravity=null;
+    if(c.grab){const g=c.grab,ec=enemy(g.enemy),dir=direction(k);if(!g.enemy.alive||!n.enemies.includes(g.enemy)||c.time-g.at>RULES.grabLife){ec.held=false;ec.stunUntil=c.time+180;c.grab=null;event(n,'escape',g.enemy);}else{g.enemy.x=clamp(n.x+(n.face>0?n.w+3:-g.enemy.w-3),0,1800-g.enemy.w);g.enemy.y=n.y+n.h-g.enemy.h;ec.stunUntil=c.time+180;if(!dir)g.armed=true;if(g.pending)throwHeld(n,g.pending);else if(dir&&(g.armed||dir!==g.entry))throwHeld(n,dir);}}
+    if(c.attack){
+      const a=c.attack,age=c.time-a.at,move=moveSpec(n,a.kind)||{};n.jabAnim=Math.max(1,(a.duration-age)/16);
+      if(a.actor&&actor(n)!==a.actor||move.actor&&actor(n)!==move.actor){a.finished=true;a.buffer=null;clearChain(n);}
+      const contacts=a.hit&&a.contactIndex===undefined?[]:move.contacts||[a.windup||RULES.windup];
+      while(!a.finished&&(a.contactIndex||0)<contacts.length&&age>=contacts[a.contactIndex||0]){a.hit=true;strike(n,a);a.contactIndex=(a.contactIndex||0)+1;}
+      if(age>=a.duration){
+        const queued=a.buffer;c.attack=null;n.jabAnim=0;
+        if(queued&&queued.actor===actor(n)&&n.hp>0&&!n.block&&c.stunUntil<=c.time){
+          if(queued.specialSlot){
+            if(root.TechOpsNightProgression?.selected(n,queued.specialSlot)?.[0]===queued.skill)special(n,queued.specialSlot,queued.keys,{face:queued.face});
+          }else{
+            const stage=bufferedStage(n,a,queued);
+            if(!queued.requiresLink||stage)begin(n,queued.keys,queued.at,queued.action,{face:queued.face,stage});
+          }
+        }
+      }
+    }
+    tickWaldo(n,dt);
+    tickNotes(n,dt);
+    followAir(n,dt,k);
+    if(c.time-c.lastHit>RULES.chainLife)clearChain(n);c.fx=c.fx.filter(e=>c.time-e.time<650);
+    return {locked:!!c.grab||c.stunUntil>c.time||c.attack?.kind==='waldo-g-and-j'};
+  }
+  function stepEnemy(n,e,dt){if(!active(n))return false;const c=state(n),ec=enemy(e),f=(Number.isFinite(dt)?Math.max(0,Math.min(dt,.05)):0)*60;e.hitT=Math.max(0,(e.hitT||0)-f);
+    if(ec.held){e.windup=0;return true;}
+    if(ec.air){const oldBottom=e.y+e.h;ec.vy=Math.min(13,ec.vy+.43*f);e.x+=ec.vx*f;e.y+=ec.vy*f;ec.vx*=Math.pow(.99,f);if(e.x<0||e.x+e.w>1800){e.x=clamp(e.x,0,1800-e.w);ec.vx*=-.45;if(!ec.wallHit){ec.wallHit=true;damage(n,e,8,'wall');}}
+      if(ec.thrown)for(const other of n.enemies||[]){if(other===e||!other.alive||enemy(other).held||ec.flightHits.includes(enemy(other).id))continue;if(e.x<other.x+other.w&&e.x+e.w>other.x&&e.y<other.y+other.h&&e.y+e.h>other.y){ec.flightHits.push(enemy(other).id);damage(n,other,18,'collision');other.kb=Math.sign(ec.vx)*5;}}
+      let floor=430;for(const p of n.platforms||[])if(ec.vy>=0&&oldBottom<=p.y&&e.y+e.h>=p.y&&e.x+e.w>p.x&&e.x<p.x+p.w)floor=Math.min(floor,p.y);
+      if(e.y+e.h>=floor&&ec.vy>=0){e.y=floor-e.h;ec.air=false;ec.thrown=false;ec.recoverUntil=c.time+420;ec.stunUntil=c.time+420;ec.airHits=0;if(c.follow&&c.follow.enemy===e)c.follow=null;event(n,'land',e);if(ec.locked)damage(n,e,8,'slam');ec.locked=false;}
+      return true;
+    }
+    if(ec.stunUntil>c.time||ec.recoverUntil>c.time){e.windup=0;const decay=Math.pow(.7,f);e.x=clamp(e.x+(e.kb||0)*(1-decay)/.3,0,1800-e.w);e.kb=(e.kb||0)*decay;return true;}return false;
+  }
+  function blockedContact(n,e){if(active(n)){gainFocus(n,4);event(n,'block',e);}}
+  function hurt(n){if(!active(n))return;cancel(n);const c=state(n);gainFocus(n,-25);c.stunUntil=c.time+180;event(n,'hurt');}
+  function pose(n){
+    if(!active(n))return null;const c=state(n);
+    if(c.grab)return {frame:'guard0',lean:(n.face||1)*.08,shift:0};
+    if(c.stunUntil>c.time)return {frame:'hit0',lean:-(n.face||1)*.12,shift:0};
+    const a=c.attack;if(!a)return null;
+    const age=c.time-a.at,wind=age<(a.windup||RULES.windup),power=1-clamp((age-(a.windup||RULES.windup))/180,0,1);
+    const visual=moveSpec(n,a.kind)?.visual||a.kind;const kick=/kick|sweep|slam/.test(visual),low=a.kind==='low'||a.kind==='sweep';
+    return {frame:wind?'guard0':kick||a.kind==='launcher'||a.kind==='throw-up'?'heavy0':a.kind==='uppercut'?'light1':a.kind==='throw'?'light2':['light0','light1','light2'][a.stage],
+      lean:a.face*(wind?-.08:low?.34*power:a.kind==='uppercut'?-.16*power:.16*power),shift:a.face*(wind?-3:9*power)};
+  }
+  function draw(ctx,n){if(!active(n))return;const c=state(n),W=ctx.canvas.width,calm=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches,hud=root.TechOpsRuntimeHud;ctx.save();ctx.font='bold '+(hud?13*hud.viewport(ctx.canvas).scaleY:11)+'px monospace';ctx.textAlign='center';
+    const weapon=c.attack,weaponAge=weapon?c.time-weapon.at:0;
+    if(weapon&&['iona-flurry','iona-burst'].includes(weapon.kind)&&weaponAge>=weapon.windup&&weaponAge<weapon.duration-60){
+      ctx.save();ctx.translate(n.x+(n.w||22)/2-(n.cam||0),n.y+(n.h||34)-23);ctx.scale(weapon.face,1);
+      if(weapon.kind==='iona-burst'){ctx.fillStyle='#7c929d';ctx.fillRect(8,-5,22,9);ctx.fillRect(18,4,6,10);ctx.fillStyle='#1a2730';ctx.fillRect(30,-3,8,4);}
+      else{const swing=calm?.3:Math.sin(weaponAge/45)*1.2;ctx.rotate(swing);ctx.strokeStyle='#9ee8d0';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(27,-4);ctx.stroke();ctx.strokeStyle='#bac7cf';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(27,-4);ctx.lineTo(35,-14);ctx.stroke();ctx.strokeStyle='#9ee8d0';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(35,-14);ctx.lineTo(49,-24);ctx.stroke();}ctx.restore();
+    }
+    for(const p of c.notes||[]){ctx.fillStyle='#9fe4ff';ctx.font='bold 24px serif';ctx.fillText('♪',p.x-(n.cam||0),p.y+8);}
+    if(weapon?.kind==='felicia-notes'&&!root.TechOpsNightReferenceVisuals?.usesInstrumentPose?.(n)){const x=n.x+(n.w||22)/2-(n.cam||0),y=n.y+(n.h||34)-28;ctx.save();ctx.translate(x,y);ctx.scale(weapon.face,1);ctx.fillStyle='#b8743d';ctx.beginPath();ctx.ellipse(14,0,7,12,-.6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ebd7b2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(5,-13);ctx.lineTo(30,8);ctx.stroke();ctx.strokeStyle='#623c25';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(16,-6);ctx.lineTo(27,-18);ctx.stroke();ctx.restore();}
+    if(weapon?.kind==='felicia-missile'&&weaponAge<900){
+      const x=weapon.impactX-(n.cam||0),y=weapon.impactY;ctx.strokeStyle='#f1c96b';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+16,85,14,0,0,Math.PI*2);ctx.stroke();ctx.font='bold 11px monospace';ctx.fillStyle='#ffe3a5';ctx.fillText('MR. KALI · INBOUND',x,y-46);
+      // Provisional long-haired black cat silhouette at Felicia's feet.
+      const catX=n.x-(n.cam||0)-20,catY=n.y+(n.h||34)-9;ctx.fillStyle='#10151e';ctx.strokeStyle='#8893aa';ctx.beginPath();ctx.ellipse(catX,catY,13,9,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(catX+3,catY-3);ctx.lineTo(catX+4,catY-20);ctx.lineTo(catX+10,catY-14);ctx.lineTo(catX+16,catY-20);ctx.lineTo(catX+17,catY-3);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(catX-10,catY);ctx.quadraticCurveTo(catX-28,catY-24,catX-25,catY-8);ctx.stroke();ctx.fillStyle='#91e5a5';ctx.fillRect(catX+7,catY-10,2,2);ctx.fillRect(catX+12,catY-10,2,2);
+      if(weaponAge>550){const my=y-190+(weaponAge-550)/350*190;ctx.fillStyle='#a4bac6';ctx.fillRect(x-5,my-23,10,23);ctx.fillStyle='#ffb662';ctx.beginPath();ctx.moveTo(x-5,my);ctx.lineTo(x+5,my);ctx.lineTo(x,my+9);ctx.closePath();ctx.fill();}
+    }
+    for(const fx of c.fx)if(fx.type==='missile-impact'&&c.time-fx.time<300){ctx.strokeStyle='#ffd58a';ctx.lineWidth=calm?2:4;ctx.beginPath();ctx.ellipse(fx.x-(n.cam||0),fx.y,85,40,0,0,Math.PI*2);ctx.stroke();}
+    ctx.font='bold '+(hud?13*hud.viewport(ctx.canvas).scaleY:11)+'px monospace';
+    for(const fx of c.fx){if(fx.type==='burst-trace'&&c.time-fx.time<75){ctx.strokeStyle='#ffe1a1';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fx.from-(n.cam||0),fx.fy);ctx.lineTo(fx.x-(n.cam||0),fx.y);ctx.stroke();}}
+    for(const e of n.enemies||[]){const ec=enemy(e);if(!e.alive)continue;const x=e.x+e.w/2-(n.cam||0),y=e.y-60;if(ec.held){ctx.fillStyle='#ffd166';ctx.fillText('GRAB',x,y);}else if(ec.stunUntil>c.time&&!ec.air){ctx.fillStyle='#ffd166';for(let i=0;i<3;i++)ctx.fillRect(x-12+i*10,y+(calm?0:Math.sin(c.time/100+i)*3),4,4);}}
+    for(const e of c.fx){const age=c.time-e.time;if(!moveSpec(n,e.type)?.focus&&!['waldo-assist','jab','cross','launcher','uppercut','low','kick','rising-kick','sweep','air','air-kick','air-slam','air-down','bicycle-kick','throw','collision','slam','wall','ko'].includes(e.type))continue;ctx.globalAlpha=Math.max(0,1-age/450);ctx.fillStyle=e.type==='ko'?'#ffd166':'#fff2cd';ctx.fillText(e.type==='ko'?'KO':String(e.damage||''),e.x-(n.cam||0),e.y-45-(calm?0:age/25));}ctx.globalAlpha=1;
+    // The passive screen-space HUD draws the rhythm bar with status/captions.
+    // World-attached grab and damage feedback above keep their world anchors.
+    if(hud&&hud.handles(n)){ctx.restore();return;}
+    const dashReady=c.dash&&!c.dash.spent&&c.time<=c.dash.until;
+    if(!c.grab&&!c.attack&&!c.hits&&!dashReady&&c.stunUntil<=c.time){ctx.restore();return;}
+    const width=Math.min(290,W-20),x=(W-width)/2,y=91;ctx.fillStyle='#08111de8';ctx.fillRect(x,y,width,42);ctx.fillStyle='#a9c4d9';ctx.fillText(c.grab?'← / → THROW   ↑ LAUNCH   ↓ SLAM':c.stunUntil>c.time?'RECOVER':dashReady?'DASH → ATTACK TO GRAB':c.attack?.kind==='bicycle-kick'?'BICYCLE · THREE AIR HITS MAX':c.attack?.kind==='air-down'?'DOWN LIGHT · AIM BELOW':c.attack?.kind?.startsWith('air')?'AIR COMBO · THREE HITS MAX':'↑ / ↓ AIM · JUMP TO FOLLOW',W/2,y+14);
+    const age=c.time-c.lastInput,barW=width-24;ctx.fillStyle='#27354b';ctx.fillRect(x+12,y+25,barW,6);ctx.fillStyle='#b18b39';ctx.fillRect(x+12+barW*RULES.beatMin/700,y+25,barW*(RULES.beatMax-RULES.beatMin)/700,6);if(c.lastHit>=0&&age<700){ctx.fillStyle=age>=RULES.beatMin&&age<=RULES.beatMax?'#ffe39a':'#8dc6fa';ctx.fillRect(x+12+barW*age/700-2,y+23,4,10);}ctx.restore();
+  }
+  root.TechOpsNightCombat={VERSION:4,RULES,MOVES,moveSpec,focus,special,active,actor,state,attack,dash,slide,cancelSlide,gravityCancel,tick,stepEnemy,blocked:blockedContact,hurt,cancel,pose,draw,target,normalizeInput,readInput,jumpCancel,grab:(n,k)=>attack(n,k,'grab'),kick:(n,k)=>attack(n,k,'kick')};
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script data-source="night_combat_lab.js">
+/* Offline practice on the production Night Walker simulation. No campaign rewards. */
+(function(root){
+'use strict';
+// A checkpoint belongs to the Night world that entered the lab. Replacing
+// the world (e.g. loading a save) must never resurrect another run's street.
+const streets=new WeakMap();
+const sessions=new WeakMap();
+const DRILLS=[
+ {id:'contact',title:'Land a light attack',help:'Walk close to the target and face it. Press E / PUNCH. A swing that misses does not count.'},
+ {id:'rhythm',title:'Connect a timed combo',help:'Land a light attack, then press PUNCH again after roughly a third of a second. Follow the gold timing bar rather than mashing.'},
+ {id:'launcher',title:'Launch the target',help:'Hold UP and press PUNCH or KICK while grounded. You can then jump and follow with an aerial attack.'},
+ {id:'throw',title:'Grab and throw',help:'Get close. Press G / MORE → GRAB, release direction, then aim LEFT, RIGHT, UP or DOWN to throw. The throw must connect.'},
+ {id:'slide',title:'Cancel a slide',help:'On the ground, hold DOWN and press DASH (Shift). After the slide starts, press JUMP or PUNCH to cancel it. An immediate press is too early.'},
+ {id:'special',title:'Land a character special',help:'Practice focus is filled for this drill. Press H / SPECIAL 1 near the target. Use Character skills and moves to read or change your equipped move. A cast alone does not count.'}
+];
+function lessons(){if(!active(world())||world()._combatLab.mode!=='training'||world()._combatLab.actor==='waldo')return false;return dialog('GUIDED COMBAT PRACTICE','Choose a drill or start with contact. These exercises use real combat and do not grant XP or unlocks.',DRILLS.map((d,i)=>({t:(i+1)+'. '+d.title,f:()=>beginDrill(i)})).concat({t:'Back',f:sessionMenu}));}
+function beginDrill(index){if(!active(world())||world()._combatLab.mode!=='training'||world()._combatLab.actor==='waldo'||!Number.isInteger(index)||!DRILLS[index])return false;resetTraining();const n=world();n._combatLab.coach={index,complete:false,feedback:''};root.TechOpsNightCombat.state(n).focus=index===5?100:0;dialog('DRILL '+(index+1)+' / '+DRILLS.length+' · '+DRILLS[index].title,DRILLS[index].help+'<br><br>The target and your position are reset for this exercise.',[{t:'Begin drill',f:close},{t:'Choose another drill',f:lessons}]);return true;}
+function stopDrill(){if(!active(world()))return false;delete world()._combatLab.coach;close();return true;}
+function onCombatEvent(n,e){if(!active(n)||n._combatLab.mode!=='training'||game().inDialog||game().paused||root.document?.hidden)return;
+ const lab=n._combatLab;
+ // A thrown target can hit a wall and land on the same simulation step.
+ // Count each confirmed hit even if only one frame was rendered.
+ if(e.damage>0)lab.hits++;
+ const coach=lab.coach;if(!coach||coach.complete)return;const c=n._nightCombat,hit=e.damage>0&&!e.guarded;const success=[hit&&['jab','cross'].includes(e.type),hit&&!!c.attack?.beat,hit&&['uppercut','launcher','rising-kick','kick'].includes(e.type),hit&&e.type==='throw',e.type==='slide-cancel',hit&&!!root.TechOpsNightCombat.MOVES[e.type]?.focus][coach.index];if(success)coach.complete=true;else if(['whiff','grab-miss'].includes(e.type))coach.feedback='Missed · move closer and face the target.';}
+function coachStep(n){const coach=n._combatLab.coach;if(!coach)return;const d=DRILLS[coach.index];if(coach.complete){const options=[];if(coach.index+1<DRILLS.length)options.push({t:'Next drill',f:()=>beginDrill(coach.index+1)});options.push({t:'Repeat this drill',f:()=>beginDrill(coach.index)},{t:'Choose a drill',f:lessons},{t:'Return to free practice',f:stopDrill});dialog('DRILL COMPLETE · '+d.title,'Confirmed through actual combat. '+(coach.index===5?'Try your other equipped special or return to the drill menu.':'Continue when you are ready.'),options);}else{n.msg='DRILL '+(coach.index+1)+'/'+DRILLS.length+' · '+d.title+(coach.feedback?' · '+coach.feedback:' · C for help');n.msgT=(root.performance?.now()||0)+1000;}}
+
+const ROSTER=Object.freeze({mike:{name:'Mike',speed:1,damage:1},k:{name:'K',speed:1,damage:1},iona:{name:'Iona',speed:1,damage:1.08},felicia:{name:'Felicia',speed:1.12,damage:1}});
+// The four-fighter production contract is unchanged. Waldo is visible only in
+// the explicit offline prototype; loading this file alone cannot enable him.
+const WALDO_PROFILE=Object.freeze({name:'Waldo',speed:.95,damage:1});
+const WALDO_SPECIALS=Object.freeze(['waldoGoodDogs','waldoGJ']);
+let extendedRoster=null,extendedProfile=null;
+function roster(){
+ const w=root.TechOpsWaldoPrototype;
+ if(w?.enabled!==true)return ROSTER;
+ const profile=w.PROFILE||WALDO_PROFILE;
+ if(!extendedRoster||extendedProfile!==profile){extendedProfile=profile;extendedRoster=Object.freeze({...ROSTER,waldo:Object.freeze({...WALDO_PROFILE,...profile})});}
+ return extendedRoster;
+}
+function validWaldoSpecial(id){return root.TechOpsWaldoPrototype?.enabled===true&&WALDO_SPECIALS.includes(id);}
+function clearWaldo(n){if(n?._combatLab?.actor==='waldo')root.TechOpsWaldoPrototype?.cleanup?.(n);}
+function bindWaldo(n,id){try{return root.TechOpsWaldoPrototype?.bind(n,id)===true;}catch(_){return false;}}
+const OPPONENTS=Object.freeze({guard:{name:'Guard',hp:90,spd:1,dmg:8,tint:'#ffb347',blocks:true},skimmer:{name:'Skimmer',hp:70,spd:1.55,dmg:9,tint:'#67e8f9',dashes:true},hunter:{name:'Hunter',hp:120,spd:1.2,dmg:12,tint:'#ff6b81',lunges:true}});
+const game=()=>typeof S!=='undefined'?S:root.S;
+const world=()=>game()?.nightMode;
+const active=n=>!!(n&&n===world()&&n._combatLab);
+// Binding a prototype requires the real Lab entry's preserved street, not a
+// copied or fabricated marker on an arbitrary current Night world.
+const owns=n=>active(n)&&streets.has(n)&&sessions.get(n)===n._combatLab;
+function clone(n){
+ // Preserve Focus, enemy reactions and timers. A live follow-up points into
+ // the enemy array, so re-link it on engines without structuredClone.
+ if(root.structuredClone)return root.structuredClone(n);
+ const copy=JSON.parse(JSON.stringify(n));
+ if(n._nightCombat?.follow){
+  const slot=n.enemies.indexOf(n._nightCombat.follow.enemy);
+  copy._nightCombat.follow=slot<0?null:{...copy._nightCombat.follow,enemy:copy.enemies[slot]};
+ }
+ return copy;
+}
+function checkpointNight(){
+ const n=world(),saved=active(n)&&streets.get(n);
+ return saved?clone(saved):null;
+}
+function close(){if(root.closeDlg)root.closeDlg();}
+function dialog(title,body,options){
+ const n=world(),lab=n?._combatLab;
+ // A delayed click from the previous result must not replace a new match.
+ return root.dlg(title,body,options.map(({t,f})=>({t,f:()=>world()===n&&n?._combatLab===lab&&f()})));
+}
+function menu(back){
+ if(active(world()))return sessionMenu();
+ return dialog('COMBAT LAB · OFFLINE','Learn a combo in Training or face an AI opponent in Arena. Your street is paused. Practice awards no cash or XP.',[
+  {t:'Training — stationary target',f:()=>chooseActor('training')},{t:'Arena — fight an AI opponent',f:()=>chooseActor('arena')},{t:'Back',f:typeof back==='function'?back:close}]);
+}
+function chooseActor(mode){
+ if(!['training','arena'].includes(mode))return false;
+ const text=root.TechOpsWaldoPrototype?.enabled===true?
+  'Mike, K, Iona and Felicia retain two equipped specials and their passive. Waldo chooses one full-bar special before the session. H / Special 1 activates it; Special 2 is unused.':
+  'Each fighter has two equipped specials and a passive skill. Press H or Y, or tap MORE → SPECIAL 1 or 2. In Training, you can refill Focus from the menu. In Arena, earn Focus by landing hits.';
+ return dialog('CHOOSE A FIGHTER',text,Object.keys(roster()).map(id=>({t:roster()[id].name,f:()=>id==='waldo'?chooseSpecial(mode):mode==='arena'?chooseOpponent(id):start(mode,id)})).concat({t:'Back',f:()=>menu()}));
+}
+function chooseSpecial(mode){
+ if(!['training','arena'].includes(mode)||root.TechOpsWaldoPrototype?.enabled!==true)return false;
+ return dialog('WALDO · CHOOSE ONE SPECIAL','Choose before entering practice. The choice stays locked through target resets and Arena retries. Both options cost one full Focus bar. Use H / Special 1; Special 2 is unused.',[
+  {t:'Good Dogs — 30 seconds of coordinated heavy-hit follow-ups',f:()=>mode==='arena'?chooseOpponent('waldo','waldoGoodDogs'):start('training','waldo','guard','waldoGoodDogs')},
+  {t:'G & J — choreographed dual-pistol finisher',f:()=>mode==='arena'?chooseOpponent('waldo','waldoGJ'):start('training','waldo','guard','waldoGJ')},
+  {t:'Back',f:()=>chooseActor(mode)}]);
+}
+function chooseOpponent(actor,preselectedSpecial){
+ if(!Object.hasOwn(roster(),actor)||actor==='waldo'&&!validWaldoSpecial(preselectedSpecial))return false;
+ return dialog('CHOOSE AN OPPONENT','Guard can block your attacks. Skimmer dashes. Hunter lunges. Choose an opponent to start the fight.',Object.keys(OPPONENTS).map(id=>({t:OPPONENTS[id].name,f:()=>start('arena',actor,id,preselectedSpecial)})).concat({t:'Back',f:()=>actor==='waldo'?chooseSpecial('arena'):chooseActor('arena')}));
+}
+function modifiers(n){const p=roster()[n?._combatLab?.actor]||ROSTER.mike;return {damage:p.damage,speed:p.speed,jumps:2,recovery:1,combo:0,dash:1,air:1};}
+function makeEnemy(kind,opponent='guard'){const p=kind==='training'?{name:'Practice target',hp:100000,spd:0,dmg:0,tint:'#7edbcc'}:OPPONENTS[opponent];if(!p)throw Error('Unknown opponent');return {name:p.name,kind:kind==='training'?'guard':opponent,x:720,y:396,w:26,h:34,hp:p.hp,maxHp:p.hp,spd:p.spd,dmg:p.dmg,tint:p.tint,blocks:!!p.blocks,dashes:!!p.dashes,lunges:!!p.lunges,cash:[0,0],vx:0,windup:0,hitT:0,kb:0,launch:0,down:0,alive:true,cd:0,_labDummy:kind==='training'};}
+function canVisit(n){
+ return !!n && n===world() && n.district!=='waldo' && !n._nightSettled && n.hp>0 &&
+   !n.drive && !n._v736 && !n._sector04 && !n._nightwalker && !n._livingWorld && !n._combatLab;
+}
+function start(mode,actor='mike',opponent='guard',preselectedSpecial){
+ const n=world();if(!canVisit(n)||!['training','arena'].includes(mode)||!Object.hasOwn(roster(),actor)||!Object.hasOwn(OPPONENTS,opponent)||actor==='waldo'&&!validWaldoSpecial(preselectedSpecial))return false;
+ if((n.enemies||[]).some(e=>e.alive&&Math.abs(e.x-n.x)<260)||n._nightCombat?.attack||n._nightCombat?.grab){dialog('FIND A SAFE PLACE','Move away from nearby enemies and finish your current action before entering practice.',[{t:'Back',f:()=>menu()}]);return false;}
+ try{streets.set(n,clone(n));}catch(_){dialog('PRACTICE UNAVAILABLE','The street could not be preserved. Nothing has changed.',[{t:'Back',f:()=>menu()}]);return false;}
+ return setup(n,mode,actor,opponent,undefined,preselectedSpecial);
+}
+function resetFighter(n,x){
+ clearWaldo(n);
+ delete n._fieldFeel;
+ delete n._nightCombat;
+ Object.assign(n,{x,y:396,vx:0,vy:0,w:22,h:34,face:1,onGround:true,jumps:0,
+  hp:100,ifr:0,hitStop:0,dashT:0,dashCD:0,jHeld:false,block:false,flip:0,
+  combo:0,comboT:0,lastJab:0,jabAnim:0,jabStage:0,perfectT:0});
+ root.TechOpsNightInput?.reset();
+}
+function setup(n,mode,actor,opponent,equipped,preselectedSpecial){
+ const target=makeEnemy(mode,opponent);
+ n._combatLab={mode,actor,opponent,done:false,damage:0,hits:0,targetHP:target.hp};
+ sessions.set(n,n._combatLab);
+ if(actor==='waldo')Object.defineProperty(n._combatLab,'preselectedSpecial',{value:preselectedSpecial,enumerable:true});
+ if(equipped)n._combatLab.equipped={...equipped};
+ Object.assign(n,{district:'industrial',street:1,cam:0,clear:false,platforms:[],enemies:[target]});
+ resetFighter(n,mode==='training'?650:500);
+ if(actor==='waldo'&&!bindWaldo(n,preselectedSpecial)){leave();return false;}
+ n.msg=roster()[actor].name.toUpperCase()+' · '+(mode==='training'?'TRAINING · Practice combos':'ARENA · Defeat the '+OPPONENTS[opponent].name)+' · Menu [C]';
+ n.msgT=(root.performance?.now()||0)+5000;
+ close();
+ return true;
+}
+function leave(){
+ const n=world(),saved=active(n)&&streets.get(n);
+ if(!saved)return false;
+ clearWaldo(n);
+ root.TechOpsNightInput?.reset();
+ streets.delete(n);
+ sessions.delete(n);
+ Object.keys(n).forEach(k=>delete n[k]);
+ Object.assign(n,saved);
+ close();
+ return true;
+}
+function resetTraining(){
+ const n=world();
+ if(!active(n)||n._combatLab.mode!=='training')return false;
+ resetFighter(n,650);
+ if(n._combatLab.actor==='waldo'&&!bindWaldo(n,n._combatLab.preselectedSpecial)){leave();return false;}
+ n.enemies=[makeEnemy('training')];
+ Object.assign(n._combatLab,{damage:0,hits:0,targetHP:n.enemies[0].hp});
+ delete n._combatLab.coach;
+ n.msg='TRAINING · Positions and health reset';
+ n.msgT=(root.performance?.now()||0)+3000;
+ close();
+ return true;
+}
+function sessionMenu(){if(!active(world()))return false;const lab=world()._combatLab;if(lab.done)return results(lab);const options=[{t:'Resume practice',f:close}];if(lab.mode==='training'&&lab.actor!=='waldo')options.push({t:'Guided combat drills',f:lessons});if(lab.coach)options.push({t:'Current drill instructions',f:()=>dialog(DRILLS[lab.coach.index].title,DRILLS[lab.coach.index].help,[{t:'Resume drill',f:close},{t:'Restart drill',f:()=>beginDrill(lab.coach.index)},{t:'Stop guided drill',f:stopDrill}])});if(lab.mode==='training')options.push({t:'Reset target and health',f:resetTraining});if(root.TechOpsNightProgression)options.push({t:'Character skills and moves',f:()=>root.TechOpsNightProgression.characterMoves(lab.actor,sessionMenu)});if(lab.mode==='training')options.push({t:'Refill practice focus',f:()=>{root.TechOpsNightCombat.state(world()).focus=100;close();}});options.push({t:'Return to the street',f:leave});return dialog('COMBAT LAB · '+lab.mode.toUpperCase(),roster()[lab.actor].name+' · '+(lab.mode==='training'?lab.damage+' damage · '+lab.hits+' contacts.<br><br>':'')+'Practice is offline. Tap the menu or press C for options. Your street health, position and rewards will be restored when you leave.',options);}
+function results(lab){
+ return dialog(lab.won?'ARENA · VICTORY':'ARENA · DEFEAT',
+  roster()[lab.actor].name+' vs. '+OPPONENTS[lab.opponent].name+'. Your street progress is unchanged.',[
+   {t:'Return to the street',f:leave},
+   // Keep the original checkpoint and practice loadout through each retry.
+   {t:'Fight again',f:()=>setup(world(),'arena',lab.actor,lab.opponent,lab.equipped,lab.preselectedSpecial)}
+  ]);
+}
+function finish(won){
+ const n=world();
+ if(!active(n)||n._combatLab.mode!=='arena'||n._combatLab.done)return false;
+ const lab=n._combatLab;
+ clearWaldo(n);
+ lab.done=true;
+ lab.won=!!won;
+ n.hp=Math.max(1,n.hp);
+ return results(lab);
+}
+function afterStep(n){
+ if(!active(n)||game().inDialog||game().paused||root.document?.hidden)return;
+ const lab=n._combatLab;
+ if(lab.mode==='arena'){
+  if(lab.done)return results(lab);
+  if(n.enemies.every(e=>!e.alive))return finish(true);
+ }else if(lab.mode==='training'){
+  const e=n.enemies[0];
+  if(e&&e.hp<lab.targetHP){
+   lab.damage+=lab.targetHP-e.hp;
+   lab.targetHP=e.hp;
+   n.msg=lab.damage+' damage · '+lab.hits+(lab.hits===1?' contact':' contacts')+' · Menu [C]';
+   n.msgT=(root.performance?.now()||0)+5000;
+  }
+  coachStep(n);
+ }
+}
+root.TechOpsCombatLab={DRILLS,lessons,beginDrill,stopDrill,onCombatEvent,ROSTER,roster,OPPONENTS,active,owns,canVisit,checkpointNight,menu,chooseActor,chooseSpecial,chooseOpponent,modifiers,start,leave,sessionMenu,resetTraining,finish,afterStep,makeEnemy};
+if(typeof module==='object')module.exports=root.TechOpsCombatLab;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script data-source="night_combat_input.js">
+/* Canonical input adapter for ordinary Night Crawler only.
+ * v55's existing frame bridge calls runStep; its existing draw calls sync.
+ * This module owns input/controls, not a simulation timer, damage or a renderer.
+ */
+(function(root){
+  'use strict';
+  if(root.TechOpsNightInput)return;
+  let frameInput=null,jumpKey=false,jumpQueued=false,lastRuntime=null;
+  let keyboardHorizontal=0,stickHorizontal=0,lastTap=null,shiftHeld=false,assistControls=false;
+  const jumpPointers=new Set(),bound=new WeakSet();
+  const directionTaps=[],directionHeld=new Set();
+  const directionCodes={KeyA:-1,ArrowLeft:-1,KeyD:1,ArrowRight:1};
+  const keyMap={KeyE:'punch',Enter:'punch',KeyJ:'kick',KeyG:'grab',KeyH:'special1',KeyY:'special2',Space:'jump',ShiftLeft:'dash',ShiftRight:'dash'};
+  function runtime(){const s=game();return s&&s.nightMode&&typeof s.nightMode==='object'?s.nightMode:typeof NM!=='undefined'?NM:root.NM;}
+  function game(){return typeof S!=='undefined'?S:root.S;}
+  function keyboard(){return typeof keys!=='undefined'?keys:(root.keys||{});}
+  function joystick(){return typeof joy!=='undefined'?joy:(root.joy||{});}
+  function owns(){const n=runtime(),s=game();return !!(s&&s.nightMode&&root.TechOpsNightCombat&&root.TechOpsNightCombat.active(n));}
+  function ready(){
+    const n=runtime(),s=game(),lifecycle=root.TechOpsNightRuntime;
+    return owns()&&!s.inDialog&&!s.inBattle&&!s.paused&&!s.gameOver&&!n.drive&&n.hp>0&&
+      !(root.document&&root.document.hidden)&&!(lifecycle&&lifecycle.blocked());
+  }
+  // E/Punch remains an interaction at the established home/Charger boundaries.
+  // Delegate to the existing owner rather than creating a second navigation path.
+  function contextAction(){
+    if(!ready())return null;
+    const n=runtime(),lifecycle=root.TechOpsNightRuntime;
+    if(n._livingWorld||n._combatLab)return null; // No Charger or home routes in these modes.
+    if(lifecycle&&lifecycle.atHome())return 'home';
+    const car=typeof NM_CAR_X==='number'?NM_CAR_X:26;
+    if(n.x<car+150&&!(n.enemies||[]).some(e=>e.alive&&Math.abs(e.x-n.x)<90))return 'charger';
+    return null;
+  }
+  function snapshot(k){return frameInput||root.TechOpsNightCombat.normalizeInput(k||keyboard(),joystick());}
+  function inputTime(){return root.performance&&root.performance.now?root.performance.now():Date.now();}
+  function reset(){if(runtime())delete runtime()._fieldFeel;jumpKey=false;jumpQueued=false;jumpPointers.clear();directionTaps.length=0;directionHeld.clear();keyboardHorizontal=0;stickHorizontal=0;lastTap=null;shiftHeld=false;const c=runtime()?._nightCombat;if(c)c.dash=null;}
+  function dispatch(action,k){
+    if(!ready())return false;
+    if(runtime()!==lastRuntime){reset();lastRuntime=runtime();}
+    if(root.TechOpsLivingWorldRuntime&&root.TechOpsLivingWorldRuntime.input(action))return true;
+    if(action==='punch'&&contextAction()&&typeof root.interact==='function'){root.interact();return true;}
+    if(action==='special1'||action==='special2')return root.TechOpsNightCombat.special(runtime(),action==='special1'?1:2,snapshot(k));
+    if(action==='jump'){const c=root.TechOpsNightCombat.state(runtime());if(c.slide&&!root.TechOpsNightCombat.cancelSlide(runtime()))return false;if(c.gravity)c.gravity=null;jumpQueued=true;return true;}
+    if(action==='dash'){const aim=snapshot(k);return aim.s||aim.arrowdown?(runtime().onGround?root.TechOpsNightCombat.slide(runtime(),runtime().face||1):root.TechOpsNightCombat.gravityCancel(runtime())):root.TechOpsNightCombat.dash(runtime(),runtime().face||1);}
+    return root.TechOpsNightCombat.attack(runtime(),snapshot(k),action);
+  }
+  function movementGesture(n,k,j){
+    if(!ready()){keyboardHorizontal=0;stickHorizontal=0;lastTap=null;shiftHeld=false;return;}
+    const combat=root.TechOpsNightCombat;
+    function tap(dir,source,at){
+      if(lastTap&&lastTap.dir===dir&&lastTap.source===source&&at>=lastTap.at&&at-lastTap.at<=combat.RULES.doubleTap){combat.dash(n,dir);lastTap=null;}
+      else lastTap={dir,at,source};
+    }
+    // Preserve keyboard presses that begin and end between two render frames.
+    const queued=directionTaps.splice(0);
+    for(const press of queued)if(press.opposed)lastTap=null;else tap(press.dir,'keyboard',press.at);
+    // A neutral release separates taps. Analog sticks use hysteresis so small
+    // threshold jitter cannot count as a second deliberate flick.
+    const left=!!(k.a||k.arrowleft),right=!!(k.d||k.arrowright),digital=left||right;
+    const kd=left===right?0:left?-1:1,v=Number(j&&j.x)||0;
+    const sd=Math.abs(v)>=.65?Math.sign(v):Math.abs(v)<=.2?0:stickHorizontal;
+    const source=digital?'keyboard':'stick',dir=digital?kd:sd;
+    const edge=digital?kd!==keyboardHorizontal:sd!==stickHorizontal;
+    keyboardHorizontal=kd;stickHorizontal=sd;
+    const opposed=left&&right||digital&&v*kd<-.3;
+    if(opposed)lastTap=null;
+    else if(dir&&edge&&!(digital&&queued.length))tap(dir,source,inputTime());
+    const fieldBindings=root.TechOpsFieldcraftRuntime&&root.TechOpsFieldcraftRuntime.bindings();
+    if(k.shift&&!shiftHeld&&(!fieldBindings||fieldBindings.dash==='ShiftLeft')){const aim=combat.normalizeInput(k,j||{});if(aim.s||aim.arrowdown){if(n.onGround)combat.slide(n,n.face||1);else combat.gravityCancel(n);}else combat.dash(n,n.face||1);}
+    shiftHeld=!!k.shift;
+  }
+  function runStep(step,dt,k,j){
+    if(!owns()){reset();lastRuntime=null;return step(dt);}
+    const n=runtime();if(n!==lastRuntime){reset();lastRuntime=n;}
+    if(!ready())reset();
+    movementGesture(n,k,j||{});
+    const saved=['a','d','w','arrowleft','arrowright','arrowup','shift'].map(key=>({key,owned:Object.prototype.hasOwnProperty.call(k,key),value:k[key]}));
+    const previous=frameInput;
+    frameInput=root.TechOpsNightCombat.normalizeInput(k,j||{});
+    try{
+      k.a=frameInput.a;k.d=frameInput.d;k.arrowleft=frameInput.arrowleft;k.arrowright=frameInput.arrowright;k.w=false;k.shift=false;
+      // Up is aim here. Jump has its own edge, so held aim never double-jumps.
+      const edge=jumpQueued&&ready()&&!(n.hitStop>0);
+      if(edge)jumpQueued=false;
+      if(edge){n.jHeld=false;root.TechOpsNightCombat.jumpCancel(n);}
+      k.arrowup=!!(edge||jumpKey||jumpPointers.size);
+      return step(dt);
+    }finally{
+      for(const rec of saved)if(rec.owned)k[rec.key]=rec.value;else delete k[rec.key];
+      frameInput=previous;
+    }
+  }
+  function editable(el){return !!(el&&el.closest&&el.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]'));}
+  function stop(e){e.preventDefault();e.stopImmediatePropagation();}
+  function actionFor(code){if(code==='KeyH')return 'special1';if(code==='KeyY')return 'special2';const b=root.TechOpsFieldcraftRuntime&&root.TechOpsFieldcraftRuntime.bindings();if(b){const action=Object.keys(b).find(k=>b[k]===code||(code==='ShiftRight'&&b[k]==='ShiftLeft'));return action||null;}return keyMap[code];}
+  function keyDown(e){
+    if(directionCodes[e.code]&&ready()&&!editable(e.target)&&!e.repeat){
+      if(runtime()!==lastRuntime){reset();lastRuntime=runtime();}
+      const dir=directionCodes[e.code],k=keyboard(),j=joystick();
+      // A/Left and D/Right are aliases of one logical direction. Pressing an
+      // alias while its partner is held is not a release-and-press gesture.
+      const held=Array.from(directionHeld).some(code=>directionCodes[code]===dir);
+      const opposed=Array.from(directionHeld).some(code=>directionCodes[code]===-dir)||(dir<0?!!(k.d||k.arrowright||j.x>.3):!!(k.a||k.arrowleft||j.x<-.3));
+      directionHeld.add(e.code);
+      if(!held)directionTaps.push({dir,at:inputTime(),opposed});
+      if(directionTaps.length>8)directionTaps.shift();
+    }
+    const action=actionFor(e.code);if(!ready()||editable(e.target))return;if(!action){if(runtime()._livingWorld&&keyMap[e.code])stop(e);return;}
+    stop(e);if(e.repeat)return;
+    dispatch(action);
+    if(action==='jump')jumpKey=true;
+  }
+  function keyUp(e){directionHeld.delete(e.code);if(actionFor(e.code)==='jump')jumpKey=false;if(actionFor(e.code)&&ready()&&!editable(e.target))stop(e);}
+  function bindButton(button,action,legacy=false){
+    if(!button||bound.has(button))return;bound.add(button);
+    const press=e=>{
+      if(!ready())return;
+      if(e.type==='pointerdown'&&e.button>0)return;
+      stop(e);
+      // Pointer Events own physical presses. Suppress compatibility duplicates.
+      if((e.type==='touchstart'||e.type==='mousedown')&&root.PointerEvent)return;
+      if(e.type==='click'&&e.detail!==0)return;
+      dispatch(action);
+      if(action==='jump'&&e.type!=='click'){
+        jumpPointers.add(e.pointerId===undefined?'fallback':e.pointerId);
+        if(e.pointerId!==undefined&&button.setPointerCapture)try{button.setPointerCapture(e.pointerId);}catch(_){}
+      }
+    };
+    const release=e=>{
+      jumpPointers.delete(e.pointerId===undefined?'fallback':e.pointerId);
+      if((e.type==='pointercancel'||e.type==='touchcancel')&&!jumpPointers.size)jumpQueued=false;
+      if(ready())e.preventDefault();
+    };
+    button.addEventListener('pointerdown',press,{capture:true});
+    button.addEventListener('touchstart',press,{capture:true,passive:false});
+    button.addEventListener('mousedown',press,{capture:true});
+    button.addEventListener('click',press,{capture:true});
+    for(const type of ['pointerup','pointercancel','lostpointercapture','touchend','touchcancel','mouseup'])button.addEventListener(type,release,{passive:false});
+    if(legacy)button.dataset.nightCombatPunch='true';
+  }
+  let previousNightOwner=false;
+  function sync(){
+    const doc=root.document;if(!doc)return;
+    const box=doc.getElementById('v55-nmbtns');if(!box)return;
+    if(!doc.getElementById('night-combat-input-style')){
+      const style=doc.createElement('style');style.id='night-combat-input-style';
+      style.textContent='#v55-nmbtns[data-night-combat-input="active"]{position:fixed!important;display:grid!important;grid-template-columns:repeat(2,56px);gap:8px;right:max(10px,env(safe-area-inset-right))!important;bottom:max(164px,calc(env(safe-area-inset-bottom) + 164px))!important;pointer-events:none}#v55-nmbtns[data-night-combat-input="active"]>.v55-nbtn{pointer-events:auto}@media(max-height:480px) and (min-width:650px){#v55-nmbtns[data-night-combat-input="active"]{grid-template-columns:repeat(3,56px)}}#v55-nmbtns[data-night-combat-input="paused"]{display:none!important}#v55-nmbtns .v55-nbtn[hidden]{display:none!important}#v55-nmbtns .night-input-action{min-width:56px;min-height:44px;cursor:pointer}';
+      style.textContent+='body.combat-lab-active #see-world-linked-button,body.combat-lab-active #see-world-night-objective{display:none!important}';
+      // Reduced motion sets a tiny nonzero transition duration globally. With
+      // the default "all", the first frame can inherit the old tray position.
+      // Keep feedback colors, but snap control geometry to its owner immediately.
+      style.textContent+='html body #game-wrap #v55-nmbtns,html body #game-wrap #v55-nmbtns>.v55-nbtn{transition-property:background-color,border-color,color,filter!important}';
+      // Reserve a second row for signatures. Do not displace MORE, movement
+      // or the two fixed touch buttons when the extra controls appear.
+      style.textContent+=`@media(orientation:landscape) and (max-height:500px) and (min-width:560px){
+        html body #game-wrap #v55-nmbtns[data-night-combat-input="active"]>[id^="night-input-special"]{
+          position:absolute!important;bottom:50px!important;width:64px!important;padding:1px!important;
+          height:44px!important;right:-24px!important;font-size:10px!important;
+        }
+        html body #game-wrap #v55-nmbtns[data-night-combat-input="active"]>#night-input-special2{right:-92px!important}
+      }`;
+      (doc.head||doc.documentElement).appendChild(style);
+    }
+    const active=owns(),enabled=ready();
+    if(active!==previousNightOwner){
+      previousNightOwner=active;
+      if(root.innerWidth>root.innerHeight&&root.innerHeight<=500)root.resize?.();
+    }
+    doc.body?.classList?.toggle('combat-lab-active',active&&!!runtime()._combatLab);
+    for(const b of doc.querySelectorAll?doc.querySelectorAll('#dpad .d-left, #dpad .d-right'):[]){
+      if(bound.has(b))continue;bound.add(b);
+      b.addEventListener('dblclick',e=>{if(!ready())return;stop(e);root.TechOpsNightCombat.dash(runtime(),Number(b.dataset.dx)<0?-1:1);});
+    }
+    if(active)box.dataset.nightCombatInput=enabled?'active':'paused';else delete box.dataset.nightCombatInput;
+    for(const action of ['grab','kick','jump','special1','special2']){
+      const id='night-input-'+action;let b=doc.getElementById(id);
+      if(!b){b=doc.createElement('button');b.id=id;b.type='button';b.className='v55-nbtn night-input-action';b.textContent=action.startsWith('special')?'SPECIAL '+action.slice(-1):action.toUpperCase();b.setAttribute('aria-label',action.startsWith('special')?'Character special '+action.slice(-1):action==='grab'?'Grab or throw enemy':action==='kick'?'Directional kick':'Jump');box.appendChild(b);bindButton(b,action);}
+      if(action.startsWith('special')){b.style.setProperty('min-height','44px','important');b.style.setProperty('min-width','56px','important');}
+      b.hidden=!active||((action==='grab'||action.startsWith('special'))&&!assistControls);b.disabled=!enabled;
+    }
+    const dash=Array.from(box.children).find(b=>/DASH/.test(b.textContent||'')&&!b.id);
+    if(dash){bindButton(dash,'dash');dash.hidden=active&&!assistControls;}
+    let more=doc.getElementById('night-input-assists');
+    if(!more){more=doc.createElement('button');more.id='night-input-assists';more.type='button';more.className='v55-nbtn night-input-action';more.textContent='MORE';more.setAttribute('aria-label','Show dash, grab and character special buttons');more.addEventListener('click',()=>{assistControls=!assistControls;sync();});box.appendChild(more);}
+    more.hidden=!active;more.disabled=!enabled;more.setAttribute('aria-expanded',String(assistControls));
+    const punch=doc.getElementById('tb-interact');bindButton(punch,'punch',true);
+    if(active&&punch){
+      const context=contextAction();punch.textContent=context?'A':'PUNCH';
+      punch.setAttribute('aria-label',context==='home'?"Enter Mike's house":context==='charger'?'Open Charger routes':'Directional punch');
+      punch.title=context?'E / A interacts':'Double-tap left/right to dash; down + dash slides on ground or gravity-cancels in air; jump or attack cancels a slide after startup. Attack after dash to grab. Up/down aims attacks and throws; GRAB in the air catches an eligible launched enemy. E light / J kick / Space jump. In air: down + E light, down + J slam; Iona up + J bicycle. Run menu: combo guide. More: optional dash and grab buttons.';
+    }
+    else if(punch&&punch.dataset.nightCombatPunch==='true'){punch.removeAttribute('aria-label');punch.removeAttribute('title');}
+    if(!enabled)reset();
+  }
+  root.TechOpsNightInput={VERSION:4,owns,ready,contextAction,snapshot,dispatch,runStep,sync,reset};
+  if(root.addEventListener){
+    root.addEventListener('keydown',keyDown,true);root.addEventListener('keyup',keyUp,true);
+    root.addEventListener('blur',reset);
+  }
+  if(root.document){root.document.addEventListener('visibilitychange',()=>{if(root.document.hidden)reset();});sync();}
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script data-source="night_move_visuals.js">
+/* Animation only. Contact, invulnerability, movement and recovery remain in
+ * night_combat.js/night_hooks.js. Every pose uses the paused combat clock. */
+(function(root){
+  'use strict';
+  let image=null;const entries=new WeakMap();
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const finite=(v,fallback=0)=>Number.isFinite(v)?v:fallback;
+  const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+  const neutral=()=>({x:0,y:0,lean:0,scaleX:1,scaleY:1,extension:0,crouch:0,lift:0,turn:0});
+  const calm=()=>!!(root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function atlas(){return root.TECHOPS_NIGHT_MOVE_ATLAS;}
+  function warm(){const a=atlas();if(!image&&a&&root.Image){image=new root.Image();image.decoding='async';image.src=a.src;image.onerror=()=>{root.__nightMoveAssetError=a.src;};}return image&&image.complete&&image.naturalWidth?image:null;}
+  // Keep the public four-cel contract. Continuous articulation and weight
+  // transfer below fill time between these authored poses without ghosting.
+  function phase(age,windup,duration){
+    if(age<windup)return 0;
+    // Dexterity can legally shorten recovery to the last contact + 45 ms.
+    // Reserve time for settling even there, while retaining the exact contact.
+    const remaining=Math.max(1,duration-windup);
+    if(age<windup+Math.min(45,remaining*.4))return 1;
+    if(age<duration-Math.min(55,remaining*.45))return 2;
+    return 3;
+  }
+  function timeOf(n,now){return finite(n._nightCombat&&n._nightCombat.time,finite(now));}
+  function soften(m){
+    if(!calm())return m;
+    // Contact articulation still communicates the move with reduced motion.
+    return Object.assign({},m,{x:0,y:0,lean:0,scaleX:1,scaleY:1,turn:0});
+  }
+  function locomotion(n,time){
+    const m=neutral(),speed=Math.abs(finite(n.vx));
+    if(n.onGround&&speed>.45){
+      const stride=time/105,amount=clamp(speed/4.8,0,1);
+      m.y=-Math.abs(Math.sin(stride))*.7*amount;
+      m.lean=clamp(finite(n.vx)*(n.face<0?-1:1)/4.8,-1,1)*.025;
+      m.crouch=(1-Math.abs(Math.sin(stride)))*.035*amount;
+    }
+    return soften(m);
+  }
+  function attackTiming(a,spec,age){
+    const instant=a.kind.startsWith('throw');
+    const windup=instant?0:Math.max(0,finite(a.windup,finite(spec.windup,70)));
+    const duration=Math.max(windup+1,finite(a.duration,finite(spec.recovery,230)));
+    const contacts=instant?[0]:(spec.contacts||[windup]).filter(t=>Number.isFinite(t)&&t>=0&&t<duration);
+    if(!contacts.length)contacts.push(windup);
+    let contactIndex=-1;
+    for(let i=0;i<contacts.length;i++)if(age>=contacts[i])contactIndex=i;
+    let extension=0,anticipation=0,frame=0,name='anticipation';
+    if(contactIndex<0){
+      const t=clamp(age/Math.max(1,contacts[0]),0,1);
+      extension=ease((t-.5)/.5);
+      anticipation=Math.sin(Math.PI*clamp(t/.72,0,1))*(1-extension);
+    }else{
+      const contact=contacts[contactIndex],next=contacts[contactIndex+1],since=age-contact;
+      if(next!==undefined){
+        const gap=Math.max(1,next-contact),t=clamp(since/gap,0,1);
+        // Retract, chamber, then drive again for every authored contact.
+        extension=t<.5?1-.82*ease(t/.5):.18+.82*ease((t-.5)/.5);
+        anticipation=.24*Math.sin(Math.PI*t);
+        frame=since<Math.min(45,gap*.4)?1:t<.72?2:0;
+        name=frame===1?'contact':frame===0?'anticipation':'follow-through';
+      }else{
+        const settle=Math.max(1,duration-contact-18);
+        extension=1-ease((since-18)/settle);
+        frame=instant?(age<Math.min(140,duration-55)?2:3):phase(age,contact,duration);
+        name=frame===1||instant&&age<18?'contact':frame===3?'recovery':'follow-through';
+      }
+    }
+    return {windup,duration,contacts,contactIndex,extension,anticipation,frame,phase:name,progress:clamp(age/duration,0,1)};
+  }
+  function attackMotion(visual,timing,n){
+    const m=neutral(),e=timing.extension,a=timing.anticipation;
+    const low=visual==='low'||visual==='sweep',rise=['uppercut','launcher','rising-kick','throw-up'].includes(visual);
+    const kick=/kick/.test(visual),slam=/slam|throw-down/.test(visual);
+    m.extension=e;m.crouch=clamp(a*.18+(low?.62*e:slam?.25*e:0),0,1);
+    m.lift=rise?.7*e:!n.onGround&&kick?.5*e:0;
+    m.turn=visual==='sweep'?.45*Math.sin(timing.progress*Math.PI):visual==='cross'?.22*e:0;
+    m.x=(kick?5.5:low?4.5:rise?2.5:4)*e-2.4*a;
+    m.y=(low?1.4:rise?-1.8:slam?1:0)*e+.8*a;
+    m.lean=(low?.10:rise?-.025:slam?.065:.06)*e-.035*a;
+    m.scaleX=1+.012*a;m.scaleY=1-.012*a;
+    return m;
+  }
+  function sample(n,now){
+    if(!n||n._v736||n._sector04)return null;
+    const c=n._nightCombat||{},time=timeOf(n,now),actor=root.TechOpsNightCombat?.actor(n)||n._combatLab?.actor||'mike';
+    let kind=null,age=0,frame=0,face=n.face<0?-1:1,token=null,at=time,timing=null;
+    if(n.hp<=0||n.down>0){kind='down';token='down';}
+    else if(c.stunUntil>time){kind='hurt';token=c.stunUntil;age=Math.max(0,180-(c.stunUntil-time));at=time-age;frame=clamp(Math.floor(age/45),0,3);}
+    else if(c.grab){kind='grab';token=c.grab;at=finite(c.grab.at,time);age=Math.max(0,time-at);frame=Math.min(2,Math.floor(age/55));}
+    else if(c.attack){
+      const a=c.attack;kind=a.kind;token=a;at=finite(a.at,time);age=Math.max(0,time-at);face=a.face<0?-1:a.face>0?1:face;
+      timing=attackTiming(a,root.TechOpsNightCombat?.moveSpec?.(n,kind)||root.TechOpsNightCombat?.MOVES[kind]||{},age);frame=timing.frame;
+    }else if(c.slide){kind='sweep';token=c.slide;at=finite(c.slide.at,time);age=Math.max(0,time-at);frame=Math.min(3,Math.floor(age/90));}
+    else if(n.dashT>0){kind='dash';token=c.dash||'dash';age=c.dash?Math.max(0,time-finite(c.dash.at,time)):Math.max(0,(10-n.dashT)*1000/60);at=time-age;frame=Math.min(3,Math.floor(age/45));}
+    else if(n.block){kind='block';token='block';}
+    let prior=entries.get(n);
+    // Same NM object can survive a district reload or checkpoint rollback.
+    // Rendering history is never carried into a replacement simulation clock.
+    if(prior&&(prior.clock!==n._nightCombat||time<prior.lastTime||actor!==prior.actor))prior=null;
+    if(prior&&prior.kind==='down'&&!kind&&n.hp>0){kind='get-up';token='get-up';}
+    if(prior&&prior.kind==='get-up'&&!kind&&time-prior.at<260){kind='get-up';token='get-up';}
+    const changed=!prior||kind!==prior.kind||token!==prior.token||actor!==prior.actor||face!==prior.face;
+    if(changed){
+      const carry=prior&&actor===prior.actor&&time-prior.lastTime<=80&&!['down','hurt','get-up'].includes(kind)&&!['down','hurt'].includes(prior.kind);
+      const from=carry?Object.assign({},prior.motion):null;
+      if(from&&face!==prior.face){from.x*=-1;from.lean*=-1;from.turn*=-1;}
+      prior={kind,token,at:['down','block','get-up'].includes(kind)?time:at,clock:n._nightCombat,
+        transitionAt:time,transitionLength:timing?Math.min(50,timing.windup*.5):50,from,face,actor};
+      entries.set(n,prior);
+    }
+    prior.lastTime=time;
+    if(['down','block','get-up'].includes(kind)){age=Math.max(0,time-prior.at);frame=kind==='block'?Math.min(2,Math.floor(age/55)):Math.min(3,Math.floor(age/65));}
+    const visual=(root.TechOpsNightCombat?.moveSpec?.(n,kind)||root.TechOpsNightCombat?.MOVES[kind])?.visual||kind,move=atlas()?.moves[visual];
+    let m=neutral(),progress=timing?timing.progress:0,name=timing?timing.phase:'hold';
+    if(timing)m=attackMotion(visual,timing,n);
+    else if(kind==='block'){const guard=ease(age/110);m.x=-guard;m.lean=-.025*guard;m.crouch=.08*guard;}
+    else if(kind==='grab'){const reach=ease(age/110);m.x=2*reach;m.lean=.035*reach;m.extension=.7*reach;}
+    else if(kind==='hurt'){const recoil=1-ease(age/180);m.x=-4*recoil;m.lean=-.07*recoil;m.crouch=.12*recoil;progress=clamp(age/180,0,1);name='reaction';}
+    else if(kind==='down'){m.crouch=1;progress=clamp(age/260,0,1);name='down';}
+    else if(kind==='get-up'){m.crouch=1-ease(age/260);progress=clamp(age/260,0,1);name='recovery';}
+    else if(c.slide){const settle=1-ease((age-350)/150);m.extension=.8*settle;m.crouch=.7*settle;m.lean=.035*settle;progress=clamp(age/500,0,1);}
+    else if(kind==='dash'){const drive=Math.sin(Math.PI*clamp(age/180,0,1));m.lean=.08*drive;m.crouch=.16*drive;progress=clamp(age/180,0,1);}
+    else if(!kind)m=locomotion(n,time);
+    // Blend only root weight transfer. Articulation stays on the exact strike
+    // clock, including repeated attacks and immediate throw-release poses.
+    if(prior.from&&prior.transitionLength>0){
+      const blend=ease((time-prior.transitionAt)/prior.transitionLength);
+      for(const key of ['x','y','lean','scaleX','scaleY'])m[key]=prior.from[key]+(m[key]-prior.from[key])*blend;
+    }
+    m=soften(m);prior.motion=m;prior.face=face;
+    return move?{kind,frame:clamp(frame,0,3),face,age,source:move.frames[clamp(frame,0,3)],
+      motion:m,phase:name,progress,contactIndex:timing?timing.contactIndex:-1}:null;
+  }
+  function motion(n,now){
+    if(!n||n._v736||n._sector04)return neutral();
+    const pose=sample(n,now);return pose?pose.motion:entries.get(n)?.motion||neutral();
+  }
+  // Apply after facing. Local offsets are measured at a 75 px standing height;
+  // they never move the collision body, target, contact time or camera.
+  function apply(ctx,poseOrMotion,scale=1){
+    const m=poseOrMotion&&poseOrMotion.motion||poseOrMotion||neutral();
+    scale=Number.isFinite(scale)&&scale>0?scale:1;
+    ctx.translate(finite(m.x)*scale,finite(m.y)*scale);
+    if(m.lean)ctx.rotate(m.lean);
+    if(m.scaleX!==1||m.scaleY!==1)ctx.scale(finite(m.scaleX,1),finite(m.scaleY,1));
+  }
+  function draw(ctx,n,px,py,now,height){
+    const im=warm(),a=atlas();if(!im||!a)return false;const choice=sample(n,now);if(!choice)return false;
+    const f=choice.source,[sx,sy,sw,sh]=f.rect,s=(height||75)/a.standingHeight,cx=px+(n.w||22)/2,base=py+(n.h||34)+3;
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    if(n.onGround){ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(cx,base-1,20,4,0,0,Math.PI*2);ctx.fill();}
+    if(n.ifr>0&&Math.floor(timeOf(n,now)/80)%2)ctx.globalAlpha=.55;
+    ctx.translate(Math.round(cx),Math.round(base));ctx.scale(choice.face<0?-1:1,1);
+    apply(ctx,choice,(height||75)/75);
+    ctx.drawImage(im,sx,sy,sw,sh,-f.pivot[0]*s,-f.pivot[1]*s,sw*s,sh*s);ctx.restore();return true;
+  }
+  root.TechOpsNightMoves={VERSION:3,warm,sample,motion,apply,draw,phase};warm();
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script data-source="night_hooks.js::stepNM">
+function stepNM(dt) {
+  if (!NM) return;
+  if (S.inDialog) return; // map open / dialog — the night waits
+  // Player motion and combat reactions must share the same slow-frame clock.
+  if (window.TechOpsNightCombat && window.TechOpsNightCombat.active(NM)) dt = Math.max(0, Math.min(dt, .05));
+  const f = dt * 60, now = performance.now();
+  // drive transition: frozen street, the car rolls
+  if (NM.drive) {
+    NM.drive.t += dt * 1000;
+    if (NM.drive.t >= NM.drive.dur) { const to = NM.drive.to; NM.drive = null; nmLoadDistrict(to); }
+    return;
+  }
+  // hit-stop: the world freezes for a beat on impact
+  if (NM.hitStop > 0) { NM.hitStop -= f; return; }
+  const streetCombat=window.TechOpsNightCombat,streetControl=streetCombat&&streetCombat.active(NM)?streetCombat.tick(NM,dt,keys):{locked:false};
+  const pairDown = streetControl.locked || NM._v736 && (NM._v736.chars[NM._v736.active].downed || NM._v736.chars[NM._v736.active].out);
+  const localPair=window.TechOpsGoodDogsCoop&&window.TechOpsGoodDogsCoop.active();
+  const ground=window.TechOpsGoodDogsGrounded,grounded=!!(ground&&ground.active(NM));
+  const corridorAxis=grounded?ground.input(NM,pairDown||keys.k||NM._gdGuardUntil>Date.now()?{}:keys,dt,localPair):0;
+  const L = !pairDown && (grounded?corridorAxis<0:((!localPair&&keys.a) || keys.arrowleft)), R = !pairDown && (grounded?corridorAxis>0:((!localPair&&keys.d) || keys.arrowright)), J = !grounded && !pairDown && ((!localPair&&keys.w) || keys.arrowup);
+  NM.block = grounded&&(keys.k||NM._gdGuardUntil>Date.now()); // re-evaluated after ground collision resolves
+  // Grounded M5 uses a normalized horizontal plane; the same loop owns combat.
+  if(grounded)NM.vx=corridorAxis*3.4;
+  // run
+  const sliding=!!(NM._nightCombat && NM._nightCombat.slide);
+  if (!NM.block && !grounded && !sliding) {
+    const training=window.TechOpsNightProgression?.modifiers(NM);
+    const acc = (NM.onGround ? .62 : .4*(training?.air||1))*(training?.speed||1);
+    if (L) { NM.vx -= acc * f; NM.face = -1; }
+    if (R) { NM.vx += acc * f; NM.face = 1; }
+  }
+  const maxV = NM.dashT > 0 ? 9.5 : sliding ? 7.2 : 4.8*(window.TechOpsNightProgression?.modifiers(NM).speed||1);
+  NM.vx = clamp(NM.vx, -maxV, maxV);
+  if (sliding) NM.vx *= Math.pow(.96, f);
+  else if (!L && !R && NM.onGround) NM.vx *= Math.pow(.76, f);
+  // jump / double jump (flip)
+  if (NM._combatLab && window.TechOpsNightProgression) {
+    if(window.TechOpsNightProgression.jump(NM,dt,J,pairDown,window.TechOpsNightProgression?.modifiers(NM).jumps||2))sfx('jump');
+  } else if (J && !NM.jHeld) {
+    if (NM.onGround) { NM.vy = -10.4; NM.onGround = false; NM.jumps = 1; sfx("jump"); }
+    else if (NM.jumps < (window.TechOpsNightProgression?.modifiers(NM).jumps||2)) { NM.vy = -8.8; NM.jumps=Math.max(1,NM.jumps)+1; NM.flip = 16; sfx("jump"); }
+  }
+  NM.jHeld = !!J;
+  // dash
+  if (!pairDown && keys.shift && NM.dashCD <= 0 && !NM.block) {
+    if(streetCombat&&streetCombat.active(NM))streetCombat.dash(NM,NM.face);
+    else if(grounded)ground.dodge(NM);
+    else { NM.dashT = 10; NM.dashCD = 42; NM.ifr = Math.max(NM.ifr, 12); NM.vx = NM.face * 9.5; sfx("dash"); }
+  }
+  if (NM.dashCD > 0) NM.dashCD -= f;
+  if (NM.dashT > 0) NM.dashT -= f;
+  if(grounded&&NM.dashT>0&&!NM.block)ground.dodgeMove(NM,dt);
+  // gravity (tighter than the old float)
+  if (NM._nightCombat && NM._nightCombat.gravity) NM.vy = 0;
+  else NM.vy = Math.min(NM.vy + NM_GRAV * f, 13.5);
+  // integrate
+  const prevBottom = NM.y + NM.h;
+  NM.x = clamp(NM.x + NM.vx * f, 0, NM_W - NM.w);
+  NM.y += NM.vy * f;
+  if(grounded)ground.resolve(NM);
+  // floor
+  NM.onGround = false;
+  if (NM.y + NM.h >= NM_FLOOR) { NM.y = NM_FLOOR - NM.h; NM.vy = 0; NM.onGround = true; NM.jumps = 0; }
+  // platforms (land only when falling onto them)
+  for (const p of NM.platforms) {
+    if (NM.vy >= 0 && prevBottom <= p.y && NM.y + NM.h >= p.y && NM.x + NM.w > p.x && NM.x < p.x + p.w) {
+      NM.y = p.y - NM.h; NM.vy = 0; NM.onGround = true; NM.jumps = 0;
+    }
+  }
+  // grounded? blocking is a grounded stance (beat-'em-up rules)
+  if (NM.onGround && keys.k) NM.block = true;
+  if (NM.flip > 0) NM.flip -= f;
+  if (NM.ifr > 0) NM.ifr -= f;
+  if (NM.jabAnim > 0) NM.jabAnim -= f;
+  if (!(streetCombat&&streetCombat.active(NM)) && now > NM.comboT) { NM.combo = 0; NM.jabStage = 0; }
+  // enemies — attack tokens: at most 2 aggressors press in at once
+  let tokens = 0;
+  for (const e of NM.enemies) if (e.alive && e._press) e._press = false;
+  for (const e of NM.enemies) {
+    if (!e.alive) continue;
+    if (streetCombat && streetCombat.stepEnemy(NM,e,dt)) continue;
+    if (e._labDummy) continue; // combat reaction timers are handled above; no AI attack.
+    // launch / downed states first
+    if (e.launch > 0) { e.launch -= f; e.y -= 3.2 * f; e.x += (e.kb || 0) * f; if (e.launch <= 0) e.kb = 0; continue; }
+    if (e.down > 0) { e.down -= f; e.y = NM_FLOOR - e.h; continue; }
+    if (e.kb) { e.x += e.kb * f; e.kb *= Math.pow(.7, f); if (Math.abs(e.kb) < .3) e.kb = 0; }
+    if (e.hitT > 0) e.hitT -= f;
+    if (e.cd > 0) e.cd -= f;
+    const sameLane=!grounded||ground.enemy(NM,e,dt);
+    const dx = (NM.x + NM.w / 2) - (e.x + e.w / 2);
+    const adx = Math.abs(dx);
+    e.y = e.hover ? NM_FLOOR - e.h - 34 - Math.sin(now / 300 + e.x) * 6 : NM_FLOOR - e.h;
+    const pressing = tokens < 2 && !e.kb;
+    if (pressing && adx < 340 && adx > 34) { e.x += Math.sign(dx) * e.spd * f; e._press = true; tokens++; }
+    else if (!pressing && adx < 340 && adx > 90 && !e.kb) e.x += Math.sign(dx) * e.spd * .35 * f; // hang back
+    // archetype specials
+    if (e.dashes && e.cd <= 0 && adx > 90 && adx < 300) { e.cd = 130; e.x += Math.sign(dx) * 90; sfx("dash"); } // skimmer blink-step
+    if (e.lunges && e.cd <= 0 && adx > 120 && adx < 320) { e.cd = 150; e.kb = Math.sign(dx) * 11; } // hunter lunge
+    // attack
+    if (sameLane && adx <= 36 && Math.abs(e.y - NM.y) < 40 && NM.ifr <= 0) {
+      e.windup += f;
+      if (e.windup > 26) {
+        e.windup = 0;
+        const chip = NM.block;
+        NM.hp -= chip ? Math.ceil(e.dmg * .25) : e.dmg;
+        NM.ifr = 22;
+        if (!chip) { NM.vx = Math.sign(dx) * -5; NM.vy = -3; if(streetCombat)streetCombat.hurt(NM); }
+        if(chip&&streetCombat&&streetCombat.blocked)streetCombat.blocked(NM,e);
+        if(!window.TechOpsCombatAudio||!streetCombat||!streetCombat.active(NM))sfx(chip ? "block" : "bad");
+        NM.msg = chip ? "🛡️ blocked!" : `💥 ${e.name} hits you!`; NM.msgT = now + 900;
+        if (NM.hp <= 0) return exitNight(false);
+      }
+    } else e.windup = 0;
+    // drone operator: ranged zap at mid distance
+    if (sameLane && e.hover && e.cd <= 0 && adx >= 130 && adx < 280) {
+      e.windup += f * 1.2;
+      if (e.windup > 30) {
+        e.windup = 0; e.cd = 150;
+        if (NM.ifr <= 0) {
+          const chip = NM.block;
+          NM.hp -= chip ? Math.ceil(e.dmg * .3) : Math.ceil(e.dmg * .8);
+          if(!chip&&streetCombat)streetCombat.hurt(NM);
+          NM.ifr = 22;
+          if(chip&&streetCombat&&streetCombat.blocked)streetCombat.blocked(NM,e);
+        if(!window.TechOpsCombatAudio||!streetCombat||!streetCombat.active(NM))sfx(chip ? "block" : "bad");
+          NM.msg = chip ? "🛡️ zap caught on the stance!" : `⚡ drone zap — ${e.dmg} arc damage!`; NM.msgT = now + 900;
+          if (NM.hp <= 0) return exitNight(false);
+        }
+      }
+    }
+  }
+  // camera + exits: right edge advances, the car waits at the left
+  const cameraDirector = window.TechOpsCameraDirector;
+  const cameraChannel = NM._v736 ? "gooddogs" : "nightcrawler";
+  const cameraResult = cameraDirector && cameraDirector.update(cameraChannel, {
+    profile: NM._v736 ? "gooddogs.sideview" : "night.street",
+    nowMs: now, targetX: window.TechOpsGoodDogsCoop ? window.TechOpsGoodDogsCoop.cameraTarget(NM,cv.width) : NM.x, targetY: NM.y, facingX: window.TechOpsGoodDogsCoop&&window.TechOpsGoodDogsCoop.active()?0:NM.face,
+    viewportW: cv.width, viewportH: cv.height, worldW: NM_W, worldH: cv.height,
+    enabled: !window.V67SET || V67SET.anims !== false,
+    reducedMotion: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+  });
+  NM.cam = cameraResult ? cameraResult.x : clamp(NM.x - cv.width / 2.4, 0, NM_W - cv.width);
+  if (NM.clear && NM.district !== "home" && !NM._sector04 && !NM._nightwalker && NM.x > NM_W - 110) nmNextStage();
+  // Home is an explicit interaction, not an invisible end-of-map trigger.
+}
+
+
+</script>
+<script data-source="offline-demo.js">
+/* Standalone review shell. Uses the recovered stepNM, input, lab and combat
+ * services. Geometric markers are diagnostic poses, not approved character art.
+ * It never reads browser storage, loads a campaign, or opens a connection. */
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id),C=TechOpsNightCombat,L=TechOpsCombatLab,W=TechOpsWaldoPrototype;
+  const canvas=$('arena'),ctx=canvas.getContext('2d');
+  let selected=null,last=0,logSerial=0,rows=[],observedCombat=null;
+  const heldPointers=new Map(),heldKeyboard=new Map(),heldButtonKeys=new Map();
+  if(!W.enableOffline()){$('notice').textContent='Open the downloaded file locally, or serve it on localhost.';return;}
+  function idleWorld(){return {district:'industrial',street:1,x:500,y:396,w:22,h:34,hp:100,face:1,onGround:true,
+    vx:0,vy:0,enemies:[],platforms:[],cash:125,kills:2,cam:0,ifr:0,hitStop:0,dashT:0,dashCD:0,clear:false};}
+  window.S={meta:{offlineReview:true},nightMode:idleWorld(),paused:false,inDialog:false,day:1,clock:1080};
+  window.NM=S.nightMode;
+  window.cv=canvas;
+  window.dlg=function(title,body,options){
+    S.inDialog=true;$('dialog-title').textContent=title;
+    $('dialog-body').innerHTML=body;$('dialog-options').replaceChildren();
+    for(const option of options){const b=document.createElement('button');b.textContent=option.t;b.onclick=()=>option.f();$('dialog-options').append(b);}
+    $('dialog').hidden=false;clearHeld();
+  };
+  window.closeDlg=()=>{S.inDialog=false;$('dialog').hidden=true;};
+  window.exitNight=won=>L.finish(won);
+  window.nmCheckClear=()=>L.afterStep(NM);
+  window.sfx=()=>{};
+  window.save=()=>{throw Error('Offline review must not persist game data');};
+  window.nmLoadDistrict=window.nmNextStage=()=>{throw Error('Offline review cannot enter a campaign district');};
+  function chosenText(){return selected==='waldoGoodDogs'?'Good Dogs':selected==='waldoGJ'?'G & J':'Choose a special';}
+  function setup(){
+    if(!selected||L.active(NM))return;
+    S.paused=false;rows=[];logSerial=0;
+    const mode=$('mode').value;
+    if(!L.start(mode,'waldo',$('opponent').value,selected))return;
+    C.state(NM);clearHeld();updateControls();
+    if(typeof innerWidth==='number'&&innerWidth<=850)canvas.closest('.stage')?.scrollIntoView({block:'start',behavior:'instant'});
+    $('notice').textContent=mode==='training'?'Walk into reach. Light grabs; aim a direction after the hold. Fill Focus to try your special.':'Earn Focus with throws and heavy hits. Guard blocks forward heavies; a low heavy can open him up.';
+  }
+  function updateControls(){
+    const running=L.active(NM),lab=NM._combatLab;
+    $('start').disabled=running||!selected;
+    for(const id of ['mode','opponent','dogs','guns'])$(id).disabled=running;
+    $('fill').disabled=!running||lab.mode!=='training';$('reset').disabled=!running||lab.mode!=='training';
+    $('leave').disabled=!running;$('pause').disabled=!running;
+    for(const b of document.querySelectorAll('[data-action],[data-key]'))b.disabled=!running||!!lab?.done;
+    $('special2').disabled=true;
+    $('pause').textContent=S.paused?'Resume':'Pause';
+    $('session').textContent=running?lab.mode.toUpperCase()+' · '+chosenText()+' locked':'PRACTICE SETUP';
+    $('slot1').textContent='SPECIAL 1 · '+chosenText();
+  }
+  for(const [id,value] of [['dogs','waldoGoodDogs'],['guns','waldoGJ']])$(id).onclick=()=>{
+    if(L.active(NM))return;selected=value;
+    $('dogs').setAttribute('aria-pressed',String(value==='waldoGoodDogs'));
+    $('guns').setAttribute('aria-pressed',String(value==='waldoGJ'));updateControls();
+  };
+  $('start').onclick=setup;
+  $('fill').onclick=()=>{if(L.active(NM)&&NM._combatLab.mode==='training')C.state(NM).focus=100;};
+  $('reset').onclick=()=>{if(L.resetTraining()){rows=[];logSerial=0;clearHeld();}};
+  $('leave').onclick=()=>{L.leave();S.paused=false;clearHeld();updateControls();$('notice').textContent='Street fixture restored. Choose either special for a new session.';};
+  $('pause').onclick=()=>{if(!L.active(NM))return;S.paused=!S.paused;clearHeld();updateControls();};
+  function syncHeld(k){keys[k]=[...heldPointers.values(),...heldKeyboard.values(),...heldButtonKeys.values()].includes(k);}
+  function clearHeld(){for(const k of Object.keys(keys))delete keys[k];joy.x=joy.y=0;heldPointers.clear();heldKeyboard.clear();heldButtonKeys.clear();TechOpsNightInput.reset();}
+  const movement={KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyK:'k'};
+  addEventListener('keydown',e=>{const k=movement[e.code];if(k&&!e.target.closest('select,input,textarea')){heldKeyboard.set(e.code,k);syncHeld(k);e.preventDefault();}});
+  addEventListener('keyup',e=>{const k=movement[e.code];if(k){heldKeyboard.delete(e.code);syncHeld(k);}});
+  addEventListener('waldo-offline-button-key',e=>{const {code,key,down}=e.detail;if(down)heldButtonKeys.set(code,key);else heldButtonKeys.delete(code);syncHeld(key);});
+  addEventListener('blur',clearHeld);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearHeld();});
+  for(const b of document.querySelectorAll('[data-key]')){
+    b.onpointerdown=e=>{e.preventDefault();if(b.disabled||e.button>0)return;b.setPointerCapture(e.pointerId);heldPointers.set(e.pointerId,b.dataset.key);syncHeld(b.dataset.key);};
+    const release=e=>{const k=heldPointers.get(e.pointerId);heldPointers.delete(e.pointerId);if(k)syncHeld(k);};
+    b.onpointerup=release;b.onpointercancel=release;b.onlostpointercapture=release;
+  }
+  for(const b of document.querySelectorAll('[data-action]')){
+    // A second touch does not synthesize click. Pointerdown owns physical
+    // presses; native keyboard/assistive clicks have detail zero.
+    b.onpointerdown=e=>{if(b.disabled||e.button>0)return;e.preventDefault();TechOpsNightInput.dispatch(b.dataset.action);};
+    b.onclick=e=>{if(e&&e.detail!==0){e.preventDefault();return;}TechOpsNightInput.dispatch(b.dataset.action);};
+  }
+  function text(value,x,y,color='#dce7ec',size=12,align='center'){ctx.fillStyle=color;ctx.font='600 '+size+'px system-ui';ctx.textAlign=align;ctx.fillText(value,x,y);}
+  function marker(n,color,label,isPlayer){
+    const cx=n.x+n.w/2-NM.cam,feet=n.y+n.h,face=n.face||-Math.sign(n.x-NM.x)||1;
+    const motion=isPlayer?TechOpsNightMoves.motion(n):{extension:0,crouch:0,lift:0,x:0,y:0,lean:0};
+    ctx.save();ctx.translate(cx,feet);ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,2,25,5,0,0,7);ctx.fill();
+    ctx.translate((motion.x||0)*face,motion.y||0);ctx.rotate((motion.lean||0)*face);
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=7;ctx.lineCap='round';
+    const crouch=(motion.crouch||0)*10,ext=(motion.extension||0)*21,lift=(motion.lift||0)*14;
+    ctx.beginPath();ctx.moveTo(-9,-2);ctx.lineTo(-7,-22+crouch);ctx.moveTo(10,-2);ctx.lineTo(7,-22+crouch);ctx.stroke();
+    ctx.fillRect(-13,-49+crouch,26,28);ctx.beginPath();ctx.arc(0,-61+crouch,10,0,7);ctx.fill();
+    ctx.beginPath();ctx.moveTo(face*10,-41+crouch);ctx.lineTo(face*(21+ext),-34-lift+crouch);ctx.moveTo(-face*10,-41+crouch);ctx.lineTo(-face*19,-29+crouch);ctx.stroke();
+    text(label,0,-86,color,12);
+    if(isPlayer){const a=W.animation(n);if(a?.weapons.length){text('G',face*(22+ext),-48,'#ffe1a1',15);text('J',-face*22,-35,'#ffe1a1',15);}}
+    ctx.restore();
+  }
+  function render(){
+    const w=canvas.width,h=canvas.height,c=NM._nightCombat||{},a=c.attack,animation=W.animation(NM);
+    // Retry/reset replaces the combat state and restarts event IDs at one.
+    // Presentation history follows that identity without mutating simulation.
+    const identity=NM._nightCombat||null;
+    if(identity!==observedCombat){observedCombat=identity;rows=[];logSerial=0;}
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a121b';ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='#1b2d3a';ctx.lineWidth=1;
+    for(let x=0;x<w;x+=48){ctx.beginPath();ctx.moveTo(x,140);ctx.lineTo(x,430);ctx.stroke();}
+    for(let y=142;y<431;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+    ctx.fillStyle='#132633';ctx.fillRect(0,430,w,h-430);ctx.fillStyle='#f4b66a';ctx.fillRect(0,430,w,2);
+    text('MOTION MARKERS · COMBAT LOGIC PREVIEW',20,35,'#8da9b9',12,'left');
+    text(S.paused?'PAUSED':S.inDialog?'MENU · CLOCK PAUSED':L.active(NM)?'SIM '+((c.time||0)/1000).toFixed(2)+'s':'SELECT A LOADOUT TO BEGIN',w-20,35,'#8da9b9',12,'right');
+    for(const p of NM.platforms){ctx.fillStyle='#4a5e6b';ctx.fillRect(p.x-NM.cam,p.y,p.w,p.h||12);}
+    for(const e of NM.enemies){if(!e.alive)continue;marker(e,e.blocks?'#c290e7':'#7edbcc',e.name.toUpperCase(),false);
+      if(e._nightCombat?.held)text('HELD',e.x+e.w/2-NM.cam,e.y-112,'#ffe1a1');
+      text(Math.ceil(e.hp)+' HP',e.x+e.w/2-NM.cam,e.y-95,'#a9c4d9',11);
+    }
+    marker(NM,'#f4b66a','WALDO · PROXY',true);
+    for(const d of animation?.dogs||[]){ctx.fillStyle=d.id==='manchez'?'#89cab2':'#91bcea';ctx.beginPath();ctx.arc(d.x-NM.cam,d.y-10,8,0,7);ctx.fill();text(d.id.toUpperCase(),d.x-NM.cam,d.y-29,ctx.fillStyle,10);}
+    for(const e of c.fx||[]){if(!(e.damage>0)||(c.time-e.time)>550)continue;text(String(e.damage)+(e.type==='waldo-assist'?' · DOGS':''),e.x-NM.cam,e.y-90-(c.time-e.time)/25,'#ffe1a1',13);}
+    const hp=Math.max(0,NM.hp),focus=Number(c.focus)||0;
+    $('hp').textContent=Math.ceil(hp)+' / 100';$('hpbar').style.width=hp+'%';
+    $('focus').textContent=Math.floor(focus)+' / 100';$('focusbar').style.width=focus+'%';
+    $('phase').textContent=animation?.phase||'ready';
+    $('timer').textContent=animation?.dogsRemaining?(animation.dogsRemaining/1000).toFixed(1)+' s':'—';
+    if(a){const spec=C.moveSpec(NM,a.kind)||{},duration=a.duration||1,age=(c.time||0)-a.at;
+      $('move').textContent=a.kind.replaceAll('-',' ')+' · '+Math.round(age)+' / '+duration+' ms';
+      $('timeline').style.width=Math.min(100,age/duration*100)+'%';
+      $('contacts').textContent='Contact '+(spec.contacts||[a.kind.startsWith('throw')?0:spec.windup||0]).join(' / ')+' ms';
+    }else{$('move').textContent=c.grab?'GRAPPLE · aim left / right / up / down':'Ready';$('timeline').style.width='0%';$('contacts').textContent='Contact timing follows the combat simulation';}
+    for(const e of c.events||[])if(e.id>logSerial){logSerial=e.id;if(['windup','special','waldo-summon','grab','grab-miss','throw','waldo-assist','waldo-g-and-j','kick','sweep','rising-kick','ko','hurt','whiff'].includes(e.type))rows.unshift((e.time/1000).toFixed(2)+'s · '+e.type+(e.damage?' · '+e.damage+' dmg':''));}
+    $('events').textContent=rows.slice(0,7).join('\n')||'Confirmed actions will appear here.';
+    updateControls();
+  }
+  function frame(now){
+    const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):0;last=now;
+    if(L.active(NM)&&!S.paused&&!S.inDialog&&!document.hidden){TechOpsNightInput.runStep(stepNM,dt,keys,joy);L.afterStep(NM);}
+    render();requestAnimationFrame(frame);
+  }
+  updateControls();requestAnimationFrame(frame);
+  // Read-only browser test access; controls still use actual DOM/input handlers.
+  window.WaldoOfflineReview=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify({world:NM,meta:S.meta,paused:S.paused,dialog:S.inDialog})),render});
+})();
+
+</script>
+</body></html>

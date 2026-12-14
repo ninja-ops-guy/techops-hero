@@ -1,0 +1,1471 @@
+{
+  "cases": [
+    {
+      "waitReady": false,
+      "steps": [
+        {
+          "label": "summon",
+          "snapshot": {
+            "world": {
+              "district": "industrial",
+              "street": 1,
+              "x": 650,
+              "y": 396,
+              "w": 22,
+              "h": 34,
+              "hp": 100,
+              "face": 1,
+              "onGround": true,
+              "vx": 0,
+              "vy": 0,
+              "enemies": [
+                {
+                  "name": "Practice target",
+                  "kind": "guard",
+                  "x": 720,
+                  "y": 396,
+                  "w": 26,
+                  "h": 34,
+                  "hp": 100000,
+                  "maxHp": 100000,
+                  "spd": 0,
+                  "dmg": 0,
+                  "tint": "#7edbcc",
+                  "blocks": false,
+                  "dashes": false,
+                  "lunges": false,
+                  "cash": [
+                    0,
+                    0
+                  ],
+                  "vx": 0,
+                  "windup": 0,
+                  "hitT": 0,
+                  "kb": 0,
+                  "launch": 0,
+                  "down": 0,
+                  "alive": true,
+                  "cd": 0,
+                  "_labDummy": true,
+                  "_nightCombat": {
+                    "id": 1,
+                    "stunUntil": 0,
+                    "air": false,
+                    "airHits": 0,
+                    "recoverUntil": 0,
+                    "vx": 0,
+                    "vy": 0,
+                    "flightHits": [],
+                    "held": false
+                  }
+                }
+              ],
+              "platforms": [],
+              "cash": 125,
+              "kills": 2,
+              "cam": 250,
+              "ifr": 0,
+              "hitStop": 0,
+              "dashT": 0,
+              "dashCD": 0,
+              "clear": false,
+              "_combatLab": {
+                "mode": "training",
+                "actor": "waldo",
+                "opponent": "guard",
+                "done": false,
+                "damage": 0,
+                "hits": 0,
+                "targetHP": 100000,
+                "preselectedSpecial": "waldoGoodDogs",
+                "equipped": {
+                  "waldo:1": "waldoGoodDogs"
+                }
+              },
+              "jumps": 0,
+              "jHeld": false,
+              "block": false,
+              "flip": 0,
+              "combo": 0,
+              "comboT": 0,
+              "lastJab": 0,
+              "jabAnim": 15.660500000000003,
+              "jabStage": 0,
+              "perfectT": 0,
+              "msg": "GOOD DOGS · 30 SECONDS",
+              "msgT": 1282.8000000044703,
+              "_nightCombat": {
+                "time": 100,
+                "attack": {
+                  "kind": "waldo-summon",
+                  "actor": "waldo",
+                  "stage": 0,
+                  "at": 66.60000000000002,
+                  "hit": false,
+                  "contactIndex": 0,
+                  "connected": false,
+                  "windup": 0,
+                  "duration": 300,
+                  "face": 1,
+                  "finished": true
+                },
+                "grab": null,
+                "stunUntil": 0,
+                "lastInput": 66.60000000000002,
+                "lastHit": -10000,
+                "stage": 0,
+                "hits": 0,
+                "beat": false,
+                "events": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  }
+                ],
+                "fx": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  }
+                ],
+                "serial": 2,
+                "dash": null,
+                "gravity": null,
+                "gravityUsed": false,
+                "notes": [],
+                "focus": 0,
+                "waldoUntil": 30066.6,
+                "waldoPending": null,
+                "waldoDogs": {
+                  "manchez": {
+                    "x": 619,
+                    "y": 430
+                  },
+                  "katrin": {
+                    "x": 703,
+                    "y": 430
+                  }
+                }
+              },
+              "_fieldFeel": {
+                "held": false,
+                "buffer": 0,
+                "grace": 0.09
+              }
+            },
+            "meta": {
+              "offlineReview": true
+            },
+            "paused": false,
+            "dialog": false
+          }
+        },
+        {
+          "label": "paused",
+          "snapshot": {
+            "world": {
+              "district": "industrial",
+              "street": 1,
+              "x": 650,
+              "y": 396,
+              "w": 22,
+              "h": 34,
+              "hp": 100,
+              "face": 1,
+              "onGround": true,
+              "vx": 0,
+              "vy": 0,
+              "enemies": [
+                {
+                  "name": "Practice target",
+                  "kind": "guard",
+                  "x": 720,
+                  "y": 396,
+                  "w": 26,
+                  "h": 34,
+                  "hp": 100000,
+                  "maxHp": 100000,
+                  "spd": 0,
+                  "dmg": 0,
+                  "tint": "#7edbcc",
+                  "blocks": false,
+                  "dashes": false,
+                  "lunges": false,
+                  "cash": [
+                    0,
+                    0
+                  ],
+                  "vx": 0,
+                  "windup": 0,
+                  "hitT": 0,
+                  "kb": 0,
+                  "launch": 0,
+                  "down": 0,
+                  "alive": true,
+                  "cd": 0,
+                  "_labDummy": true,
+                  "_nightCombat": {
+                    "id": 1,
+                    "stunUntil": 0,
+                    "air": false,
+                    "airHits": 0,
+                    "recoverUntil": 0,
+                    "vx": 0,
+                    "vy": 0,
+                    "flightHits": [],
+                    "held": false
+                  }
+                }
+              ],
+              "platforms": [],
+              "cash": 125,
+              "kills": 2,
+              "cam": 250,
+              "ifr": 0,
+              "hitStop": 0,
+              "dashT": 0,
+              "dashCD": 0,
+              "clear": false,
+              "_combatLab": {
+                "mode": "training",
+                "actor": "waldo",
+                "opponent": "guard",
+                "done": false,
+                "damage": 0,
+                "hits": 0,
+                "targetHP": 100000,
+                "preselectedSpecial": "waldoGoodDogs",
+                "equipped": {
+                  "waldo:1": "waldoGoodDogs"
+                }
+              },
+              "jumps": 0,
+              "jHeld": false,
+              "block": false,
+              "flip": 0,
+              "combo": 0,
+              "comboT": 0,
+              "lastJab": 0,
+              "jabAnim": 13.579250000000002,
+              "jabStage": 0,
+              "perfectT": 0,
+              "msg": "GOOD DOGS · 30 SECONDS",
+              "msgT": 1282.8000000044703,
+              "_nightCombat": {
+                "time": 133.3,
+                "attack": {
+                  "kind": "waldo-summon",
+                  "actor": "waldo",
+                  "stage": 0,
+                  "at": 66.60000000000002,
+                  "hit": false,
+                  "contactIndex": 0,
+                  "connected": false,
+                  "windup": 0,
+                  "duration": 300,
+                  "face": 1,
+                  "finished": true
+                },
+                "grab": null,
+                "stunUntil": 0,
+                "lastInput": 66.60000000000002,
+                "lastHit": -10000,
+                "stage": 0,
+                "hits": 0,
+                "beat": false,
+                "events": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  }
+                ],
+                "fx": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  }
+                ],
+                "serial": 2,
+                "dash": null,
+                "gravity": null,
+                "gravityUsed": false,
+                "notes": [],
+                "focus": 0,
+                "waldoUntil": 30066.6,
+                "waldoPending": null,
+                "waldoDogs": {
+                  "manchez": {
+                    "x": 619,
+                    "y": 430
+                  },
+                  "katrin": {
+                    "x": 703,
+                    "y": 430
+                  }
+                }
+              }
+            },
+            "meta": {
+              "offlineReview": true
+            },
+            "paused": true,
+            "dialog": false
+          }
+        },
+        {
+          "label": "heavy-click",
+          "snapshot": {
+            "world": {
+              "district": "industrial",
+              "street": 1,
+              "x": 650,
+              "y": 396,
+              "w": 22,
+              "h": 34,
+              "hp": 100,
+              "face": 1,
+              "onGround": true,
+              "vx": 0,
+              "vy": 0,
+              "enemies": [
+                {
+                  "name": "Practice target",
+                  "kind": "guard",
+                  "x": 720,
+                  "y": 396,
+                  "w": 26,
+                  "h": 34,
+                  "hp": 100000,
+                  "maxHp": 100000,
+                  "spd": 0,
+                  "dmg": 0,
+                  "tint": "#7edbcc",
+                  "blocks": false,
+                  "dashes": false,
+                  "lunges": false,
+                  "cash": [
+                    0,
+                    0
+                  ],
+                  "vx": 0,
+                  "windup": 0,
+                  "hitT": 0,
+                  "kb": 0,
+                  "launch": 0,
+                  "down": 0,
+                  "alive": true,
+                  "cd": 0,
+                  "_labDummy": true,
+                  "_nightCombat": {
+                    "id": 1,
+                    "stunUntil": 0,
+                    "air": false,
+                    "airHits": 0,
+                    "recoverUntil": 0,
+                    "vx": 0,
+                    "vy": 0,
+                    "flightHits": [],
+                    "held": false
+                  }
+                }
+              ],
+              "platforms": [],
+              "cash": 125,
+              "kills": 2,
+              "cam": 250,
+              "ifr": 0,
+              "hitStop": 0,
+              "dashT": 0,
+              "dashCD": 0,
+              "clear": false,
+              "_combatLab": {
+                "mode": "training",
+                "actor": "waldo",
+                "opponent": "guard",
+                "done": false,
+                "damage": 0,
+                "hits": 0,
+                "targetHP": 100000,
+                "preselectedSpecial": "waldoGoodDogs",
+                "equipped": {
+                  "waldo:1": "waldoGoodDogs"
+                }
+              },
+              "jumps": 0,
+              "jHeld": false,
+              "block": false,
+              "flip": 0,
+              "combo": 0,
+              "comboT": 0,
+              "lastJab": 0,
+              "jabAnim": 11.497999999999994,
+              "jabStage": 0,
+              "perfectT": 0,
+              "msg": "GOOD DOGS · 30 SECONDS",
+              "msgT": 1282.8000000044703,
+              "_nightCombat": {
+                "time": 166.60000000000008,
+                "attack": {
+                  "kind": "waldo-summon",
+                  "actor": "waldo",
+                  "stage": 0,
+                  "at": 66.60000000000002,
+                  "hit": false,
+                  "contactIndex": 0,
+                  "connected": false,
+                  "windup": 0,
+                  "duration": 300,
+                  "face": 1,
+                  "finished": true
+                },
+                "grab": null,
+                "stunUntil": 0,
+                "lastInput": 66.60000000000002,
+                "lastHit": -10000,
+                "stage": 0,
+                "hits": 0,
+                "beat": false,
+                "events": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  }
+                ],
+                "fx": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  }
+                ],
+                "serial": 2,
+                "dash": null,
+                "gravity": null,
+                "gravityUsed": false,
+                "notes": [],
+                "focus": 0,
+                "waldoUntil": 30066.6,
+                "waldoPending": null,
+                "waldoDogs": {
+                  "manchez": {
+                    "x": 619,
+                    "y": 430
+                  },
+                  "katrin": {
+                    "x": 703,
+                    "y": 430
+                  }
+                }
+              },
+              "_fieldFeel": {
+                "held": false,
+                "buffer": 0,
+                "grace": 0.09
+              }
+            },
+            "meta": {
+              "offlineReview": true
+            },
+            "paused": false,
+            "dialog": false
+          }
+        },
+        {
+          "label": "after-heavy",
+          "snapshot": {
+            "world": {
+              "district": "industrial",
+              "street": 1,
+              "x": 650,
+              "y": 396,
+              "w": 22,
+              "h": 34,
+              "hp": 100,
+              "face": 1,
+              "onGround": true,
+              "vx": 0,
+              "vy": 0,
+              "enemies": [
+                {
+                  "name": "Practice target",
+                  "kind": "guard",
+                  "x": 720,
+                  "y": 396,
+                  "w": 26,
+                  "h": 34,
+                  "hp": 100000,
+                  "maxHp": 100000,
+                  "spd": 0,
+                  "dmg": 0,
+                  "tint": "#7edbcc",
+                  "blocks": false,
+                  "dashes": false,
+                  "lunges": false,
+                  "cash": [
+                    0,
+                    0
+                  ],
+                  "vx": 0,
+                  "windup": 0,
+                  "hitT": 0,
+                  "kb": 0,
+                  "launch": 0,
+                  "down": 0,
+                  "alive": true,
+                  "cd": 0,
+                  "_labDummy": true,
+                  "_nightCombat": {
+                    "id": 1,
+                    "stunUntil": 0,
+                    "air": false,
+                    "airHits": 0,
+                    "recoverUntil": 0,
+                    "vx": 0,
+                    "vy": 0,
+                    "flightHits": [],
+                    "held": false
+                  }
+                }
+              ],
+              "platforms": [],
+              "cash": 125,
+              "kills": 2,
+              "cam": 250,
+              "ifr": 0,
+              "hitStop": 0,
+              "dashT": 0,
+              "dashCD": 0,
+              "clear": false,
+              "_combatLab": {
+                "mode": "training",
+                "actor": "waldo",
+                "opponent": "guard",
+                "done": false,
+                "damage": 0,
+                "hits": 0,
+                "targetHP": 100000,
+                "preselectedSpecial": "waldoGoodDogs",
+                "equipped": {
+                  "waldo:1": "waldoGoodDogs"
+                }
+              },
+              "jumps": 0,
+              "jHeld": false,
+              "block": false,
+              "flip": 0,
+              "combo": 0,
+              "comboT": 0,
+              "lastJab": 0,
+              "jabAnim": 0,
+              "jabStage": 0,
+              "perfectT": 0,
+              "msg": "GOOD DOGS · 30 SECONDS",
+              "msgT": 1282.8000000044703,
+              "_nightCombat": {
+                "time": 1166.6,
+                "attack": null,
+                "grab": null,
+                "stunUntil": 0,
+                "lastInput": 66.60000000000002,
+                "lastHit": -10000,
+                "stage": 0,
+                "hits": 0,
+                "beat": false,
+                "events": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 66.60000000000002,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  }
+                ],
+                "fx": [],
+                "serial": 2,
+                "dash": null,
+                "gravity": null,
+                "gravityUsed": false,
+                "notes": [],
+                "focus": 0,
+                "waldoUntil": 30066.6,
+                "waldoPending": null,
+                "waldoDogs": {
+                  "manchez": {
+                    "x": 619,
+                    "y": 430
+                  },
+                  "katrin": {
+                    "x": 703,
+                    "y": 430
+                  }
+                }
+              },
+              "_fieldFeel": {
+                "held": false,
+                "buffer": 0,
+                "grace": 0.09
+              }
+            },
+            "meta": {
+              "offlineReview": true
+            },
+            "paused": false,
+            "dialog": false
+          }
+        }
+      ]
+    },
+    {
+      "waitReady": true,
+      "steps": [
+        {
+          "label": "summon",
+          "snapshot": {
+            "world": {
+              "district": "industrial",
+              "street": 1,
+              "x": 650,
+              "y": 396,
+              "w": 22,
+              "h": 34,
+              "hp": 100,
+              "face": 1,
+              "onGround": true,
+              "vx": 0,
+              "vy": 0,
+              "enemies": [
+                {
+                  "name": "Practice target",
+                  "kind": "guard",
+                  "x": 720,
+                  "y": 396,
+                  "w": 26,
+                  "h": 34,
+                  "hp": 100000,
+                  "maxHp": 100000,
+                  "spd": 0,
+                  "dmg": 0,
+                  "tint": "#7edbcc",
+                  "blocks": false,
+                  "dashes": false,
+                  "lunges": false,
+                  "cash": [
+                    0,
+                    0
+                  ],
+                  "vx": 0,
+                  "windup": 0,
+                  "hitT": 0,
+                  "kb": 0,
+                  "launch": 0,
+                  "down": 0,
+                  "alive": true,
+                  "cd": 0,
+                  "_labDummy": true,
+                  "_nightCombat": {
+                    "id": 1,
+                    "stunUntil": 0,
+                    "air": false,
+                    "airHits": 0,
+                    "recoverUntil": 0,
+                    "vx": 0,
+                    "vy": 0,
+                    "flightHits": [],
+                    "held": false
+                  }
+                }
+              ],
+              "platforms": [],
+              "cash": 125,
+              "kills": 2,
+              "cam": 250,
+              "ifr": 0,
+              "hitStop": 0,
+              "dashT": 0,
+              "dashCD": 0,
+              "clear": false,
+              "_combatLab": {
+                "mode": "training",
+                "actor": "waldo",
+                "opponent": "guard",
+                "done": false,
+                "damage": 0,
+                "hits": 0,
+                "targetHP": 100000,
+                "preselectedSpecial": "waldoGoodDogs",
+                "equipped": {
+                  "waldo:1": "waldoGoodDogs"
+                }
+              },
+              "jumps": 0,
+              "jHeld": false,
+              "block": false,
+              "flip": 0,
+              "combo": 0,
+              "comboT": 0,
+              "lastJab": 0,
+              "jabAnim": 15.666500000000003,
+              "jabStage": 0,
+              "perfectT": 0,
+              "msg": "GOOD DOGS · 30 SECONDS",
+              "msgT": 1221.0999999940395,
+              "_nightCombat": {
+                "time": 116.6,
+                "attack": {
+                  "kind": "waldo-summon",
+                  "actor": "waldo",
+                  "stage": 0,
+                  "at": 83.19999999999999,
+                  "hit": false,
+                  "contactIndex": 0,
+                  "connected": false,
+                  "windup": 0,
+                  "duration": 300,
+                  "face": 1,
+                  "finished": true
+                },
+                "grab": null,
+                "stunUntil": 0,
+                "lastInput": 83.19999999999999,
+                "lastHit": -10000,
+                "stage": 0,
+                "hits": 0,
+                "beat": false,
+                "events": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  }
+                ],
+                "fx": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  }
+                ],
+                "serial": 2,
+                "dash": null,
+                "gravity": null,
+                "gravityUsed": false,
+                "notes": [],
+                "focus": 0,
+                "waldoUntil": 30083.2,
+                "waldoPending": null,
+                "waldoDogs": {
+                  "manchez": {
+                    "x": 619,
+                    "y": 430
+                  },
+                  "katrin": {
+                    "x": 703,
+                    "y": 430
+                  }
+                }
+              },
+              "_fieldFeel": {
+                "held": false,
+                "buffer": 0,
+                "grace": 0.09
+              }
+            },
+            "meta": {
+              "offlineReview": true
+            },
+            "paused": false,
+            "dialog": false
+          }
+        },
+        {
+          "label": "paused",
+          "snapshot": {
+            "world": {
+              "district": "industrial",
+              "street": 1,
+              "x": 650,
+              "y": 396,
+              "w": 22,
+              "h": 34,
+              "hp": 100,
+              "face": 1,
+              "onGround": true,
+              "vx": 0,
+              "vy": 0,
+              "enemies": [
+                {
+                  "name": "Practice target",
+                  "kind": "guard",
+                  "x": 720,
+                  "y": 396,
+                  "w": 26,
+                  "h": 34,
+                  "hp": 100000,
+                  "maxHp": 100000,
+                  "spd": 0,
+                  "dmg": 0,
+                  "tint": "#7edbcc",
+                  "blocks": false,
+                  "dashes": false,
+                  "lunges": false,
+                  "cash": [
+                    0,
+                    0
+                  ],
+                  "vx": 0,
+                  "windup": 0,
+                  "hitT": 0,
+                  "kb": 0,
+                  "launch": 0,
+                  "down": 0,
+                  "alive": true,
+                  "cd": 0,
+                  "_labDummy": true,
+                  "_nightCombat": {
+                    "id": 1,
+                    "stunUntil": 0,
+                    "air": false,
+                    "airHits": 0,
+                    "recoverUntil": 0,
+                    "vx": 0,
+                    "vy": 0,
+                    "flightHits": [],
+                    "held": false
+                  }
+                }
+              ],
+              "platforms": [],
+              "cash": 125,
+              "kills": 2,
+              "cam": 250,
+              "ifr": 0,
+              "hitStop": 0,
+              "dashT": 0,
+              "dashCD": 0,
+              "clear": false,
+              "_combatLab": {
+                "mode": "training",
+                "actor": "waldo",
+                "opponent": "guard",
+                "done": false,
+                "damage": 0,
+                "hits": 0,
+                "targetHP": 100000,
+                "preselectedSpecial": "waldoGoodDogs",
+                "equipped": {
+                  "waldo:1": "waldoGoodDogs"
+                }
+              },
+              "jumps": 0,
+              "jHeld": false,
+              "block": false,
+              "flip": 0,
+              "combo": 0,
+              "comboT": 0,
+              "lastJab": 0,
+              "jabAnim": 0,
+              "jabStage": 0,
+              "perfectT": 0,
+              "msg": "GOOD DOGS · 30 SECONDS",
+              "msgT": 1221.0999999940395,
+              "_nightCombat": {
+                "time": 416.6,
+                "attack": null,
+                "grab": null,
+                "stunUntil": 0,
+                "lastInput": 83.19999999999999,
+                "lastHit": -10000,
+                "stage": 0,
+                "hits": 0,
+                "beat": false,
+                "events": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  }
+                ],
+                "fx": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  }
+                ],
+                "serial": 2,
+                "dash": null,
+                "gravity": null,
+                "gravityUsed": false,
+                "notes": [],
+                "focus": 0,
+                "waldoUntil": 30083.2,
+                "waldoPending": null,
+                "waldoDogs": {
+                  "manchez": {
+                    "x": 619,
+                    "y": 430
+                  },
+                  "katrin": {
+                    "x": 703,
+                    "y": 430
+                  }
+                }
+              }
+            },
+            "meta": {
+              "offlineReview": true
+            },
+            "paused": true,
+            "dialog": false
+          }
+        },
+        {
+          "label": "heavy-click",
+          "snapshot": {
+            "world": {
+              "district": "industrial",
+              "street": 1,
+              "x": 650,
+              "y": 396,
+              "w": 22,
+              "h": 34,
+              "hp": 100,
+              "face": 1,
+              "onGround": true,
+              "vx": 0,
+              "vy": 0,
+              "enemies": [
+                {
+                  "name": "Practice target",
+                  "kind": "guard",
+                  "x": 720,
+                  "y": 396,
+                  "w": 26,
+                  "h": 34,
+                  "hp": 100000,
+                  "maxHp": 100000,
+                  "spd": 0,
+                  "dmg": 0,
+                  "tint": "#7edbcc",
+                  "blocks": false,
+                  "dashes": false,
+                  "lunges": false,
+                  "cash": [
+                    0,
+                    0
+                  ],
+                  "vx": 0,
+                  "windup": 0,
+                  "hitT": 0,
+                  "kb": 0,
+                  "launch": 0,
+                  "down": 0,
+                  "alive": true,
+                  "cd": 0,
+                  "_labDummy": true,
+                  "_nightCombat": {
+                    "id": 1,
+                    "stunUntil": 0,
+                    "air": false,
+                    "airHits": 0,
+                    "recoverUntil": 0,
+                    "vx": 0,
+                    "vy": 0,
+                    "flightHits": [],
+                    "held": false
+                  }
+                }
+              ],
+              "platforms": [],
+              "cash": 125,
+              "kills": 2,
+              "cam": 250,
+              "ifr": 0,
+              "hitStop": 0,
+              "dashT": 0,
+              "dashCD": 0,
+              "clear": false,
+              "_combatLab": {
+                "mode": "training",
+                "actor": "waldo",
+                "opponent": "guard",
+                "done": false,
+                "damage": 0,
+                "hits": 0,
+                "targetHP": 100000,
+                "preselectedSpecial": "waldoGoodDogs",
+                "equipped": {
+                  "waldo:1": "waldoGoodDogs"
+                }
+              },
+              "jumps": 0,
+              "jHeld": false,
+              "block": false,
+              "flip": 0,
+              "combo": 0,
+              "comboT": 0,
+              "lastJab": 853.2999999970198,
+              "jabAnim": 16,
+              "jabStage": 1,
+              "perfectT": 0,
+              "msg": "GOOD DOGS · 30 SECONDS",
+              "msgT": 1221.0999999940395,
+              "_nightCombat": {
+                "time": 466.70000000000005,
+                "attack": {
+                  "kind": "sweep",
+                  "actor": "waldo",
+                  "action": "kick",
+                  "grounded": true,
+                  "linked": false,
+                  "stage": 0,
+                  "beat": false,
+                  "at": 466.70000000000005,
+                  "hit": false,
+                  "contactIndex": 0,
+                  "connected": false,
+                  "launch": false,
+                  "windup": 90,
+                  "duration": 300,
+                  "face": 1
+                },
+                "grab": null,
+                "stunUntil": 0,
+                "lastInput": 466.70000000000005,
+                "lastHit": -10000,
+                "stage": 0,
+                "hits": 0,
+                "beat": false,
+                "events": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  },
+                  {
+                    "id": 3,
+                    "type": "windup",
+                    "time": 466.70000000000005,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "sweep"
+                  }
+                ],
+                "fx": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  },
+                  {
+                    "id": 3,
+                    "type": "windup",
+                    "time": 466.70000000000005,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "sweep"
+                  }
+                ],
+                "serial": 3,
+                "dash": null,
+                "gravity": null,
+                "gravityUsed": false,
+                "notes": [],
+                "focus": 0,
+                "waldoUntil": 30083.2,
+                "waldoPending": null,
+                "waldoDogs": {
+                  "manchez": {
+                    "x": 619,
+                    "y": 430
+                  },
+                  "katrin": {
+                    "x": 703,
+                    "y": 430
+                  }
+                },
+                "waldoIntent": {
+                  "attack": {
+                    "kind": "sweep",
+                    "actor": "waldo",
+                    "action": "kick",
+                    "grounded": true,
+                    "linked": false,
+                    "stage": 0,
+                    "beat": false,
+                    "at": 466.70000000000005,
+                    "hit": false,
+                    "contactIndex": 0,
+                    "connected": false,
+                    "launch": false,
+                    "windup": 90,
+                    "duration": 300,
+                    "face": 1
+                  },
+                  "face": 1,
+                  "dogs": [
+                    "manchez",
+                    "katrin"
+                  ],
+                  "until": 766.7
+                }
+              },
+              "_fieldFeel": {
+                "held": false,
+                "buffer": 0,
+                "grace": 0.09
+              }
+            },
+            "meta": {
+              "offlineReview": true
+            },
+            "paused": false,
+            "dialog": false
+          }
+        },
+        {
+          "label": "after-heavy",
+          "snapshot": {
+            "world": {
+              "district": "industrial",
+              "street": 1,
+              "x": 650,
+              "y": 396,
+              "w": 22,
+              "h": 34,
+              "hp": 100,
+              "face": 1,
+              "onGround": true,
+              "vx": 0,
+              "vy": 0,
+              "enemies": [
+                {
+                  "name": "Practice target",
+                  "kind": "guard",
+                  "x": 729.9990605820716,
+                  "y": 396,
+                  "w": 26,
+                  "h": 34,
+                  "hp": 99976,
+                  "maxHp": 100000,
+                  "spd": 0,
+                  "dmg": 0,
+                  "tint": "#7edbcc",
+                  "blocks": false,
+                  "dashes": false,
+                  "lunges": false,
+                  "cash": [
+                    0,
+                    0
+                  ],
+                  "vx": 0,
+                  "windup": 0,
+                  "hitT": 0,
+                  "kb": 0.0002818253785426973,
+                  "launch": 0,
+                  "down": 0,
+                  "alive": true,
+                  "cd": 0,
+                  "_labDummy": true,
+                  "_nightCombat": {
+                    "id": 1,
+                    "stunUntil": 986.6,
+                    "air": false,
+                    "airHits": 0,
+                    "recoverUntil": 986.6,
+                    "vx": 0,
+                    "vy": 0,
+                    "flightHits": [],
+                    "held": false
+                  }
+                }
+              ],
+              "platforms": [],
+              "cash": 125,
+              "kills": 2,
+              "cam": 250,
+              "ifr": 0,
+              "hitStop": -1.001999999999989,
+              "dashT": 0,
+              "dashCD": 0,
+              "clear": false,
+              "_combatLab": {
+                "mode": "training",
+                "actor": "waldo",
+                "opponent": "guard",
+                "done": false,
+                "damage": 24,
+                "hits": 2,
+                "targetHP": 99976,
+                "preselectedSpecial": "waldoGoodDogs",
+                "equipped": {
+                  "waldo:1": "waldoGoodDogs"
+                }
+              },
+              "jumps": 0,
+              "jHeld": false,
+              "block": false,
+              "flip": 0,
+              "combo": 1,
+              "comboT": 1848.0999999940395,
+              "lastJab": 853.2999999970198,
+              "jabAnim": 0,
+              "jabStage": 1,
+              "perfectT": 0,
+              "msg": "24 damage · 2 contacts · Menu [C]",
+              "msgT": 6447.5,
+              "_nightCombat": {
+                "time": 1333.3000000000002,
+                "attack": null,
+                "grab": null,
+                "stunUntil": 0,
+                "lastInput": 466.70000000000005,
+                "lastHit": 566.6,
+                "stage": 0,
+                "hits": 1,
+                "beat": false,
+                "events": [
+                  {
+                    "id": 1,
+                    "type": "special",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "waldo-summon"
+                  },
+                  {
+                    "id": 2,
+                    "type": "waldo-summon",
+                    "time": 83.19999999999999,
+                    "x": 661,
+                    "y": 396,
+                    "duration": 30000
+                  },
+                  {
+                    "id": 3,
+                    "type": "windup",
+                    "time": 466.70000000000005,
+                    "x": 661,
+                    "y": 396,
+                    "kind": "sweep"
+                  },
+                  {
+                    "id": 4,
+                    "type": "sweep",
+                    "time": 566.6,
+                    "x": 733,
+                    "y": 413,
+                    "damage": 16,
+                    "guarded": false
+                  },
+                  {
+                    "id": 5,
+                    "type": "waldo-assist",
+                    "time": 999.9000000000001,
+                    "x": 742.9990605820716,
+                    "y": 413,
+                    "damage": 8,
+                    "dogs": [
+                      "manchez",
+                      "katrin"
+                    ]
+                  }
+                ],
+                "fx": [
+                  {
+                    "id": 5,
+                    "type": "waldo-assist",
+                    "time": 999.9000000000001,
+                    "x": 742.9990605820716,
+                    "y": 413,
+                    "damage": 8,
+                    "dogs": [
+                      "manchez",
+                      "katrin"
+                    ]
+                  }
+                ],
+                "serial": 5,
+                "dash": null,
+                "gravity": null,
+                "gravityUsed": false,
+                "notes": [],
+                "focus": 8,
+                "waldoUntil": 30083.2,
+                "waldoDogs": {
+                  "manchez": {
+                    "x": 619,
+                    "y": 430
+                  },
+                  "katrin": {
+                    "x": 703,
+                    "y": 430
+                  }
+                },
+                "relay": 0
+              },
+              "_fieldFeel": {
+                "held": false,
+                "buffer": 0,
+                "grace": 0.09
+              }
+            },
+            "meta": {
+              "offlineReview": true
+            },
+            "paused": false,
+            "dialog": false
+          }
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "requests": []
+}

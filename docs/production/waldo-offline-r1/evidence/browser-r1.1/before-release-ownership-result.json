@@ -1,0 +1,49 @@
+{
+  "sha256": "49f3f965d39177d162703be400d9c7d6424ca7ad9e1ade7e84cd7629bb5955ea",
+  "browser": "158.0.8127.0",
+  "cases": [
+    {
+      "changeFocus": false,
+      "before": {
+        "activeTag": "BODY",
+        "jHeld": false,
+        "onGround": true
+      },
+      "releaseTarget": {
+        "tag": "BODY",
+        "id": ""
+      },
+      "after": {
+        "activeTag": "BODY",
+        "jHeld": false,
+        "onGround": true,
+        "x": 650,
+        "y": 396,
+        "jumps": 0,
+        "time": 866.6000000000001
+      }
+    },
+    {
+      "changeFocus": true,
+      "before": {
+        "activeTag": "BODY",
+        "jHeld": false,
+        "onGround": true
+      },
+      "releaseTarget": {
+        "tag": "BUTTON",
+        "id": "fill"
+      },
+      "after": {
+        "activeTag": "BUTTON",
+        "jHeld": true,
+        "onGround": true,
+        "x": 650,
+        "y": 396,
+        "jumps": 0,
+        "time": 866.5
+      }
+    }
+  ],
+  "original_local_html_path": "/workspace/scratch/ebce052d81f2/qualification-work/candidate/docs/production/waldo-offline-r1/Waldo-Combat-Lab-Offline.html"
+}

@@ -1,0 +1,20 @@
+PASS gravity cancel suspends briefly, spends cooldown and permits one ground attack in air
+PASS gravity cancel rejects whiffs and interruptions; confirmed hits can cancel
+PASS gravity cancel expires and re-arms only after landing
+PASS slide has startup, grounded movement, cancel window and shared cooldown
+PASS slide can cancel into a deliberate attack and interruption ends it
+PASS double-tap both keyboard directions, with no repeat while held
+PASS late taps and alternating directions do not dash
+PASS keyboard taps shorter than a render frame are retained, repeats are ignored
+PASS overlapping direction aliases require a complete release before the next tap
+PASS tap expiry uses elapsed input time even during hit-stop or a stalled frame
+PASS joystick double flicks need neutral; analog jitter cannot retrigger
+PASS opposed keyboard and joystick inputs cannot create a dash
+PASS cooldown, block and stun cannot create additional dash windows
+PASS pause/blur cleanup clears tap history and the dash-to-grab window
+PASS real movement: double tap, approach, attack grabs and stops the dash
+PASS outside the dash window, normal forward attacks stay punches
+PASS dash attacks never pull distant/hovering targets into a grab
+PASS high/low aim remains available immediately after dashing
+PASS unchanged owners: Good Dogs, Sector 04 and social Waldo
+{"suite":"night-movement-combos","passed":19,"airSequences":54,"delayedTouchSequences":12,"maxObservedHorizontalGap":58.4,"failed":0}

@@ -90,7 +90,7 @@
     else if(c.grab){kind='grab';token=c.grab;at=finite(c.grab.at,time);age=Math.max(0,time-at);frame=Math.min(2,Math.floor(age/55));}
     else if(c.attack){
       const a=c.attack;kind=a.kind;token=a;at=finite(a.at,time);age=Math.max(0,time-at);face=a.face<0?-1:a.face>0?1:face;
-      timing=attackTiming(a,root.TechOpsNightCombat?.MOVES[kind]||{},age);frame=timing.frame;
+      timing=attackTiming(a,root.TechOpsNightCombat?.moveSpec?.(n,kind)||root.TechOpsNightCombat?.MOVES[kind]||{},age);frame=timing.frame;
     }else if(c.slide){kind='sweep';token=c.slide;at=finite(c.slide.at,time);age=Math.max(0,time-at);frame=Math.min(3,Math.floor(age/90));}
     else if(n.dashT>0){kind='dash';token=c.dash||'dash';age=c.dash?Math.max(0,time-finite(c.dash.at,time)):Math.max(0,(10-n.dashT)*1000/60);at=time-age;frame=Math.min(3,Math.floor(age/45));}
     else if(n.block){kind='block';token='block';}
@@ -111,7 +111,7 @@
     }
     prior.lastTime=time;
     if(['down','block','get-up'].includes(kind)){age=Math.max(0,time-prior.at);frame=kind==='block'?Math.min(2,Math.floor(age/55)):Math.min(3,Math.floor(age/65));}
-    const visual=root.TechOpsNightCombat?.MOVES[kind]?.visual||kind,move=atlas()?.moves[visual];
+    const visual=(root.TechOpsNightCombat?.moveSpec?.(n,kind)||root.TechOpsNightCombat?.MOVES[kind])?.visual||kind,move=atlas()?.moves[visual];
     let m=neutral(),progress=timing?timing.progress:0,name=timing?timing.phase:'hold';
     if(timing)m=attackMotion(visual,timing,n);
     else if(kind==='block'){const guard=ease(age/110);m.x=-guard;m.lean=-.025*guard;m.crouch=.08*guard;}

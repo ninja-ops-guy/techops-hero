@@ -1,0 +1,9 @@
+PASS drill 1 completes only through its actual combat action
+PASS drill 2 completes only through its actual combat action
+PASS drill 3 completes only through its actual combat action
+PASS drill 4 completes only through its actual combat action
+PASS drill 5 completes only through its actual combat action
+PASS drill 6 completes only through its actual combat action
+PASS misses and paused input cannot complete; retry clears previous results
+PASS arena cannot enter drills; exit restores real street state
+{"suite":"combat-drills","checks":8}

@@ -1,0 +1,16 @@
+PASS actual jab damage and first contact pose share the simulation clock
+PASS every authored multi-hit gets a retract and its own exact contact pose
+PASS earned recovery reductions retain every contact and settle before legal attack end
+PASS anticipation and follow-through move continuously between fixed cel changes
+PASS a repeated move restarts anticipation and does not reuse the old attack age
+PASS interrupted chains carry root weight continuously but do not delay new contacts
+PASS same-time rendering and changed wall clock cannot advance a paused pose
+PASS clock replacement, rollback and unseen long gaps discard stale transfer
+PASS actor switches cannot inherit another fighter's root transfer on the same clock
+PASS reduced motion retains directional contact poses and articulation
+PASS immediate throws begin at release and settle without inventing a new hit
+PASS hurt and defeat override action posing and revival is bound to one clock
+PASS all moves stay finite and bounded across both facings and incomplete timing
+PASS rendering preserves simulation bytes, anchored shadows and crisp single-cel drawing
+PASS unrelated modes and missing image use the existing renderer fallback
+{"suite":"night-animation-flow","passed":15,"failed":0}

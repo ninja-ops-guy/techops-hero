@@ -1,0 +1,21 @@
+PASS all four fighters deliberately link jab, cross and launcher with unchanged contact timing and base damage
+PASS one queued press ends after its requested second move; repeated presses cannot build an automatic third
+PASS confirmed-hit presses before 110ms are dropped; the 110ms boundary is inclusive
+PASS the expanded link window excludes whiffs, guards, legacy, direction, other actions and changed source state
+PASS an early link-only buffer is discarded if posture changes before activation
+PASS actual input listeners ignore held key repeats and require a fresh press for the buffer
+PASS whiffs and guarded jabs cannot earn the connected cross
+PASS a missed cross breaks the chain before a fresh late press can select launcher
+PASS queued directional punches, kicks and grabs retain their distinct actions
+PASS buffer captures facing and a copy of directional intent at press time
+PASS a neutral press after turning starts a new jab in the requested facing
+PASS pause freezes the queued action and its rhythm clock until simulation resumes
+PASS hurt and combat cancellation discard queued attacks and reset the connected chain
+PASS actor changes invalidate queued intent even when the old actor returns before recovery ends
+PASS posture, block, death and stun are rechecked before a queued action starts
+PASS buffered specials retain neutral facing only after their original eligibility checks pass
+PASS invalid or stalled frame deltas cannot consume the queue or skip its new contact windup
+PASS original paced punches retain their separate rhythm damage and Focus bonuses
+PASS legacy early buffers retain the existing jab and do not inherit the explicit-punch link
+PASS real Night physics keeps linked ground hits reachable and permits the existing deliberate jump follow-up
+{"suite":"night-combo-flow","passed":20,"failed":0}
