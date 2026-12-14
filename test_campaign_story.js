@@ -3,6 +3,7 @@ const assert = require("assert");
 const fs = require("fs");
 const Story = require("./campaign_story.js");
 const Campaign = require("./campaign_act1.js");
+const { completeServiceGate } = require("./test_helpers/service_gate_fixture.js");
 global.TechOpsStory = Story;
 const CampaignAct2 = require("./campaign_act2.js");
 
@@ -71,6 +72,7 @@ Campaign.recordGhostEvidence(act1, { id: "badge_impossible_access", perspective:
 Campaign.enterSector04(act1);
 Campaign.insightAccessGuard(act1);
 Campaign.severAccessController(act1);
+completeServiceGate(act1);
 Campaign.transitionToTuesday(act1);
 Story.syncAct1State(act1);
 assert.deepEqual(act1.story.completedActs, ["prologue", "act_1"]);
@@ -87,7 +89,7 @@ const storySource = fs.readFileSync("campaign_story.js", "utf8");
 const visualBootstrap = fs.readFileSync("campaign_native_act1_visuals.js", "utf8");
 assert.doesNotThrow(() => new Function(gapSource), "Bible gap runtime must parse as browser JavaScript");
 assert.match(visualBootstrap, /good_boys_ship_deck_scene\.js\?v=20260903-good-ship-gameplay-assets-r2/, "visual bootstrap must request the centered cockpit interaction scene");
-assert.match(storySource, /campaign_native_act1_visuals\.js\?v=20261105-doors-r1/, "campaign story must bypass stale mobile visual bootstrap cache");
+assert.match(storySource, /campaign_native_act1_visuals\.js\?v=20261212-day-unified-r1/, "campaign story must bypass stale mobile visual bootstrap cache");
 assert.match(visualBootstrap, /good_boys_button_hard_fix\.js\?v=20260920-quality-r2/, "visual bootstrap must request the canonical M1-first Good Dogs handoff owner");
 for (const id of Campaign.TICKETS) assert(gapSource.includes(id), `Bible gap pass must guarantee ${id}`);
 assert(gapSource.includes("campaign_shipping") && gapSource.includes("campaign_plating") && gapSource.includes("campaign_access"), "Day 1 guarantee must use authored world contacts");

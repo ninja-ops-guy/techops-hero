@@ -4,6 +4,7 @@ const assert = require("assert");
 const fs = require("fs");
 const vm = require("vm");
 const Campaign = require("./campaign_act1.js");
+const { completeServiceGate } = require("./test_helpers/service_gate_fixture.js");
 const Story = require("./campaign_story.js");
 
 global.TechOpsStory = Story;
@@ -33,6 +34,7 @@ function completeOpening(state) {
   Campaign.enterSector04(state);
   assert.equal(Campaign.insightAccessGuard(state).success, true);
   Campaign.severAccessController(state);
+  completeServiceGate(state);
   Campaign.transitionToTuesday(state);
   Story.syncAct1State(state);
 }

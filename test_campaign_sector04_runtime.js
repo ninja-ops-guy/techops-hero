@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 
 global.TechOpsCampaign = require("./campaign_act1.js");
+global.TechOpsServiceGate = require("./campaign_service_gate.js");
 global.TechOpsCampaignAssets = require("./campaign_assets.js");
 global.TechOpsSector04 = require("./campaign_sector04.js");
 const Runtime = require("./campaign_sector04_runtime.js");
@@ -203,8 +204,9 @@ assert.strictEqual(night.enemies.some(e => e.campaignSector04Guard && e.alive), 
 let terminal = Runtime.inspectNearest(campaign, night, 1660, 372);
 assert.strictEqual(terminal.message, "YOU ARE FIXING THE SYMPTOMS.");
 assert.strictEqual(terminal.mikeResponse, "Then show me the problem.");
-assert.strictEqual(campaign.flags.tuesdayMorningReached, true);
-assert.strictEqual(night._sector04.completed, true);
+assert.strictEqual(campaign.flags.tuesdayMorningReached, false, "the terminal must hand off to the rescue before Tuesday");
+assert.strictEqual(night._sector04.completed, false, "annex completion is not whole-night completion");
+assert.strictEqual(night.clear, false, "the night cannot be cleared while the worker still needs help");
 
 campaign = prepare(true);
 night = nightState();

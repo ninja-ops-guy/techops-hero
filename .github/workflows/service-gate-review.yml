@@ -1,0 +1,61 @@
+name: Service gate review
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'campaign_service_gate*.js'
+      - 'campaign_sector04*.js'
+      - 'campaign_act1.js'
+      - 'campaign_native_act1.js'
+      - 'campaign_runtime.js'
+      - 'runtime_night.js'
+      - 'night_hooks.js'
+      - 'index.html'
+      - 'scripts/service_gate_acceptance_browser.mjs'
+      - 'test_campaign_service_gate*.js'
+      - '.github/workflows/service-gate-review.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: service-gate-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  browser-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Rescue and progression contracts
+        run: |
+          node test_campaign_service_gate.js
+          node test_campaign_service_gate_runtime.js
+          node test_campaign_service_gate_integration.js
+      - name: Actual keyboard and touch browser review
+        env:
+          SERVICE_GATE_OUT_DIR: artifacts/service-gate
+        run: node scripts/service_gate_acceptance_browser.mjs
+      - name: Record tested source identity
+        if: always()
+        run: |
+          mkdir -p artifacts/service-gate
+          git rev-parse HEAD > artifacts/service-gate/tested-commit.txt
+          sha256sum campaign_service_gate.js campaign_service_gate_runtime.js campaign_sector04_runtime.js campaign_act1.js scripts/service_gate_acceptance_browser.mjs > artifacts/service-gate/source-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: service-gate-${{ github.event.pull_request.head.sha }}
+          path: artifacts/service-gate/
+          retention-days: 7

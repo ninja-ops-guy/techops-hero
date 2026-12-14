@@ -84,4 +84,18 @@ check(/operator.*owns the return/i.test(plc.requesterCheck),'IT cannot independe
 const printer=api.definition('printer_queue_blocked');
 check(printer.correctHypothesis==='blocked_job'&&printer.zoneId==='finance','Queue incident is distinct from canonical Shipping permissions');
 check(api.definition('timeclock_time_sync').remediation.indexOf('approved')>=0,'Clock correction stays within approved management');
-console.log('Day device cases: PASS ('+assertions+' assertions; 8 complete paths, surface/order/authority/save/idempotence negatives)');
+const extension=JSON.parse(JSON.stringify(api.definition('laptop_dock_link')));extension.id='registry_fixture';
+assert.equal(api.register({registry_fixture:extension}),1);
+assert.equal(api.register([JSON.parse(JSON.stringify(extension))]),0,'Registering identical content is idempotent');
+extension.title='Caller mutation';assert.notEqual(api.definition('registry_fixture').title,extension.title,'The registry owns an immutable copy');
+assert(Object.isFrozen(api.CASES)&&Object.isFrozen(api.CASES.registry_fixture.evidence[0]));
+assert.throws(()=>api.register([extension]),/Cannot replace/);
+const originalIds=api.ids(),next=JSON.parse(JSON.stringify(api.definition('registry_fixture')));next.id='registry_second';
+const invalid=JSON.parse(JSON.stringify(next));invalid.id='registry_invalid';invalid.requiredEvidence=['missing','dock_power'];
+assert.throws(()=>api.register([next,invalid]),/required evidence/);
+assert.deepEqual(api.ids(),originalIds,'A rejected batch cannot partially register cases');
+for(const id of ['__proto__','constructor','prototype','shipping_cannot_print','plating_workstation_down','impossible_access_event']){
+  const forbidden=Object.assign({},next,{id});assert.throws(()=>api.register([forbidden]),/Invalid.*id/);
+}
+const registered=supported('registry_fixture');api.authorize(registered);api.remediate(registered);api.verifyTechnical(registered);api.verifyRequester(registered);assert.equal(api.summary(registered).status,'VERIFIED / RESTORED');
+console.log('Day device cases: PASS ('+assertions+' core assertions; 8 original paths plus immutable, atomic, idempotent extension registry)');

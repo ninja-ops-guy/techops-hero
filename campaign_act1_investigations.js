@@ -17,6 +17,7 @@
       title:"SHIPPING CANNOT PRINT",
       correctHypothesis:"permissions",
       requiredEvidence:"queue_trace",
+      rejectionEvidence:Object.freeze({driver_issue:"compare_user",spooler_queue:"queue_trace",network_path:"queue_trace"}),
       evidence:Object.freeze([
         Object.freeze({id:"printer_self_test",label:"Run printer self-test",text:"The label printer produces a clean local self-test. Power, media, and the print engine are healthy."}),
         Object.freeze({id:"queue_trace",label:"Trace one customs-label job",text:"The job reaches the shared queue, then is removed immediately during the authorization stage."}),
@@ -26,7 +27,7 @@
         driver_issue:"A broken driver would not explain why the same workstation and queue print successfully for another authorized user.",
         spooler_queue:"The spooler is accepting and processing the job far enough to reach authorization; the evidence does not show a stuck queue.",
         permissions:"The failure follows the requester identity, not the printer, workstation, or network path.",
-        network_path:"A network-path failure would affect both users reaching the same shared queue."
+        network_path:"The clerk's job reaches the shared queue and is rejected at authorization. A failed workstation-to-queue path does not explain that observed rejection."
       }),
       workaround:"Ask the authorized Shipping lead to print the urgent batch from the lead's own approved session. Do not share credentials or pretend the clerk can print independently.",
       workaroundCheck:"The approved lead prints the actual labels; the clerk checks their shipment details and confirms the batch is usable. Shipping still depends on another person to print.",
@@ -112,6 +113,14 @@
     if(record.hypothesis===hypothesisId)return {correct:true,reason:def.hypotheses[hypothesisId],record:record};
     assert(record.phase==="gather","Review cannot replace a supported hypothesis after remediation begins");
     if(hypothesisId!==def.correctHypothesis){
+      // Reject a cause only from the discriminating observation actually collected.
+      // An inconclusive check preserves both the candidate and the evidence trail.
+      var required=def.rejectionEvidence&&def.rejectionEvidence[hypothesisId];
+      if(required&&record.evidence.indexOf(required)<0){
+        var clue=def.evidence.find(function(item){return item.id===required;});
+        return {correct:false,needsEvidence:true,missingEvidence:[required],
+          reason:"Check "+clue.label+" before ruling on this cause.",record:record};
+      }
       if(record.ruledOut.indexOf(hypothesisId)>=0)return {correct:false,reason:def.hypotheses[hypothesisId],record:record};
       record.ruledOut.push(hypothesisId);
       record.hypothesis=null;record.phase="gather";touch(record);
@@ -252,6 +261,36 @@
     ]);
   }
 
+  // The field conversation owns the choice; the saved investigation owns its outcome.
+  function fieldVerification(ticketId,requester,record,present,onSaved){
+    var def=definition(ticketId),limited=record.phase==="workaround_verify";
+    function finish(operation,title,message){
+      return function(){
+        if(!present())return notify("Return to the requester before verifying the task.");
+        try{
+          var state=load();
+          operation(state,ticketId);
+          if(campaign().save(state,storage())===false)throw new Error("The outcome could not be saved. Retry this step.");
+          onSaved();
+          return dialog(title,message,[{t:"Return to work",f:close}]);
+        }catch(error){notify(error.message);}
+      };
+    }
+    var options=[],question;
+    if(limited){
+      question=def.workaroundCheck;
+      options.push({t:"Requester confirms limited service",f:finish(verifyWorkaroundOutcome,"LIMITED SERVICE VERIFIED","Limited service confirmed. The next shift still owns the durable repair.")});
+    }else{
+      question=ticketId==="shipping_cannot_print"?"Can the clerk print and use the actual customs label?":def.humanVerification;
+      options.push({t:"Witness the requester’s successful task",f:finish(verifyHumanOutcome,"SERVICE RESTORED",def.humanVerification)});
+      if(ticketId==="shipping_cannot_print"){
+        options.push({t:"Record the clerk’s report · recheck next shift",f:finish(recordReportedOutcome,"RECHECK DUE",def.reportedOutcome)});
+      }
+    }
+    options.push({t:limited?"Keep the handoff open":"Keep the verification open",f:close});
+    return dialog(requester,question,options);
+  }
+
   function openVerification(ticketId){
     if(dayExperience())return fieldPresentation(ticketId);
     var def=definition(ticketId),state=load(),record=getRecord(state,ticketId,false);if(!record||!record.fixApplied)return openRemediation(ticketId);
@@ -286,7 +325,8 @@
   }
   function bootstrap(){if(install())return true;if(root&&root.setTimeout)root.setTimeout(bootstrap,RETRY_MS);return false;}
 
-  var api={VERSION:VERSION,CASES:CASES,definition:definition,getRecord:publicRecord,recordEvidence:recordEvidence,chooseHypothesis:chooseHypothesis,applyFix:applyFix,runTechnicalCheck:runTechnicalCheck,verifyHumanOutcome:verifyHumanOutcome,applyWorkaround:applyWorkaround,verifyWorkaroundOutcome:verifyWorkaroundOutcome,recordReportedOutcome:recordReportedOutcome,openInvestigation:openInvestigation,openGather:openGather,openHypotheses:openHypotheses,openRemediation:openRemediation,openVerification:openVerification,targetTicket:targetTicket,install:install,bootstrap:bootstrap};
+  var api={VERSION:VERSION,CASES:CASES,definition:definition,getRecord:publicRecord,recordEvidence:recordEvidence,chooseHypothesis:chooseHypothesis,applyFix:applyFix,runTechnicalCheck:runTechnicalCheck,verifyHumanOutcome:verifyHumanOutcome,applyWorkaround:applyWorkaround,verifyWorkaroundOutcome:verifyWorkaroundOutcome,recordReportedOutcome:recordReportedOutcome,fieldVerification:fieldVerification,openInvestigation:openInvestigation,openGather:openGather,openHypotheses:openHypotheses,openRemediation:openRemediation,openVerification:openVerification,targetTicket:targetTicket,install:install,bootstrap:bootstrap};
   if(root&&root.document){if(root.document.readyState==="loading"&&root.document.addEventListener)root.document.addEventListener("DOMContentLoaded",bootstrap);else bootstrap();}
   return api;
 });
+

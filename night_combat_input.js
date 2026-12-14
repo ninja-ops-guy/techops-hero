@@ -147,7 +147,9 @@
       if(bound.has(b))continue;bound.add(b);
       b.addEventListener('dblclick',e=>{if(!ready())return;stop(e);root.TechOpsNightCombat.dash(runtime(),Number(b.dataset.dx)<0?-1:1);});
     }
-    if(active)box.dataset.nightCombatInput=enabled?'active':'paused';else delete box.dataset.nightCombatInput;
+    const mode=active?(enabled?'active':'paused'):null;
+    if(mode!==null){if(box.dataset.nightCombatInput!==mode)box.dataset.nightCombatInput=mode;}
+    else if(box.dataset.nightCombatInput!==undefined)delete box.dataset.nightCombatInput;
     for(const action of ['grab','kick','jump']){
       const id='night-input-'+action;let b=doc.getElementById(id);
       if(!b){b=doc.createElement('button');b.id=id;b.type='button';b.className='v55-nbtn night-input-action';b.textContent=action.toUpperCase();b.setAttribute('aria-label',action==='grab'?'Grab or throw enemy':action==='kick'?'Directional kick':'Jump');box.appendChild(b);bindButton(b,action);}
@@ -160,7 +162,8 @@
     more.hidden=!active;more.disabled=!enabled;more.setAttribute('aria-expanded',String(assistControls));
     const punch=doc.getElementById('tb-interact');bindButton(punch,'punch',true);
     if(active&&punch){
-      const context=contextAction();punch.textContent=context?'A':'PUNCH';
+      const context=contextAction(),label=context?'A':'PUNCH';
+      if(punch.textContent!==label)punch.textContent=label;
       punch.setAttribute('aria-label',context==='home'?"Enter Mike's house":context==='charger'?'Open Charger routes':'Directional punch');
       punch.title=context?'E / A interacts':'Double-tap left/right to dash; attack after dash to grab. Up/down aims attacks and throws. E punch / J kick / Space jump. More: optional dash and grab buttons.';
     }
