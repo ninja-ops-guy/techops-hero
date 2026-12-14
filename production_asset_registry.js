@@ -1,15 +1,16 @@
-/* TechOps Hero — complete production asset registry v14.
+/* TechOps Hero — complete production asset registry v15.
  * Makes every shipped production visual asset discoverable by runtime, preloads
  * physical PNG/JPG assets, loads source payloads before atlas/reference manifests,
  * and fails closed when any required script/image/JSON asset cannot be loaded.
  * v14 bounds image preload fan-out and retries a transient image load once so the
  * production bootstrap does not turn a one-off local connection reset into a
  * permanently missing first-party asset.
+ * v15 registers Felicia's violin-rig sheets and their bounds metadata.
  */
 (function(root){
   "use strict";
   if(!root||root.TechOpsProductionAssets)return;
-  var VERSION=14,ASSET_RETRY_ATTEMPTS=2,IMAGE_PRELOAD_CONCURRENCY=8;
+  var VERSION=15,ASSET_RETRY_ATTEMPTS=2,IMAGE_PRELOAD_CONCURRENCY=8;
   var SCRIPT_ASSETS=[
     "campaign_bg.js","campaign_asset_pipeline.js","campaign_native_act1_visuals.js",
     "charger_reference_v1.js","duo_kw.atlas.js","env_objects.atlas.js","env_overlays.atlas.js","env_struct.atlas.js","env_terrain.atlas.js",
@@ -30,6 +31,7 @@
   ];
   for(var i=1;i<=33;i++)SOURCE_PARTS.push("parts/campaign_ui_camp_ui_p"+String(i).padStart(3,"0")+".js");
   var PNG_ASSETS=[
+    "assets/felicia-rig/felicia-base.png","assets/felicia-rig/felicia-core-r1.png","assets/felicia-rig/felicia-grapple-candidate.png",
     "assets/good-dogs-retro/katrin.png","assets/good-dogs-retro/manchez.png","assets/good-dogs-retro/warden.png","assets/good-dogs-retro/arena.png","assets/good-dogs-retro/effects.png",
     "assets/visual-combat/mike-moves.png","assets/visual-combat/waldo-props.png",
     "assets/handoff/kat.png","assets/handoff/man.png","assets/handoff/mike.png","assets/handoff/mikeCombat.png","assets/handoff/waldo.png","assets/handoff/charger.png","assets/handoff/prison.png",
@@ -49,7 +51,7 @@
   var WEBP_ASSETS=["assets/iona-nightwalker/iona-bicycle-v1.webp","assets/iona-nightwalker/iona-band-v1.webp","assets/visual-combat/industrial.webp","assets/visual-combat/longwharf.webp","assets/visual-combat/gooddogs-home.webp","assets/visual-combat/waldo.webp","assets/visual-combat/home.webp"];
   var DOG_FRAMES=["kat_bark","kat_cheer","kat_crouch","kat_dizzy","kat_down","kat_down_heavy","kat_hack","kat_hack2","kat_hack_low","kat_idle0","kat_idle1","kat_idle2","kat_idle3","kat_idle4","kat_idle5","kat_idle6","kat_leap","kat_leap2","kat_leap_low","kat_look","kat_pounce","kat_pounce2","kat_pounce_low","kat_roll","kat_shield","kat_sleep","kat_stand","kat_strike","kat_wall_hit","man_bark","man_crouch","man_down","man_down_wall","man_hack","man_idle0","man_idle1","man_idle2","man_idle3","man_idle4","man_idle5","man_idle6","man_leap","man_look","man_pounce","man_roll","man_shield","man_strike","man_wall_down","man_wall_hit"];
   DOG_FRAMES.forEach(function(n){PNG_ASSETS.push("assets/v736/katrin_manchez/"+n+".png");});
-  var JSON_ASSETS=["assets/good-dogs-3d/asset-manifest.json","assets/good-dogs-3d/package.json","assets/visual-combat/mike-moves.json","assets/visual-combat/scene-sources.json","assets/visual-combat/waldo-props.json","assets/handoff/atlas.json","assets/campaign/production_source_manifest.json","assets/v736/katrin_manchez_manifest.json","assets/cutscenes/good_dogs/campaign_clip_manifest_v2_2_pixel.json"];
+  var JSON_ASSETS=["assets/good-dogs-3d/asset-manifest.json","assets/good-dogs-3d/package.json","assets/visual-combat/mike-moves.json","assets/visual-combat/scene-sources.json","assets/visual-combat/waldo-props.json","assets/handoff/atlas.json","assets/campaign/production_source_manifest.json","assets/v736/katrin_manchez_manifest.json","assets/cutscenes/good_dogs/campaign_clip_manifest_v2_2_pixel.json","assets/felicia-rig/felicia-base-bounds.json","assets/felicia-rig/felicia-core-r1-bounds.json"];
   var images={},loadedScripts={},failedScripts={},failedImages={},failedJSON={},json={};
   function scriptAlready(src){try{return Array.prototype.some.call(root.document.scripts||[],function(s){return (s.getAttribute("src")||"").split("?")[0]===src;});}catch(e){return false;}}
   function loadScript(src){return new Promise(function(resolve){try{if(scriptAlready(src)){loadedScripts[src]=true;delete failedScripts[src];resolve(true);return;}var s=root.document.createElement("script");s.src=src+"?v="+(root.TechOpsProductionBootstrap?root.TechOpsProductionBootstrap.BUILD:"20260913-visual-combat-r2");s.async=false;s.dataset.productionAsset=src;s.onload=function(){loadedScripts[src]=true;delete failedScripts[src];resolve(true);};s.onerror=function(){failedScripts[src]=true;resolve(false);};(root.document.head||root.document.documentElement).appendChild(s);}catch(e){failedScripts[src]=true;resolve(false);}});}

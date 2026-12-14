@@ -78,8 +78,10 @@
     const c = n._nightCombat;
     if (!c) return null;
     const dashReady = c.dash && !c.dash.spent && c.time <= c.dash.until;
+    const actor = root.TechOpsNightCombat?.actor?.(n) || n._combatLab?.actor;
+    const dashHint = actor === 'felicia' ? 'DASH → ATTACK: CARTWHEEL · GRAB: CAPTURE' : 'DASH → ATTACK TO GRAB';
     if (!c.grab && !c.attack && !c.hits && !dashReady && c.stunUntil <= c.time) return null;
-    return { hint:c.grab ? '← / → THROW · ↑ LAUNCH · ↓ SLAM' : c.stunUntil > c.time ? 'RECOVER' : dashReady ? 'DASH → ATTACK TO GRAB' : c.attack?.kind==='bicycle-kick'?'BICYCLE · THREE AIR HITS MAX':c.attack?.kind==='air-down'?'DOWN LIGHT · AIM BELOW':c.attack && c.attack.kind && c.attack.kind.startsWith('air') ? 'AIR COMBO · THREE HITS MAX' : '↑ / ↓ AIM · JUMP TO FOLLOW', age:c.time - c.lastInput, lastHit:c.lastHit };
+    return { hint:c.grab ? '← / → THROW · ↑ LAUNCH · ↓ SLAM' : c.stunUntil > c.time ? 'RECOVER' : dashReady ? dashHint : c.attack?.kind==='bicycle-kick'?'BICYCLE · THREE AIR HITS MAX':c.attack?.kind==='air-down'?'DOWN LIGHT · AIM BELOW':c.attack && c.attack.kind && c.attack.kind.startsWith('air') ? 'AIR COMBO · THREE HITS MAX' : '↑ / ↓ AIM · JUMP TO FOLLOW', age:c.time - c.lastInput, lastHit:c.lastHit };
   }
   function drawNight(ctx, n, options) {
     if (!handles(n)) return false;
@@ -102,7 +104,8 @@
       ctx.font = BODY + 'px monospace';
       const danger = d.danger > 1.4 ? 'HIGH' : d.danger > .8 ? 'MID' : 'LOW';
       const opponent = lab && n.enemies?.[0];
-      const detail = training ? (lab.coach ? 'Drill ' + (lab.coach.index+1) + ' of 6' : 'Free practice')
+      const drillTotal = root.TechOpsCombatLab?.DRILLS?.length;
+      const detail = training ? (lab.coach ? 'Drill ' + (lab.coach.index+1) + (drillTotal ? ' of ' + drillTotal : '') : 'Free practice')
         : lab ? (opponent?.name || lab.opponent) : 'ST ' + n.street + '/' + d.streets + ' · ' + (options.clock || '');
       const detailLines = wrap(ctx, detail, l.copyWidth);
       const statusText = String(status).replace('REINFORCEMENTS INBOUND', 'INBOUND').replace('STREET SECURED · CONTINUE OR RETURN TO CHARGER', 'STREET SECURED').replace('CHECK THE STREET', 'CHECK STREET');

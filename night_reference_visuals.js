@@ -75,6 +75,7 @@
     // v737 hides the original actor during the world pass. Do not sample
     // or draw until the dimensions and guard flag are restored.
     if(NM&&NM.w===0&&NM.h===0)return true;
+    if(root.TechOpsFeliciaRigVisuals?.draw(x,NM,px,py,now||0))return true;
     var h=Math.round(Math.max(70,Math.min(82,(Number(NM&&NM.h)||34)*2.2)));
     root.TechOpsNightMoves?.trail?.(x,NM,px,py,h);
     if(root.TechOpsIonaNightwalker&&root.TechOpsIonaNightwalker.draw(x,NM,px,py,now,h))return true;

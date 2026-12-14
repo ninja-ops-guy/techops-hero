@@ -28,7 +28,9 @@ function fixture(dt=1/60,actor='mike',face=1,mode='training'){
   return {n,e,r,api,input,lab,frame,until,key,events:()=>n._nightCombat.events.filter(e=>e.damage).map(e=>e.type)};
 }
 test('early Jump and a single directional follow-up survive windup and hit-stop',()=>{
-  for(const dt of [1/120,1/60,1/30,.05,.2])for(const actor of ['mike','k','iona','felicia'])for(const face of [-1,1]){
+  // Felicia's J direction now selects the violin rig. Her equivalent early
+  // jump / air-follow coverage is exercised separately below.
+  for(const dt of [1/120,1/60,1/30,.05,.2])for(const actor of ['mike','k','iona'])for(const face of [-1,1]){
     const {n,e,r,api,input,frame,until,events}=fixture(dt,actor,face);
     const launch=face<0?'punch':'kick';
     r.joy.y=-1;assert(input.dispatch(launch));r.joy.y=0;
@@ -56,6 +58,30 @@ test('early Jump and a single directional follow-up survive windup and hit-stop'
     assert.equal(e._nightCombat.airHits,0);assert(e._nightCombat.recoverUntil>n._nightCombat.time);
     until(()=>!api.motion(n),'landing recovery');
     assert.equal(n._combatLab.hits,4);routes++;
+  }
+});
+test('Felicia keeps early Jump and one air follow-up before her rig recoil finish',()=>{
+  for(const dt of [1/120,1/60,1/30,.05,.2])for(const face of [-1,1]){
+    const {n,e,r,api,input,until,events}=fixture(dt,'felicia',face);
+    r.joy.y=-1;assert(input.dispatch(face<0?'punch':'kick'));r.joy.y=0;
+    assert(input.dispatch('jump'));assert(input.dispatch('punch'));assert(!input.dispatch('kick'));
+    until(()=>e._nightCombat?.air,'Felicia launcher');
+    assert(n.onGround);assert(n.hitStop>0);
+    until(()=>!n.onGround,'Felicia jump');
+    assert.equal(n.jumps,1);assert.equal(n._nightCombat.attack.kind,'air');
+    assert.equal(api.motion(n).kind,'pursuit');assert.equal(api.motion(n).face,face);
+    until(()=>!n._nightCombat.attack,'Felicia air recovery');
+    assert.equal(e._nightCombat.airHits,1);
+    assert(input.dispatch('kick',{s:true}));
+    until(()=>n._nightCombat.events.some(e=>e.type==='rig-fire'&&e.kind==='felicia-cinder'),'aerial rig fire');
+    assert(n._nightCombat.events.some(e=>e.type==='rig-recoil'));
+    assert.notEqual(api.motion(n)?.kind,'dive','rig recoil does not inherit a diving kick');
+    assert.equal(n.jumps,1,'firing does not refill jumps');
+    until(()=>n.onGround&&!e._nightCombat.air,'Felicia landing');
+    assert.equal(n.jumps,0);assert(!events().includes('air-slam'));
+    assert.deepEqual([...events().slice(0,2)],[face<0?'uppercut':'felicia-rise','air']);
+    assert(e._nightCombat.airHits<=api.RULES.maxAirHits);
+    routes++;
   }
 });
 test('a held Space fires once and never supplies a free attack or a second jump',()=>{
@@ -144,7 +170,7 @@ test('a missed down kick cannot dive, and an actual platform landing accepts a f
 function guided(dt,actor){
   const f=fixture(dt,actor);
   assert(f.lab.beginDrill(6));
-  assert.match(f.r.dialog.title,/DRILL 7 \/ 7 · Land a diving combo/);
+  assert.equal(f.r.dialog.title,'DRILL 7 / 7 · '+f.lab.drillFor(f.n,6).title);
   f.r.dialog.options.find(o=>o.t==='Begin drill').f();
   return {...f,e:f.n.enemies[0]};
 }
@@ -154,8 +180,8 @@ function launchAndPunch({n,r,frame,input,until}){
   assert(input.dispatch('punch'));
   until(()=>n._nightCombat.attack?.kind==='air'&&n._nightCombat.attack.connected,'confirmed air punch');
 }
-test('the guided combo waits for a confirmed launch, air punch, dive, slam and landing recovery',()=>{
-  for(const actor of ['mike','k','iona','felicia'])for(const dt of [1/120,1/60,.05,.2]){
+test('the guided diving combo waits for a confirmed launch, air punch, dive, slam and landing recovery',()=>{
+  for(const actor of ['mike','k','iona'])for(const dt of [1/120,1/60,.05,.2]){
     const f=guided(dt,actor),{n,e,r,api,input,until,events}=f;
     launchAndPunch(f);
     assert.equal(n._combatLab.coach.route.last,'air');
@@ -174,6 +200,63 @@ test('the guided combo waits for a confirmed launch, air punch, dive, slam and l
     assert(!n._combatLab.coach.complete);assert(!n._combatLab.coach.route);
     assert.equal(n._combatLab.hits,0);assert.equal(n._combatLab.damage,0);
     assert(!r.S.meta.nightTraining);
+  }
+});
+function pullAndStrike(f){
+  const {n,e,input,until}=f;
+  const initial=e.x;
+  assert(input.dispatch('kick',{d:true}));
+  until(()=>n._combatLab.coach.route?.last==='release','hook reels and releases');
+  assert(e.x<initial-1,'the drill requires actual target movement');
+  until(()=>!n._nightCombat.attack,'hook recovery');
+  assert(input.dispatch('punch'));
+  until(()=>n._combatLab.coach.route?.last==='light','same-target light contact');
+}
+test('Felicia final drill requires a real pull, light, incendiary hit and recovered recoil',()=>{
+  for(const dt of [1/120,1/60,.05,.2]){
+    const f=guided(dt,'felicia'),{n,e,r,input,until,events,api}=f;
+    assert.match(r.dialog.title,/Pull, strike and recoil/);
+    assert(e.x-n.x>150,'start outside ordinary light range');
+    pullAndStrike(f);
+    until(()=>n._nightCombat.time-n._nightCombat.attack.at>=n._nightCombat.attack.duration-api.RULES.buffer,'light buffer window');
+    input.dispatch('kick',{s:true});
+    until(()=>n._combatLab.coach.route?.last==='finish','incendiary hit');
+    assert(!n._combatLab.coach.complete,'hit alone does not finish before recoil recovery');
+    until(()=>r.S.inDialog,'rig recovery result');
+    assert(n._combatLab.coach.complete);assert(!n._nightCombat.attack);
+    const route=n._combatLab.coach.route;
+    assert((n.x-route.fireX)*route.face<-1,'the player actually recoils');
+    assert.deepEqual([...events()],['felicia-hook','jab','felicia-cinder']);
+    assert.match(r.dialog.title,/DRILL COMPLETE · Pull, strike and recoil/);
+    r.dialog.options.find(o=>o.t==='Repeat this drill').f();
+    assert(!n._combatLab.coach.complete);assert(!n._combatLab.coach.route);
+    assert.equal(n._combatLab.hits,0);assert.equal(n._combatLab.damage,0);
+  }
+});
+test('Felicia rig drill rejects a missing light, missed shot, interruption, lost target and stale attempts',()=>{
+  for(const reason of ['skip','whiff','hurt','retry','removed','expiry']){
+    const f=guided(1/60,'felicia'),{n,e,r,input,api,lab,frame,until}=f;
+    if(reason==='skip'){
+      input.dispatch('kick',{d:true});until(()=>n._combatLab.coach.route?.last==='release','pull without light');
+      until(()=>!n._nightCombat.attack,'hook recovery');input.dispatch('kick',{s:true});
+      until(()=>n._nightCombat.events.some(e=>e.type==='rig-fire'),'shot without light');
+    }else{
+      pullAndStrike(f);
+      if(reason==='whiff'){
+        until(()=>!n._nightCombat.attack,'light recovery');e.x+=500;
+        input.dispatch('kick',{s:true});until(()=>!n._nightCombat.attack,'missed shot recovery');
+      }
+      if(reason==='hurt')api.hurt(n);
+      if(reason==='retry'){
+        const stale=[...n._nightCombat.events];assert(lab.beginDrill(6));r.closeDlg();
+        for(const event of stale)lab.onCombatEvent(n,event);
+        assert.equal(n._combatLab.hits,0,'old events cannot complete or score a new drill');
+      }
+      if(reason==='removed')n.enemies=[];
+      if(reason==='expiry')n._nightCombat.time+=api.RULES.chainLife+1;
+    }
+    for(let i=0;i<90;i++)frame();
+    assert(!n._combatLab.coach.route,reason);assert(!n._combatLab.coach.complete,reason);assert(!r.S.inDialog,reason);
   }
 });
 test('the guided combo rejects a missing punch, whiff, early landing, interruption and stale attempts',()=>{

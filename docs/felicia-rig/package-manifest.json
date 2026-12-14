@@ -1,0 +1,101 @@
+{
+  "artifact": "Felicia-Violin-Rig-Assets.zip",
+  "archive_root": "Felicia-Violin-Rig-Assets",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 760,
+      "sha256": "dae7ff738b0773d1a282b80706a8442ce3f8ba62076f0c7a769aac7b8f254ea1"
+    },
+    {
+      "path": "assets/felicia-rig/felicia-base-bounds.json",
+      "bytes": 1816,
+      "sha256": "e7fba4f9158f2c0ed64eaf7505e15ed7b74d9bc49b0360694e561aae44d56bd2"
+    },
+    {
+      "path": "assets/felicia-rig/felicia-base.png",
+      "bytes": 2201012,
+      "sha256": "39af34f84d7cd5462845823c6b848361d672670ac8450424ea61caa017c59f92"
+    },
+    {
+      "path": "assets/felicia-rig/felicia-core-r1-bounds.json",
+      "bytes": 2431,
+      "sha256": "072bf99663365b6ae66f63c5418d617efa481b6b49e0c181a1080710264276a0"
+    },
+    {
+      "path": "assets/felicia-rig/felicia-core-r1.png",
+      "bytes": 2243200,
+      "sha256": "e7f1f5c20e15d8298a0b5a3ad335b117c4a591e1d0a143525ffcc75d124f5b96"
+    },
+    {
+      "path": "assets/felicia-rig/felicia-grapple-candidate.png",
+      "bytes": 1611277,
+      "sha256": "850f052e9a4a447313812640d1d7651682586e4cfcf873010924e7c6cdc68f1f"
+    },
+    {
+      "path": "docs/felicia-rig/README.md",
+      "bytes": 7185,
+      "sha256": "f3955f7ad6abc4ead8262aec2cb8da7d1f15d91d0869d866747a0ab1cd15e790"
+    },
+    {
+      "path": "docs/felicia-rig/asset-manifest.json",
+      "bytes": 3931,
+      "sha256": "afa70f63a0f211b77bdecc12593eed2baad907bd396f4585dba6012e3b8fff0d"
+    },
+    {
+      "path": "docs/felicia-rig/core-alpha-grid-report.json",
+      "bytes": 17996,
+      "sha256": "5496b589277069f16df8b118b91d892c634897f64127aa325ec64c971ff27409"
+    },
+    {
+      "path": "docs/felicia-rig/felicia-core-independent-review.json",
+      "bytes": 12335,
+      "sha256": "d529af83956274f533f016e1dda0234c314e3c26150ad4b0e87e7d0049618fba"
+    },
+    {
+      "path": "docs/felicia-rig/felicia-core-request.json",
+      "bytes": 4333,
+      "sha256": "59e392cd499ec4d30e8e8b7b774b1a3f91957afb9993c64a1b08f5a9c29fe273"
+    },
+    {
+      "path": "docs/felicia-rig/felicia-existing-support-art-review.json",
+      "bytes": 5577,
+      "sha256": "e35c2f2ff4d0d981b4d377489edda313370fefc501ccf0e690047f15af8b79b7"
+    },
+    {
+      "path": "docs/felicia-rig/felicia-support-request.json",
+      "bytes": 4260,
+      "sha256": "3c889826cc34b9f895658970428353b1fcfa92ebac73411821d3a6862304877c"
+    },
+    {
+      "path": "docs/felicia-rig/generation-outcomes.json",
+      "bytes": 2040,
+      "sha256": "92f663cd0fa05aa4df03b43eff102a55da223d2aad3c6fcfe56f734e4c81632d"
+    },
+    {
+      "path": "docs/felicia-rig/reference-provenance.json",
+      "bytes": 5967,
+      "sha256": "232f36ab97134e8e73c7d4a82fef7c9e137478ac642941a4a1994300c3423c35"
+    },
+    {
+      "path": "docs/felicia-rig/source-bounds-and-index-map.json",
+      "bytes": 10656,
+      "sha256": "703bc83b36d2b18d2e78966059b6c5db18462145cdb05cd70bde0e30c5cf2460"
+    },
+    {
+      "path": "references/band-reference.png",
+      "bytes": 3013501,
+      "sha256": "7b3abcdd5fae3a34e2dd1da856179fa238ea4c023bfb10fe0637af063565e0cb"
+    },
+    {
+      "path": "references/reviewed-unselected/felicia-violin-magic-acrobatics.png",
+      "bytes": 2227271,
+      "sha256": "befe706afebfca2ca046f78755084e2ed869da59e6a9f8c6ad8d9075237656f1"
+    }
+  ],
+  "excluded_checksum_containers": [
+    "docs/felicia-rig/package-manifest.json",
+    "docs/felicia-rig/SHA256SUMS.txt"
+  ],
+  "checksum_note": "Self-referential checksum containers are excluded from the manifest list. SHA256SUMS.txt additionally covers package-manifest.json; its own checksum and the ZIP checksum are in the external delivery receipt."
+}
