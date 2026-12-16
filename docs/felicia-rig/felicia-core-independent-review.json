@@ -1,0 +1,411 @@
+{
+  "reviewer": "/root/felicia_reference_recovery",
+  "review_type": "Independent static raster and alpha/cell review",
+  "status": "GENERATED_CANDIDATE_REVIEWED_WITH_PACKING_WARNINGS",
+  "creator_approval": "NOT_OBTAINED_FOR_NEW_ART; original identity references documented as approved, not transferable approval of this generation",
+  "raw_image": {
+    "path": "/workspace/scratch/5eb12af3aaf1/generated_images/exec-09290f62-ea0d-41ec-8894-f7775de67ec7.png",
+    "sha256": "e7f1f5c20e15d8298a0b5a3ad335b117c4a591e1d0a143525ffcc75d124f5b96",
+    "size": [
+      1536,
+      1024
+    ],
+    "mode": "RGBA",
+    "unchanged": true
+  },
+  "request": {
+    "path": "/workspace/scratch/5eb12af3aaf1/felicia-core-request.json",
+    "sha256": "59e392cd499ec4d30e8e8b7b774b1a3f91957afb9993c64a1b08f5a9c29fe273",
+    "transparent_background": true,
+    "bindings_checked": [
+      {
+        "path": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/references/felicia-approved.png",
+        "sha256": "39af34f84d7cd5462845823c6b848361d672670ac8450424ea61caa017c59f92"
+      },
+      {
+        "path": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/references/band-reference.png",
+        "sha256": "7b3abcdd5fae3a34e2dd1da856179fa238ea4c023bfb10fe0637af063565e0cb"
+      }
+    ]
+  },
+  "grid": {
+    "rows": 4,
+    "columns": 4,
+    "cell_size": [
+      384,
+      256
+    ],
+    "pose_order": "row-major",
+    "all_16_cells_present": true,
+    "labels_or_gridlines": false
+  },
+  "likeness": {
+    "result": "PASS_FOR_CANDIDATE_INTEGRATION",
+    "observations": "Warm brown long curls, expressive compact face, gold-embroidered black cropped jacket, black top/choker, dark gray patterned trousers, and black/white/gold sneakers are consistent with the original reference. Pose scale and illustration finish are close to approved sprites."
+  },
+  "instrument": {
+    "result": "PASS_WITH_DESIGN_REVIEW_NOTE",
+    "observations": "Compact warm brown waist-shaped violin body, strings/neck and integrated dark-metal bow/spool remain recognizable. In horizontal views the combined silhouette is crossbow-like; down-angle frames show violin body most clearly. Cartwheel frames retain the rig across the back. This is newly generated equipment design, not a previously approved rig model."
+  },
+  "rows": [
+    {
+      "row": 1,
+      "moves": "neutral heavy ready / brace / discharge / recovery",
+      "result": "PASS",
+      "note": "All four poses readable; violet muzzle glint stays in cell; two-hand support stable."
+    },
+    {
+      "row": 2,
+      "moves": "hook aim / fire / reel / release",
+      "result": "PASS",
+      "note": "Hook tip and reel pose read clearly. Cable travel, opponent pull, hit pause and combo timing require runtime validation."
+    },
+    {
+      "row": 3,
+      "moves": "down heavy ready / down-angle aim / amber discharge and recoil / recovery",
+      "result": "PASS",
+      "note": "Down-right angle and wide recoil brace are readable; actual backward displacement and incendiary effects require runtime validation."
+    },
+    {
+      "row": 4,
+      "moves": "cartwheel lunge / handplant / inverted kick / landing",
+      "result": "PASS_WITH_OCCLUSION_NOTE",
+      "note": "Handplant and both legs are coherent. Free arm is occluded in inverted poses; no obvious extra limb. No temporal animation or hitbox claim from this static inspection."
+    }
+  ],
+  "alpha_and_packing": {
+    "alpha_range": [
+      0,
+      254
+    ],
+    "fully_transparent_fraction": 0.6840387980143229,
+    "solid_foreground_crosses_cell_edge": false,
+    "maximum_alpha_on_any_cell_edge": 1,
+    "alpha32_minimum_margin_px": 8,
+    "requested_margin_px": 16,
+    "requested_margin_fully_met": false,
+    "warnings": [
+      "Main visible figure gutters are 8\u201315 pixels vertically in several cells, below the requested 16 pixels.",
+      "Very faint alpha1 noise touches some cell edges; there is no alpha>=16 edge content.",
+      "Ground baselines differ slightly: main alpha32 feet end at y246/247 in rows1\u20132 and y242/243 in rows3\u20134."
+    ],
+    "integration_recommendation": "Slice exact 384x256 cells and add explicit transparent padding or use controlled anchored packing. Preserve the raw atlas. Retain visible effects, report any trimming threshold, and normalize ground anchors during runtime integration."
+  },
+  "frame_reviews": [
+    {
+      "cell": "R1C1",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Ready stance; both hands support violin rig; feet separated and planted.",
+      "alpha32_bbox": [
+        106,
+        15,
+        290,
+        246
+      ],
+      "alpha32_margins_ltrb": [
+        106,
+        15,
+        94,
+        10
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 6
+    },
+    {
+      "cell": "R1C2",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Braced horizontal aim; coherent two-hand grip and bent knees.",
+      "alpha32_bbox": [
+        90,
+        26,
+        318,
+        246
+      ],
+      "alpha32_margins_ltrb": [
+        90,
+        26,
+        66,
+        10
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 29
+    },
+    {
+      "cell": "R1C3",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Horizontal discharge with violet glint; no duplicated limb or clipped muzzle effect.",
+      "alpha32_bbox": [
+        84,
+        30,
+        332,
+        246
+      ],
+      "alpha32_margins_ltrb": [
+        84,
+        30,
+        52,
+        10
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 29
+    },
+    {
+      "cell": "R1C4",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Recovered stance; hands, rig and outfit remain consistent.",
+      "alpha32_bbox": [
+        99,
+        15,
+        284,
+        246
+      ],
+      "alpha32_margins_ltrb": [
+        99,
+        15,
+        100,
+        10
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 9
+    },
+    {
+      "cell": "R2C1",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Hook aim reads as same violin rig; arms and legs coherent.",
+      "alpha32_bbox": [
+        95,
+        17,
+        317,
+        246
+      ],
+      "alpha32_margins_ltrb": [
+        95,
+        17,
+        67,
+        10
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 35
+    },
+    {
+      "cell": "R2C2",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Double-pronged hook tip visibly extends right; stays within own cell; no long cable drawn.",
+      "alpha32_bbox": [
+        73,
+        20,
+        364,
+        246
+      ],
+      "alpha32_margins_ltrb": [
+        73,
+        20,
+        20,
+        10
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 23
+    },
+    {
+      "cell": "R2C3",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Lowered, backward-braced reel stance; separated planted feet and two-hand grip.",
+      "alpha32_bbox": [
+        41,
+        37,
+        317,
+        247
+      ],
+      "alpha32_margins_ltrb": [
+        41,
+        37,
+        67,
+        9
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 30
+    },
+    {
+      "cell": "R2C4",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Hook release/recovery returns to ready stance; coherent anatomy.",
+      "alpha32_bbox": [
+        85,
+        15,
+        297,
+        246
+      ],
+      "alpha32_margins_ltrb": [
+        85,
+        15,
+        87,
+        10
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 1
+    },
+    {
+      "cell": "R3C1",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Crouched low ready position; violin rig angles down-right.",
+      "alpha32_bbox": [
+        100,
+        29,
+        284,
+        242
+      ],
+      "alpha32_margins_ltrb": [
+        100,
+        29,
+        100,
+        14
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 10
+    },
+    {
+      "cell": "R3C2",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Down-right aim is distinct from horizontal heavy; both hands remain attached to rig.",
+      "alpha32_bbox": [
+        81,
+        20,
+        287,
+        242
+      ],
+      "alpha32_margins_ltrb": [
+        81,
+        20,
+        97,
+        14
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 10
+    },
+    {
+      "cell": "R3C3",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Amber discharge glint, wide stance and backward brace convey recoil; violin waist and strings especially clear.",
+      "alpha32_bbox": [
+        35,
+        18,
+        302,
+        242
+      ],
+      "alpha32_margins_ltrb": [
+        35,
+        18,
+        82,
+        14
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 20
+    },
+    {
+      "cell": "R3C4",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Crouched recovery remains readable; no obvious extra or disconnected limb.",
+      "alpha32_bbox": [
+        87,
+        25,
+        300,
+        242
+      ],
+      "alpha32_margins_ltrb": [
+        87,
+        25,
+        84,
+        14
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 0
+    },
+    {
+      "cell": "R4C1",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Forward lunge with rig stowed across back; bent leading leg and trailing leg distinct.",
+      "alpha32_bbox": [
+        93,
+        29,
+        301,
+        242
+      ],
+      "alpha32_margins_ltrb": [
+        93,
+        29,
+        83,
+        14
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 11
+    },
+    {
+      "cell": "R4C2",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Cartwheel transition has one clear planted hand and two coherent bent legs; second arm is occluded, not independently countable.",
+      "alpha32_bbox": [
+        66,
+        47,
+        311,
+        243
+      ],
+      "alpha32_margins_ltrb": [
+        66,
+        47,
+        73,
+        13
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 33
+    },
+    {
+      "cell": "R4C3",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Inverted kick has one clear planted hand, one leg extended right and the other up-left; second arm occluded; no visible duplicate limb.",
+      "alpha32_bbox": [
+        38,
+        8,
+        329,
+        243
+      ],
+      "alpha32_margins_ltrb": [
+        38,
+        8,
+        55,
+        13
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 59
+    },
+    {
+      "cell": "R4C4",
+      "visual_result": "PASS_FOR_CANDIDATE_INTEGRATION",
+      "anatomy_and_action": "Low landing has clear foreground hand and separated feet; second arm partly occluded; back rig retained.",
+      "alpha32_bbox": [
+        91,
+        53,
+        284,
+        243
+      ],
+      "alpha32_margins_ltrb": [
+        91,
+        53,
+        100,
+        13
+      ],
+      "alpha32_edge_pixels": 0,
+      "alpha1_edge_pixels": 0
+    }
+  ],
+  "review_limits": [
+    "No creator acceptance of new poses is inferred.",
+    "No gameplay, timing, collision, damage, combo, input, mobile or multiplayer validation is claimed.",
+    "Static review found no obvious duplicated or disconnected limbs; occluded limbs cannot be independently counted."
+  ],
+  "overall_recommendation": "Suitable as a generated candidate for game integration and user preview, provided packing warnings are handled and runtime behavior is independently checked.",
+  "evidence": {
+    "alpha_grid_report": "/workspace/scratch/5eb12af3aaf1/felicia-references/core-review-crops/alpha-grid-report.json",
+    "diagnostic_crops": "/workspace/scratch/5eb12af3aaf1/felicia-references/core-review-crops",
+    "reference_provenance": "/workspace/scratch/5eb12af3aaf1/felicia-references/reference-provenance.json"
+  }
+}

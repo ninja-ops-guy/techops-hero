@@ -1,0 +1,52 @@
+{
+  "core": {
+    "tool": "image_gen__imagegen",
+    "request_file": "felicia-core-request.json",
+    "request_sha256": "59e392cd499ec4d30e8e8b7b774b1a3f91957afb9993c64a1b08f5a9c29fe273",
+    "outcome": "SUCCESS_OUTPUT_OBSERVED",
+    "native_output_path": "/workspace/scratch/5eb12af3aaf1/generated_images/exec-09290f62-ea0d-41ec-8894-f7775de67ec7.png",
+    "sha256": "e7f1f5c20e15d8298a0b5a3ad335b117c4a591e1d0a143525ffcc75d124f5b96",
+    "dimensions": [
+      1536,
+      1024
+    ],
+    "mode": "RGBA",
+    "output_count": 1,
+    "new_pose_count": 16,
+    "creator_accepted": false
+  },
+  "support": {
+    "tool": "image_gen__imagegen",
+    "request_file": "felicia-support-request.json",
+    "request_sha256": "3c889826cc34b9f895658970428353b1fcfa92ebac73411821d3a6862304877c",
+    "outcome": "REFUSED_NO_OUTPUT",
+    "http_status": 400,
+    "error_code": "moderation_blocked",
+    "blocked_phase": "input",
+    "categories": [
+      "violence"
+    ],
+    "request_id": "7321485a-7168-4f32-8cea-d365db8b08b0",
+    "output_files": [],
+    "retry_count": 0,
+    "alternate_generator_used": false,
+    "bypass_attempted": false,
+    "receipt_scope": "Exact error fields retained from parent agent observed tool result; no fabricated raw service response is supplied."
+  },
+  "validation_scope": {
+    "asset_kind": "Transparent gameplay sprites, not comic pages",
+    "comic_specific_compiler": "Not applicable: the inspected compiler hardcodes opaque 2:3 cinematic reader-comic output and its native contract requires transparent_background:false.",
+    "comic_gate_pass_claimed": false,
+    "performed": [
+      "Exact local reference binding and source SHA256 recording",
+      "Raw output file hashing and dimensions/alpha inspection",
+      "Independent visual review of all16 core cells",
+      "Independent review of existing support candidates"
+    ],
+    "not_implied": [
+      "Creator acceptance of new art",
+      "Unique authored up-heavy cels",
+      "Completed game runtime validation from these static reports"
+    ]
+  }
+}

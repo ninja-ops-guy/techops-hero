@@ -13,8 +13,13 @@ const DRILLS=[
  {id:'special',title:'Land a character special',help:'Practice focus is filled for this drill. Press H / SPECIAL 1 near the target. Use Character skills and moves to read or change your equipped move. A cast alone does not count.'},
  {id:'dive',title:'Land a diving combo',help:'Hold UP and press KICK (J). Tap JUMP (Space) as the kick winds up.<br><br>Release UP and tap PUNCH (E) once. As the punch recovers, hold DOWN and press KICK. Let both fighters land.<br><br>Keep all three hits in one combo. If you miss, get close and start again with UP + KICK.'}
 ];
-function lessons(){if(!active(world())||world()._combatLab.mode!=='training')return false;return dialog('GUIDED COMBAT PRACTICE','Choose a drill or start with contact. These exercises use real combat and do not grant XP or unlocks.',DRILLS.map((d,i)=>({t:(i+1)+'. '+d.title,f:()=>beginDrill(i)})).concat({t:'Back',f:sessionMenu}));}
-function beginDrill(index){if(!active(world())||world()._combatLab.mode!=='training'||!Number.isInteger(index)||!DRILLS[index])return false;resetTraining();const n=world();n._combatLab.coach={index,complete:false,feedback:''};root.TechOpsNightCombat.state(n).focus=index===5?100:0;dialog('DRILL '+(index+1)+' / '+DRILLS.length+' · '+DRILLS[index].title,DRILLS[index].help+'<br><br>The target and your position are reset for this exercise.',[{t:'Begin drill',f:close},{t:'Choose another drill',f:lessons}]);return true;}
+const FELICIA_DRILLS={
+ 2:{id:'launcher',title:'Launch with the violin rig',help:'Hold UP and press HEAVY (J) to launch the target with the violin rig. You can also use UP + LIGHT (E). Tap JUMP during the windup to follow a confirmed launch, then release UP and press LIGHT for an air hit. Her DOWN + HEAVY fires the crossbow and recoils; it does not perform the other fighters\' diving kick.'},
+ 6:{id:'rig',title:'Pull, strike and recoil',help:'Face the distant target. Hold toward it and press HEAVY (J) to fire the violin hook, then release the direction.<br><br>Let the cable reel the target in and release it. Press LIGHT (E) once. As the light attack recovers, hold DOWN and press HEAVY for the incendiary shot.<br><br>The hook must move the target, the light and blast must hit that same target, and Felicia must finish her backward recoil. A missed shot or an interrupted sequence does not count.'}
+};
+function drillFor(n,index){return n?._combatLab?.actor==='felicia'&&FELICIA_DRILLS[index]||DRILLS[index];}
+function lessons(){if(!active(world())||world()._combatLab.mode!=='training')return false;return dialog('GUIDED COMBAT PRACTICE','Choose a drill or start with contact. These exercises use real combat and do not grant XP or unlocks.',DRILLS.map((d,i)=>({t:(i+1)+'. '+drillFor(world(),i).title,f:()=>beginDrill(i)})).concat({t:'Back',f:sessionMenu}));}
+function beginDrill(index){if(!active(world())||world()._combatLab.mode!=='training'||!Number.isInteger(index)||!DRILLS[index])return false;resetTraining();const n=world(),d=drillFor(n,index);n._combatLab.coach={index,complete:false,feedback:''};if(d.id==='rig')n.enemies[0].x=n.x+220;root.TechOpsNightCombat.state(n).focus=index===5?100:0;dialog('DRILL '+(index+1)+' / '+DRILLS.length+' · '+d.title,d.help+'<br><br>The target and your position are reset for this exercise.',[{t:'Begin drill',f:close},{t:'Choose another drill',f:lessons}]);return true;}
 function stopDrill(){if(!active(world()))return false;delete world()._combatLab.coach;close();return true;}
 function retryDive(coach){
  delete coach.route;
@@ -68,16 +73,73 @@ function diveStep(n,coach){
   if(route.last==='slam'&&!motion&&!c.attack&&!(n.hitStop>0))coach.complete=true;
  }else if(motion?.kind!=='dive')retryDive(coach);
 }
+function retryRig(coach){
+ delete coach.route;
+ coach.feedback='Face the target and retry the hook, LIGHT, then DOWN + HEAVY.';
+}
+// This is an actor-specific exercise on the real rig events. A cast, a
+// decorative cable, or a damage event from an earlier attempt cannot pass it.
+function rigEvent(n,coach,e){
+ const c=n._nightCombat,target=n.enemies[0],ec=target?._nightCombat;
+ const hit=e.damage>0&&!e.guarded;
+ if(e.type==='hook-catch'&&c.attack?.kind==='felicia-hook'&&target?._labDummy&&
+    target.alive&&e.targetId===ec?.id){
+  coach.route={target,identity:ec.id,last:'catch',at:c.time,startX:target.x,
+   startDistance:Math.abs(target.x+target.w/2-n.x-n.w/2)};
+  coach.feedback='Let the cable reel in and release the target.';
+  return;
+ }
+ const route=coach.route;
+ if(!route){if(hit||['hook-miss','hook-blocked','whiff','grab-miss','hurt'].includes(e.type))retryRig(coach);return;}
+ if(target!==route.target||ec?.id!==route.identity||
+    c.time-route.at>root.TechOpsNightCombat.RULES.chainLife)return retryRig(coach);
+ if(['hook-miss','hook-blocked','whiff','grab-miss','hurt','escape'].includes(e.type))return retryRig(coach);
+ if(e.type==='hook-release'){
+  const distance=Math.abs(target.x+target.w/2-n.x-n.w/2);
+  if(route.last!=='catch'||e.targetId!==route.identity||Math.abs(target.x-route.startX)<=1||
+     distance>=route.startDistance-1)return retryRig(coach);
+  route.last='release';route.at=c.time;coach.feedback='Press LIGHT, then DOWN + HEAVY as it recovers.';
+  return;
+ }
+ if(e.type==='rig-fire'&&e.kind==='felicia-cinder'){
+  if(route.last!=='light')return retryRig(coach);
+  route.fireX=n.x;route.face=c.attack?.face||n.face||1;route.fired=true;route.at=c.time;
+  return;
+ }
+ if(e.type==='rig-recoil'&&e.kind==='felicia-cinder'){
+  if(!route.fired)return retryRig(coach);
+  route.recoil=true;return;
+ }
+ if(!hit)return;
+ if(e.targetId!==route.identity)return retryRig(coach);
+ if(route.last==='release'&&['jab','cross'].includes(e.type)&&c.attack?.kind===e.type){
+  route.last='light';route.at=c.time;coach.feedback='DOWN + HEAVY for the incendiary finish.';return;
+ }
+ if(route.last==='light'&&route.fired&&route.recoil&&e.type==='felicia-cinder'){
+  route.last='finish';route.at=c.time;coach.feedback='Let the shot and backward recoil recover.';return;
+ }
+ retryRig(coach);
+}
+function rigStep(n,coach){
+ const route=coach.route;
+ if(!route)return;
+ const c=n._nightCombat,target=n.enemies[0];
+ if(target!==route.target||!target?.alive||target._nightCombat?.id!==route.identity||
+    c.stunUntil>c.time||c.time-route.at>root.TechOpsNightCombat.RULES.chainLife)return retryRig(coach);
+ if(route.last==='finish'&&!c.attack&&!(n.hitStop>0)&&n.onGround&&
+    (n.x-route.fireX)*route.face<-1)coach.complete=true;
+}
 function onCombatEvent(n,e){if(!active(n)||n._combatLab.mode!=='training'||game().inDialog||game().paused||root.document?.hidden)return;
- const lab=n._combatLab,coach=lab.coach,c=n._nightCombat,diving=DRILLS[coach?.index]?.id==='dive';
- if(diving&&(c?.events?.at(-1)!==e||e.time!==c.time))return;
+ const lab=n._combatLab,coach=lab.coach,c=n._nightCombat,id=drillFor(n,coach?.index)?.id,diving=id==='dive',rigging=id==='rig';
+ if((diving||rigging)&&(c?.events?.at(-1)!==e||e.time!==c.time))return;
  // A thrown target can hit a wall and land on the same simulation step.
  // Count each confirmed hit even if only one frame was rendered.
  if(e.damage>0)lab.hits++;
  if(!coach||coach.complete)return;
  if(diving)return diveEvent(n,coach,e);
- const hit=e.damage>0&&!e.guarded;const success=[hit&&['jab','cross'].includes(e.type),hit&&!!c.attack?.beat,hit&&['uppercut','launcher','rising-kick','kick'].includes(e.type),hit&&e.type==='throw',e.type==='slide-cancel',hit&&!!root.TechOpsNightCombat.MOVES[e.type]?.focus][coach.index];if(success)coach.complete=true;else if(['whiff','grab-miss'].includes(e.type))coach.feedback='Missed · move closer and face the target.';}
-function coachStep(n){const coach=n._combatLab.coach;if(!coach)return;const d=DRILLS[coach.index];if(coach.complete){const options=[];if(coach.index+1<DRILLS.length)options.push({t:'Next drill',f:()=>beginDrill(coach.index+1)});options.push({t:'Repeat this drill',f:()=>beginDrill(coach.index)},{t:'Choose a drill',f:lessons},{t:'Return to free practice',f:stopDrill});dialog('DRILL COMPLETE · '+d.title,'Confirmed through actual combat. '+(coach.index===5?'Try your other equipped special or return to the drill menu.':'Continue when you are ready.'),options);}else{n.msg='DRILL '+(coach.index+1)+'/'+DRILLS.length+' · '+d.title+(coach.feedback?' · '+coach.feedback:' · C for help');n.msgT=(root.performance?.now()||0)+1000;}}
+ if(rigging)return rigEvent(n,coach,e);
+ const hit=e.damage>0&&!e.guarded;const success=[hit&&['jab','cross'].includes(e.type),hit&&!!c.attack?.beat,hit&&['uppercut','launcher','rising-kick','kick','felicia-rise'].includes(e.type),hit&&e.type==='throw',e.type==='slide-cancel',hit&&!!root.TechOpsNightCombat.MOVES[e.type]?.focus][coach.index];if(success)coach.complete=true;else if(['whiff','grab-miss'].includes(e.type))coach.feedback='Missed · move closer and face the target.';}
+function coachStep(n){const coach=n._combatLab.coach;if(!coach)return;const d=drillFor(n,coach.index);if(coach.complete){const options=[];if(coach.index+1<DRILLS.length)options.push({t:'Next drill',f:()=>beginDrill(coach.index+1)});options.push({t:'Repeat this drill',f:()=>beginDrill(coach.index)},{t:'Choose a drill',f:lessons},{t:'Return to free practice',f:stopDrill});dialog('DRILL COMPLETE · '+d.title,'Confirmed through actual combat. '+(coach.index===5?'Try your other equipped special or return to the drill menu.':'Continue when you are ready.'),options);}else{n.msg='DRILL '+(coach.index+1)+'/'+DRILLS.length+' · '+d.title+(coach.feedback?' · '+coach.feedback:' · C for help');n.msgT=(root.performance?.now()||0)+1000;}}
 
 const ROSTER=Object.freeze({mike:{name:'Mike',speed:1,damage:1},k:{name:'K',speed:1,damage:1},iona:{name:'Iona',speed:1,damage:1.08},felicia:{name:'Felicia',speed:1.12,damage:1}});
 const OPPONENTS=Object.freeze({guard:{name:'Guard',hp:90,spd:1,dmg:8,tint:'#ffb347',blocks:true},skimmer:{name:'Skimmer',hp:70,spd:1.55,dmg:9,tint:'#67e8f9',dashes:true},hunter:{name:'Hunter',hp:120,spd:1.2,dmg:12,tint:'#ff6b81',lunges:true}});
@@ -125,6 +187,7 @@ function start(mode,actor='mike',opponent='guard'){
  return setup(n,mode,actor,opponent);
 }
 function resetFighter(n,x){
+ if(n._nightCombat)root.TechOpsNightCombat?.cancel(n);
  delete n._fieldFeel;
  delete n._nightCombat;
  Object.assign(n,{x,y:396,vx:0,vy:0,w:22,h:34,face:1,onGround:true,jumps:0,
@@ -147,6 +210,7 @@ function leave(){
  const n=world(),saved=active(n)&&streets.get(n);
  if(!saved)return false;
  root.TechOpsNightInput?.reset();
+ root.TechOpsNightCombat?.cancel(n);
  streets.delete(n);
  Object.keys(n).forEach(k=>delete n[k]);
  Object.assign(n,saved);
@@ -165,7 +229,7 @@ function resetTraining(){
  close();
  return true;
 }
-function sessionMenu(){if(!active(world()))return false;const lab=world()._combatLab;if(lab.done)return results(lab);const options=[{t:'Resume practice',f:close}];if(lab.mode==='training')options.push({t:'Guided combat drills',f:lessons});if(lab.coach)options.push({t:'Current drill instructions',f:()=>dialog(DRILLS[lab.coach.index].title,DRILLS[lab.coach.index].help,[{t:'Resume drill',f:close},{t:'Restart drill',f:()=>beginDrill(lab.coach.index)},{t:'Stop guided drill',f:stopDrill}])});if(lab.mode==='training')options.push({t:'Reset target and health',f:resetTraining});if(root.TechOpsNightProgression)options.push({t:'Character skills and moves',f:()=>root.TechOpsNightProgression.characterMoves(lab.actor,sessionMenu)});if(lab.mode==='training')options.push({t:'Refill practice focus',f:()=>{root.TechOpsNightCombat.state(world()).focus=100;close();}});options.push({t:'Return to the street',f:leave});return dialog('COMBAT LAB · '+lab.mode.toUpperCase(),ROSTER[lab.actor].name+' · '+(lab.mode==='training'?lab.damage+' damage · '+lab.hits+' contacts.<br><br>':'')+'Practice is offline. Tap the menu or press C for options. Your street health, position and rewards will be restored when you leave.',options);}
+function sessionMenu(){if(!active(world()))return false;const lab=world()._combatLab;if(lab.done)return results(lab);const options=[{t:'Resume practice',f:close}];if(lab.mode==='training')options.push({t:'Guided combat drills',f:lessons});if(lab.coach)options.push({t:'Current drill instructions',f:()=>{const d=drillFor(world(),lab.coach.index);return dialog(d.title,d.help,[{t:'Resume drill',f:close},{t:'Restart drill',f:()=>beginDrill(lab.coach.index)},{t:'Stop guided drill',f:stopDrill}]);}});if(lab.mode==='training')options.push({t:'Reset target and health',f:resetTraining});if(root.TechOpsNightProgression)options.push({t:'Character skills and moves',f:()=>root.TechOpsNightProgression.characterMoves(lab.actor,sessionMenu)});if(lab.mode==='training')options.push({t:'Refill practice focus',f:()=>{root.TechOpsNightCombat.state(world()).focus=100;close();}});options.push({t:'Return to the street',f:leave});return dialog('COMBAT LAB · '+lab.mode.toUpperCase(),ROSTER[lab.actor].name+' · '+(lab.mode==='training'?lab.damage+' damage · '+lab.hits+' contacts.<br><br>':'')+'Practice is offline. Tap the menu or press C for options. Your street health, position and rewards will be restored when you leave.',options);}
 function results(lab){
  return dialog(lab.won?'ARENA · VICTORY':'ARENA · DEFEAT',
   ROSTER[lab.actor].name+' vs. '+OPPONENTS[lab.opponent].name+'. Your street progress is unchanged.',[
@@ -178,6 +242,7 @@ function finish(won){
  const n=world();
  if(!active(n)||n._combatLab.mode!=='arena'||n._combatLab.done)return false;
  const lab=n._combatLab;
+ root.TechOpsNightCombat?.cancel(n);
  lab.done=true;
  lab.won=!!won;
  n.hp=Math.max(1,n.hp);
@@ -197,10 +262,10 @@ function afterStep(n){
    n.msg=lab.damage+' damage · '+lab.hits+(lab.hits===1?' contact':' contacts')+' · Menu [C]';
    n.msgT=(root.performance?.now()||0)+5000;
   }
-  if(lab.coach&&DRILLS[lab.coach.index].id==='dive')diveStep(n,lab.coach);
+  if(lab.coach){const id=drillFor(n,lab.coach.index).id;if(id==='dive')diveStep(n,lab.coach);else if(id==='rig')rigStep(n,lab.coach);}
   coachStep(n);
  }
 }
-root.TechOpsCombatLab={DRILLS,lessons,beginDrill,stopDrill,onCombatEvent,ROSTER,OPPONENTS,active,canVisit,checkpointNight,menu,chooseActor,chooseOpponent,modifiers,start,leave,sessionMenu,resetTraining,finish,afterStep,makeEnemy};
+root.TechOpsCombatLab={DRILLS,drillFor,lessons,beginDrill,stopDrill,onCombatEvent,ROSTER,OPPONENTS,active,canVisit,checkpointNight,menu,chooseActor,chooseOpponent,modifiers,start,leave,sessionMenu,resetTraining,finish,afterStep,makeEnemy};
 if(typeof module==='object')module.exports=root.TechOpsCombatLab;
 })(typeof globalThis!=='undefined'?globalThis:this);

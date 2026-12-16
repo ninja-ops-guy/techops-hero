@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Felicia — Violin Rig Combat Preview</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0c16;--panel:#141827;--line:#303247;--ink:#f2effb;--muted:#b9b7ca;--gold:#e6bd72;--purple:#c29cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0,#30204466,transparent 50%),var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}main{max-width:1220px;margin:auto;padding:28px 24px 40px}header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:22px}.eyebrow{font-size:11px;letter-spacing:.21em;font-weight:750;color:var(--gold)}h1{margin:3px 0;font-size:clamp(26px,5vw,40px);letter-spacing:-.035em;line-height:1.15}header p{margin:6px 0 0;color:var(--muted)}.tag{border:1px solid #766247;color:var(--gold);border-radius:20px;padding:7px 13px;white-space:nowrap;font-size:12px}.stage{position:relative;border:1px solid #4a405c;border-radius:14px;overflow:hidden;background:#0b0e17;box-shadow:0 18px 70px #0006}.stage canvas{width:100%;height:auto;display:block;aspect-ratio:16/9;touch-action:none}.load{position:absolute;inset:0;display:grid;place-items:center;background:#0e1121;z-index:2;color:var(--gold)}.load[hidden]{display:none}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-top:1px solid var(--line);background:#171926}.toolbar .spacer{flex:1}button,select{font:inherit;color:var(--ink);background:#242638;border:1px solid #45435b;border-radius:8px;min-height:42px;padding:8px 14px;cursor:pointer;touch-action:manipulation}button:hover{background:#333249;border-color:#8675a5}button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}button.primary{background:#c29cff;color:#171020;border-color:#c29cff;font-weight:750}button.active{background:#795e9e;border-color:#e3ccff}button:disabled{opacity:.5;cursor:default}button small{font-size:10px;display:block;opacity:.65;line-height:1.1;margin-top:2px}.bottom{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:16px}.panel{background:#141827bb;border:1px solid var(--line);border-radius:12px;padding:18px}.panel h2{font-size:16px;letter-spacing:-.02em;margin:0 0 12px}.controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.dpad{display:grid;grid-template-columns:42px 42px 42px;grid-template-rows:42px 42px;gap:4px}.dpad button{padding:0;font-size:20px;user-select:none;-webkit-user-select:none;touch-action:none}.dpad .up{grid-column:2}.dpad .left{grid-column:1;grid-row:2}.dpad .down{grid-column:2;grid-row:2}.dpad .right{grid-column:3;grid-row:2}.actions{display:flex;flex-wrap:wrap;gap:6px;flex:1}.actions button{flex:1;min-width:68px;min-height:54px;padding:7px 10px}.hint{color:var(--muted);font-size:12px;margin:14px 0 0}.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}.quick button{font-size:12px;min-height:36px;padding:6px 10px}.routes{display:grid;gap:8px}.routes button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:8px}.routes button span{color:var(--muted);font-size:12px;align-self:center}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}.stat{background:#0b1020;border-radius:8px;padding:10px 12px;font-variant-numeric:tabular-nums}.stat label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;display:block}.stat strong{font-size:22px;color:var(--gold)}.note{font-size:12px;color:var(--muted);margin:13px 0 0}.log{font:11px/1.5 ui-monospace,monospace;min-height:36px;color:#cfbedf;margin-top:12px;word-break:break-word}.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:20px;z-index:10}.modal[hidden]{display:none}.modal>div{max-width:500px;background:#181b2c;padding:24px;border:1px solid #655079;border-radius:14px}.modal button{display:block;width:100%;margin-top:8px}@media(max-width:650px){main{padding:16px 10px 24px}header{gap:6px;margin-bottom:14px}.tag{padding:5px 8px;font-size:10px}header p{font-size:12px}.bottom{grid-template-columns:1fr;gap:10px;margin-top:10px}.panel{padding:14px}.toolbar{padding:9px;gap:6px}.toolbar button,.toolbar select{padding:7px 9px;min-height:38px;font-size:12px}.controls{gap:8px}.actions{gap:5px}.actions button{min-width:50px;padding:5px;font-size:12px}.dpad{grid-template-columns:36px 36px 36px;grid-template-rows:36px 36px;gap:3px}.stats{margin-top:12px}.stage{border-radius:9px}}
+</style></head><body><main>
+<header><div><div class="eyebrow">TECHOPS HERO / COMBAT LAB</div><h1>Felicia · Violin Rig</h1><p>Pull them close. Change the angle. Recoil into the next move.</p></div><div class="tag">Playable review</div></header>
+<section class="stage"><canvas id="game" width="960" height="540" aria-label="Felicia playable combat arena"></canvas><div id="loading" class="load">Loading Felicia’s sprites…</div>
+<div class="toolbar"><button id="pause">Pause</button><button id="reset">Reset</button><button id="mirror">Face left</button><label for="spacing" class="hint" style="margin:0">Target</label><select id="spacing"><option value="far">Hook range</option><option value="near">Close range</option><option value="miss">Out of range</option></select><span class="spacer"></span><button id="watch" class="primary">Watch the combo</button></div></section>
+<section class="bottom"><div class="panel"><h2>Take control</h2><div class="controls"><div class="dpad" aria-label="Movement and aim"><button class="up" data-key="w" aria-label="Aim up">↑</button><button class="left" data-key="a" aria-label="Move left">←</button><button class="down" data-key="s" aria-label="Aim down">↓</button><button class="right" data-key="d" aria-label="Move right">→</button></div><div class="actions"><button data-action="punch">Light<small>E</small></button><button data-action="kick">Heavy<small>J</small></button><button data-action="grab">Grab<small>G</small></button><button data-action="dash">Dash<small>Shift</small></button><button data-action="jump">Jump<small>Space</small></button></div></div><div class="quick"><button data-move="hook">Hook pull</button><button data-move="cinder">↓ Heavy</button><button data-move="rise">↑ Heavy</button><button data-move="neutral">Neutral heavy</button></div><p class="hint">WASD / arrows move and aim. Side + Heavy fires the hook. Down + Heavy fires the incendiary shot. Dash, then Light or Heavy, gives the cartwheel. Grab, then aim a direction, throws.</p><div class="stats"><div class="stat"><label>Contacts</label><strong id="hits">0</strong></div><div class="stat"><label>Damage</label><strong id="damage">0</strong></div><div class="stat"><label>Range</label><strong id="distance">0</strong></div></div><div id="log" class="log"></div></div>
+<div class="panel"><h2>Watch an implemented sequence</h2><div class="routes"><button data-demo="hook">Hook → Light → Cinder<span>Pull and recoil</span></button><button data-demo="cartwheel">Dash → Cartwheel kick<span>Close the distance</span></button><button data-demo="throw">Grab → Up throw → Rising Note<span>Launch and follow</span></button><button data-demo="miss">Cinder on a miss<span>Recoil still happens</span></button></div><p class="note">These sequences press the same combat inputs as free practice. The target moves, takes damage, and recovers through the game’s combat and physics systems.</p><p class="note">New rig and cartwheel sprites are ready for review. Grab and throw use existing candidate poses; up-heavy shares a braced rig pose while its dedicated animation remains unfinished.</p><p class="note">The target is a training dummy. This preview awards no campaign progress.</p></div></section>
+</main><div id="modal" class="modal" hidden><div><h2 id="modal-title"></h2><div id="modal-body"></div><div id="modal-options"></div></div></div>
+<script>
+var S={nightMode:null,meta:{},inDialog:false,paused:false},NM=null,keys={},joy={x:0,y:0};
+var NM_W=1800,NM_FLOOR=430,NM_GRAV=.48,cv=document.getElementById('game');
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function sfx(){} function nmCheckClear(){} function nmNextStage(){} function nmLoadDistrict(){} function exitNight(){}
+function closeDlg(){S.inDialog=false;document.getElementById('modal').hidden=true;}
+function dlg(title,body,options){S.inDialog=true;document.getElementById('modal-title').textContent=title;document.getElementById('modal-body').innerHTML=body;const list=document.getElementById('modal-options');list.replaceChildren();for(const option of options){const b=document.createElement('button');b.textContent=option.t;b.onclick=option.f;list.append(b);}document.getElementById('modal').hidden=false;}
+/* EMBED_ACTUAL_RUNTIME */
+</script><script>
+(function(){
+ 'use strict';
+ const ctx=cv.getContext('2d'),api=TechOpsNightCombat,input=TechOpsNightInput,lab=TechOpsCombatLab,visuals=TechOpsFeliciaRigVisuals;
+ const background=new Image();background.src=FELICIA_LAB_BACKGROUND;
+ let facing=1,paused=false,lastTime=0,accumulator=0,demo=null,serial=0,title='FREE PRACTICE',lastSeen=0;
+ const evidence=[];
+ function reset(spacing=document.getElementById('spacing').value){
+   if(NM)api.cancel(NM);keys={};joy={x:0,y:0};demo=null;paused=false;S.paused=false;closeDlg();
+   NM={district:'industrial',x:650,y:396,w:22,h:34,hp:100,cash:0,kills:0,enemies:[],platforms:[]};S.nightMode=NM;
+   lab.start('training','felicia');S.inDialog=false;input.reset();NM.face=facing;
+   const distance=spacing==='near'?48:spacing==='miss'?580:250;
+   NM.enemies[0].x=NM.x+(facing>0?distance:-distance);NM.enemies[0].y=396;
+   api.state(NM).focus=100;lastSeen=0;title='FREE PRACTICE';
+   document.getElementById('pause').textContent='Pause';document.getElementById('mirror').textContent=facing>0?'Face left':'Face right';
+   return NM;
+ }
+ function action(a,aim){if(paused)return false;return input.dispatch(a,aim);}
+ function quick(move){const aim=move==='hook'?{[NM.face<0?'a':'d']:true}:move==='cinder'?{s:true}:move==='rise'?{w:true}:{};return action('kick',aim);}
+ function startDemo(type='hook'){
+   const spacing=type==='hook'?'far':type==='miss'?'miss':'near';reset(spacing);
+   if(type==='cartwheel')NM.enemies[0].x=NM.x+facing*120;
+   demo={id:++serial,type,stage:0,at:0,startedAt:api.state(NM).time,target:NM.enemies[0],finished:false};
+   title={hook:'HOOK → LIGHT → CINDER',cartwheel:'DASH → CARTWHEEL',throw:'GRAB → UP THROW → RISING NOTE',miss:'CINDER · RECOIL ON MISS'}[type];
+   evidence.push({type:'sequence-start',sequence:type,id:demo.id,face:facing,playerX:NM.x,targetX:demo.target.x});
+ }
+ function finishDemo(){if(!demo)return;evidence.push({type:'sequence-end',sequence:demo.type,id:demo.id,playerX:NM.x,targetX:demo.target.x,damage:NM._combatLab.damage,hits:NM._combatLab.hits,events:api.state(NM).events.map(e=>({...e}))});demo.finished=true;demo=null;}
+ function updateDemo(){
+   if(!demo)return;const c=api.state(NM),d=demo,age=c.time-d.at;
+   if(c.time-d.startedAt>6500){evidence.push({type:'sequence-timeout',sequence:d.type,stage:d.stage});finishDemo();return;}
+   if(d.stage===0){let accepted=false;
+     if(d.type==='hook')accepted=quick('hook');
+     if(d.type==='cartwheel')accepted=action('dash');
+     if(d.type==='throw')accepted=action('grab');
+     if(d.type==='miss')accepted=quick('cinder');
+     if(accepted){d.stage=1;d.at=c.time;}return;
+   }
+   if(d.type==='hook'){
+     if(d.stage===1&&!c.attack&&!api.rig(NM).hook){if(action('punch',{})){d.stage=2;d.at=c.time;}}
+     else if(d.stage===2&&!c.attack&&age>60){if(quick('cinder')){d.stage=3;d.at=c.time;}}
+     else if(d.stage===3&&!c.attack&&!api.rig(NM).projectiles.length&&age>700)finishDemo();
+   }else if(d.type==='cartwheel'){
+     if(d.stage===1&&age>=48){if(action('punch',{})){d.stage=2;d.at=c.time;}}
+     else if(d.stage===2&&!c.attack&&age>750)finishDemo();
+   }else if(d.type==='throw'){
+     if(d.stage===1&&c.grab&&age>135){action('grab',{w:true});d.stage=2;d.at=c.time;}
+     else if(d.stage===2&&!c.attack&&age>150){if(quick('rise')){d.stage=3;d.at=c.time;}}
+     else if(d.stage===3&&!c.attack&&!api.rig(NM).projectiles.length&&age>900)finishDemo();
+   }else if(d.type==='miss'&&!c.attack&&!api.rig(NM).projectiles.length&&age>900)finishDemo();
+ }
+ function fixedStep(){
+   if(!paused&&!S.inDialog){updateDemo();input.runStep(stepNM,1/60,keys,joy);lab.afterStep(NM);}
+   const c=api.state(NM);for(const e of c.events)if(e.id>lastSeen){evidence.push({type:'combat',sequence:demo?.id||null,...e});lastSeen=Math.max(lastSeen,e.id);}
+ }
+ function dummy(e){
+   const x=e.x+e.w/2,y=e.y+e.h,c=e._nightCombat||{},time=api.state(NM).time;
+   ctx.save();ctx.translate(x,y);ctx.scale(facing<0?-1:1,1);
+   if(c.air)ctx.rotate(clamp((c.vx||0)*.06,-.3,.3));
+   ctx.fillStyle='#05090d70';ctx.beginPath();ctx.ellipse(0,2,18,4,0,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#879a9a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-5,-27);ctx.lineTo(-10,-4);ctx.moveTo(5,-27);ctx.lineTo(10,-4);ctx.stroke();
+   ctx.fillStyle='#30484c';ctx.strokeStyle='#86c8c3';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(-14,-61,28,36,4);ctx.fill();ctx.stroke();
+   ctx.fillStyle=e.hitT>0?'#fff0b9':'#88beb3';ctx.beginPath();ctx.roundRect(-10,-81,20,18,4);ctx.fill();
+   ctx.strokeStyle='#416267';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-14,-55);ctx.lineTo(-22,-34);ctx.moveTo(14,-55);ctx.lineTo(22,-34);ctx.stroke();
+   ctx.strokeStyle=e.hitT>0?'#ffd28a':'#b9e9d4';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-45,7,0,Math.PI*2);ctx.moveTo(-10,-45);ctx.lineTo(10,-45);ctx.moveTo(0,-55);ctx.lineTo(0,-35);ctx.stroke();
+   ctx.restore();
+   if(c.held||c.hooked||c.stunUntil>time){ctx.fillStyle='#e2c4ff';ctx.font='bold 7px system-ui';ctx.textAlign='center';ctx.fillText(c.held?'HELD':c.hooked?'PULLED':'CONTACT',x,y-89);}
+ }
+ function draw(){
+   if(!NM)return;const c=api.state(NM),e=NM.enemies[0],zoom=2.0;
+   ctx.clearRect(0,0,960,540);ctx.fillStyle='#0e1522';ctx.fillRect(0,0,960,540);
+   if(background.complete&&background.naturalWidth){ctx.globalAlpha=.55;ctx.drawImage(background,0,0,960,540);ctx.globalAlpha=1;}
+   const veil=ctx.createLinearGradient(0,0,0,540);veil.addColorStop(0,'#0c122060');veil.addColorStop(.7,'#0a0e1a55');veil.addColorStop(1,'#080c15');ctx.fillStyle=veil;ctx.fillRect(0,0,960,540);
+   const midpoint=(NM.x+(e?.x||NM.x+120))/2-960/(zoom*2);
+   const camera=clamp(clamp(midpoint,NM.x-360,NM.x-90),0,1800-960/zoom),floor=425;
+   ctx.strokeStyle='#aa85d455';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,floor+2);ctx.lineTo(960,floor+2);ctx.stroke();
+   ctx.save();ctx.translate(-camera*zoom,floor-430*zoom);ctx.scale(zoom,zoom);
+   for(let i=0;i<18;i++){ctx.strokeStyle='#6b648926';ctx.beginPath();ctx.moveTo(i*100,430);ctx.lineTo(i*100+45,470);ctx.stroke();}
+   for(const enemy of NM.enemies)if(enemy.alive)dummy(enemy);
+   visuals.draw(ctx,NM,NM.x,NM.y,c.time);
+   for(const fx of c.fx||[]){if(!fx.damage)continue;const age=c.time-fx.time;if(age>650)continue;ctx.globalAlpha=1-age/650;ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffe2a3';ctx.fillText('−'+fx.damage,fx.x,fx.y-70-age/35);ctx.globalAlpha=1;}
+   ctx.restore();
+   ctx.fillStyle='#e2bc7a';ctx.font='700 12px system-ui';ctx.textAlign='left';ctx.fillText('FELICIA / VIOLIN RIG',26,32);
+   ctx.fillStyle='#f4edf9';ctx.font='700 22px system-ui';ctx.fillText(title,26,63);
+   const f=visuals.frame(NM),labels={'felicia-hook':'REFRAIN PULL','felicia-heavy':'VIOLIN BREAK','felicia-rise':'RISING NOTE','felicia-cinder':'CINDER RECOIL','felicia-cartwheel':'CARTWHEEL KICK',grab:'GRAB',throw:'THROW','throw-up':'UP THROW','throw-down':'DOWN THROW',jab:'LIGHT · JAB',cross:'LIGHT · CROSS'};
+   ctx.textAlign='right';ctx.fillStyle='#cbb7e6';ctx.font='600 13px system-ui';ctx.fillText(paused?'PAUSED':labels[f?.kind]||'READY',934,32);
+   ctx.fillStyle='#d2d1dd';ctx.font='13px system-ui';ctx.fillText(NM._combatLab.hits+' CONTACTS  /  '+NM._combatLab.damage+' DAMAGE',934,56);
+   ctx.textAlign='left';ctx.font='13px system-ui';ctx.fillStyle='#c3b6d2';ctx.fillText('SIDE + HEAVY  Hook    ↓ + HEAVY  Incendiary    DASH + ATTACK  Cartwheel',26,505);
+   if(e&&(e.x<camera||e.x>camera+960/zoom)){ctx.textAlign=e.x<camera?'left':'right';ctx.fillStyle='#c3b6d2';ctx.font='12px system-ui';ctx.fillText(e.x<camera?'← TARGET OUT OF RANGE':'TARGET OUT OF RANGE →',e.x<camera?26:934,405);}
+   document.getElementById('hits').textContent=NM._combatLab.hits;document.getElementById('damage').textContent=NM._combatLab.damage;
+   document.getElementById('distance').textContent=Math.round(Math.abs((e?.x||NM.x)-NM.x));
+   document.getElementById('log').textContent=c.events.filter(x=>x.damage||/hook|cartwheel|recoil/.test(x.type)).slice(-4).map(x=>x.type.replaceAll('felicia-','').replaceAll('-',' ')+(x.damage?' '+x.damage:'')).join(' · ');
+   document.getElementById('loading').hidden=visuals.warm();
+ }
+ function loop(now){if(!lastTime)lastTime=now;accumulator+=Math.min(.08,(now-lastTime)/1000);lastTime=now;let steps=0;while(accumulator>=1/60&&steps++<5){fixedStep();accumulator-=1/60;}draw();requestAnimationFrame(loop);}
+ const keyNames={KeyA:'a',KeyD:'d',KeyW:'w',KeyS:'s',ArrowLeft:'arrowleft',ArrowRight:'arrowright',ArrowUp:'arrowup',ArrowDown:'arrowdown',KeyK:'k'};
+ addEventListener('keydown',event=>{const key=keyNames[event.code];if(key){event.preventDefault();keys[key]=true;}});
+ addEventListener('keyup',event=>{const key=keyNames[event.code];if(key){event.preventDefault();keys[key]=false;}});
+ addEventListener('blur',()=>{keys={};joy={x:0,y:0};});
+ document.querySelectorAll('[data-key]').forEach(button=>{
+   const key=button.dataset.key;const release=e=>{keys[key]=false;button.classList.remove('active');if(e)e.preventDefault();};
+   button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);keys[key]=true;button.classList.add('active');});
+   button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
+ });
+ document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',event=>{event.preventDefault();demo=null;title='FREE PRACTICE';action(b.dataset.action);}));
+ document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{demo=null;title='FREE PRACTICE';quick(b.dataset.move);});
+ document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>startDemo(b.dataset.demo));
+ document.getElementById('pause').onclick=()=>{paused=!paused;S.paused=paused;document.getElementById('pause').textContent=paused?'Resume':'Pause';};
+ document.getElementById('reset').onclick=()=>reset();document.getElementById('spacing').onchange=()=>reset();
+ document.getElementById('mirror').onclick=()=>{facing*=-1;reset();};document.getElementById('watch').onclick=()=>startDemo('hook');
+ window.FeliciaPreview={reset,startDemo,action,quick,draw,evidence,get state(){return NM;},get demo(){return demo;},get paused(){return paused;},setFacing:f=>{facing=f<0?-1:1;reset();},advance:frames=>{for(let i=0;i<frames;i++)fixedStep();draw();}};
+ reset();requestAnimationFrame(loop);
+})();
+</script></body></html>

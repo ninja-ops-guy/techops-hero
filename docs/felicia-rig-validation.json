@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-14",
+  "status": "IMPLEMENTED_REVIEW_CANDIDATE",
+  "baseline": "bcd1438605d680064855dfecd8ce037a9f248766",
+  "branch": "codex/felicia-violin-rig-20261214",
+  "production_gate": {
+    "status": "PASS",
+    "registered_suites": 136,
+    "javascript_files": 651,
+    "log_sha256": "735193987dd8f0d362275eb69b565167191965a0616a7d617e5708d08080e85b"
+  },
+  "fullgame": {
+    "status": "PASS",
+    "route": [
+      "Title",
+      "Nightcrawler",
+      "Standard",
+      "Take the Charger",
+      "Skip cinematic",
+      "Combat Lab",
+      "Training",
+      "Felicia"
+    ],
+    "source_hashes": {
+      "night_combat.js": "13a0e2f90df44507d605723e6dd71fb1343038dd1a8c8e42767d549e6f9ced07",
+      "night_combat_input.js": "73fa8102242cac494faf9fb5ef375e92207909688b140e3efbb99e6d39ace331",
+      "night_combat_lab.js": "b04515cabc266efa8abcaf62a175c7134b2e16d8a4602b810f932625b5f3b79b",
+      "night_felicia_rig_visuals.js": "69ec529be54d9b73d7521f209a3c5f8a8b040853538741ee0a7c490974a452a7",
+      "night_reference_visuals.js": "ab2247951718ad864f574e57a3cf16376e652757148cfea20681495b6e385938",
+      "runtime_hud.js": "005c56f3f04f222a94523f38c44a11a7a047eb40d2fffa4d1a443bbe11418cd7",
+      "night_mobile_visual_cohesion.js": "693e5d399ddc5019a117cd5e17124ead6ecbb0c27f7acf254d0dafed789344dd",
+      "production_asset_registry.js": "ae780a51427196c4cb081956760c7648568a4a214e59c6e261641b5966d3a518",
+      "production_bootstrap.js": "b733874bf09196a9e5fbf99caf7fe00fc3da70bd08ebf753ec6cc2941a40ef05",
+      "assets/felicia-rig/felicia-base.png": "39af34f84d7cd5462845823c6b848361d672670ac8450424ea61caa017c59f92",
+      "assets/felicia-rig/felicia-core-r1.png": "e7f1f5c20e15d8298a0b5a3ad335b117c4a591e1d0a143525ffcc75d124f5b96",
+      "assets/felicia-rig/felicia-grapple-candidate.png": "850f052e9a4a447313812640d1d7651682586e4cfcf873010924e7c6cdc68f1f"
+    },
+    "observed_sprite_draws": 427,
+    "page_errors": [],
+    "http_errors": [],
+    "request_failures": [],
+    "report_sha256": "68993c025304513c61353477e2dfe8ee1ac46b9a124da2b6b7989b0ca64e0fcc"
+  },
+  "standalone": {
+    "status": "PASS",
+    "checks": [
+      "8 mirrored real-combat demo routes",
+      "keyboard hook / grab / up-throw",
+      "pause freezes combat and target movement",
+      "touch hook in left facing",
+      "390\u00d7844 mobile layout without horizontal overflow",
+      "no page errors or failed assets"
+    ],
+    "routes": 8,
+    "video": {
+      "fps": 30,
+      "frames": 490,
+      "seconds": 16.333333333333332
+    },
+    "report_sha256": "5e39e49c3409e4494f92f77de1f7d3b7b4e83367f7316cae72d3223bcee3c32c"
+  },
+  "visual_review": {
+    "verdict": "PASS_FOR_IMPLEMENTED_PREVIEW_WITH_NONBLOCKING_NOTES",
+    "blocking_defects": 0,
+    "report_sha256": "3194124b5d0eb701a8aea82b4a0d21d75a379bb6a3422fb33f44469f7380c4db"
+  },
+  "remaining_art": [
+    "Dedicated upward-aim/up-heavy cels",
+    "Rig stow and grip contact in existing grab/throw candidate poses",
+    "Distinct forward-throw release"
+  ],
+  "release": {
+    "merged": false,
+    "deployed": false,
+    "creator_visual_acceptance": false
+  }
+}

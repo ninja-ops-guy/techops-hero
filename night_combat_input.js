@@ -192,7 +192,7 @@
       }`;
       (doc.head||doc.documentElement).appendChild(style);
     }
-    const active=owns(),enabled=ready();
+    const active=owns(),enabled=ready(),felicia=active&&root.TechOpsNightCombat.actor(runtime())==='felicia';
     if(active!==previousNightOwner){
       previousNightOwner=active;
       if(root.innerWidth>root.innerHeight&&root.innerHeight<=500)root.resize?.();
@@ -206,6 +206,7 @@
     for(const action of ['grab','kick','jump','special1','special2']){
       const id='night-input-'+action;let b=doc.getElementById(id);
       if(!b){b=doc.createElement('button');b.id=id;b.type='button';b.className='v55-nbtn night-input-action';b.textContent=action.startsWith('special')?'SPECIAL '+action.slice(-1):action.toUpperCase();b.setAttribute('aria-label',action.startsWith('special')?'Character special '+action.slice(-1):action==='grab'?'Grab or throw enemy':action==='kick'?'Directional kick':'Jump');box.appendChild(b);bindButton(b,action);}
+      if(action==='kick'){b.textContent=felicia?'HEAVY':'KICK';b.setAttribute('aria-label',felicia?'Violin rig heavy attack; side hooks, up launches, down fires incendiary crossbow':'Directional kick');b.title=felicia?'J / controller Y · neutral burst, side hook, up rising shot, down incendiary recoil':'J / controller Y · directional kick';}
       if(action.startsWith('special')){b.style.setProperty('min-height','44px','important');b.style.setProperty('min-width','56px','important');}
       b.hidden=!active||((action==='grab'||action.startsWith('special'))&&!assistControls);b.disabled=!enabled;
     }
@@ -219,6 +220,7 @@
       const context=contextAction();punch.textContent=context?'A':'PUNCH';
       punch.setAttribute('aria-label',context==='home'?"Enter Mike's house":context==='charger'?'Open Charger routes':'Directional punch');
       punch.title=context?'E / A interacts':'E punches, J kicks and Space jumps. Press Up + E or J, then tap Jump during the windup to follow a hit. Tap Punch or Kick after Jump to queue one air attack. In the air, Down + J dives on contact, Down + E strikes below and Iona can use Up + J for a bicycle kick. Double-tap left or right to dash. Down + Dash slides or cancels gravity in the air. Jump or attack after slide startup to cancel. Attack after a dash to grab, or use Grab near a launched enemy. Aim throws with a direction. Open the Run menu for the combo guide or More for dash and grab buttons.';
+      if(felicia&&!context)punch.title='E punches; J uses the violin rig. Side + J fires the grappling hook; Up + J launches; Down + J fires an angled incendiary shot and recoils. Dash then E or J performs a cartwheel kick. G / Grab remains an intentional grab; aim a direction to throw. Hook release can link to Punch, Grab or Heavy. Space jumps. More shows dash, grab and the existing character specials.';
     }
     else if(punch&&punch.dataset.nightCombatPunch==='true'){punch.removeAttribute('aria-label');punch.removeAttribute('title');}
     if(!enabled)reset();
