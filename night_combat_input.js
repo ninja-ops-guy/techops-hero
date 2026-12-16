@@ -5,7 +5,7 @@
 (function(root){
   'use strict';
   if(root.TechOpsNightInput)return;
-  let frameInput=null,jumpKey=false,jumpQueued=false,lastRuntime=null;
+  let frameInput=null,jumpKey=false,jumpQueued=null,lastRuntime=null;
   let keyboardHorizontal=0,stickHorizontal=0,lastTap=null,shiftHeld=false,assistControls=false;
   const jumpPointers=new Set(),bound=new WeakSet();
   const directionTaps=[],directionHeld=new Set();
@@ -34,16 +34,41 @@
   }
   function snapshot(k){return frameInput||root.TechOpsNightCombat.normalizeInput(k||keyboard(),joystick());}
   function inputTime(){return root.performance&&root.performance.now?root.performance.now():Date.now();}
-  function reset(){if(runtime())delete runtime()._fieldFeel;jumpKey=false;jumpQueued=false;jumpPointers.clear();directionTaps.length=0;directionHeld.clear();keyboardHorizontal=0;stickHorizontal=0;lastTap=null;shiftHeld=false;const c=runtime()?._nightCombat;if(c)c.dash=null;}
+  function reset(){if(runtime())delete runtime()._fieldFeel;jumpKey=false;jumpQueued=null;jumpPointers.clear();directionTaps.length=0;directionHeld.clear();keyboardHorizontal=0;stickHorizontal=0;lastTap=null;shiftHeld=false;const c=runtime()?._nightCombat;if(c)c.dash=null;}
   function dispatch(action,k){
     if(!ready())return false;
     if(runtime()!==lastRuntime){reset();lastRuntime=runtime();}
     if(root.TechOpsLivingWorldRuntime&&root.TechOpsLivingWorldRuntime.input(action))return true;
     if(action==='punch'&&contextAction()&&typeof root.interact==='function'){root.interact();return true;}
     if(action==='special1'||action==='special2')return root.TechOpsNightCombat.special(runtime(),action==='special1'?1:2,snapshot(k));
-    if(action==='jump'){const c=root.TechOpsNightCombat.state(runtime());if(c.slide&&!root.TechOpsNightCombat.cancelSlide(runtime()))return false;if(c.gravity)c.gravity=null;jumpQueued=true;return true;}
+    const n=runtime(),combat=root.TechOpsNightCombat;
+    if(action==='jump'){
+      const c=combat.state(n);
+      if(c.slide&&!combat.cancelSlide(n))return false;
+      if(c.gravity)c.gravity=null;
+      // Bind an early press to this exact launcher. Replacing the attack,
+      // missing or resetting the encounter must never release a delayed hop.
+      const launch=n.onGround&&c.attack?.launch&&!c.attack.finished?c.attack:null;
+      if(!jumpQueued||jumpQueued.launch!==launch)jumpQueued={launch,next:null};
+      return true;
+    }
+    if(jumpQueued?.launch&&jumpQueued.launch===n._nightCombat?.attack&&(action==='punch'||action==='kick')){
+      if(jumpQueued.next)return false;
+      jumpQueued.next={action,aim:snapshot(k)};
+      return true;
+    }
     if(action==='dash'){const aim=snapshot(k);return aim.s||aim.arrowdown?(runtime().onGround?root.TechOpsNightCombat.slide(runtime(),runtime().face||1):root.TechOpsNightCombat.gravityCancel(runtime())):root.TechOpsNightCombat.dash(runtime(),runtime().face||1);}
     return root.TechOpsNightCombat.attack(runtime(),snapshot(k),action);
+  }
+  function consumeJump(n){
+    if(!jumpQueued||n.hitStop>0)return null;
+    const jump=jumpQueued,a=jump.launch;
+    if(a&&a===n._nightCombat?.attack&&!a.hit&&!a.finished&&n.onGround)return null;
+    jumpQueued=null;
+    if(a&&(a!==n._nightCombat?.attack||!root.TechOpsNightCombat.jumpCancel(n,frameInput)))return null;
+    n.jHeld=false;
+    if(n._fieldFeel)n._fieldFeel.held=false;
+    return jump;
   }
   function movementGesture(n,k,j){
     if(!ready()){keyboardHorizontal=0;stickHorizontal=0;lastTap=null;shiftHeld=false;return;}
@@ -81,11 +106,16 @@
     try{
       k.a=frameInput.a;k.d=frameInput.d;k.arrowleft=frameInput.arrowleft;k.arrowright=frameInput.arrowright;k.w=false;k.shift=false;
       // Up is aim here. Jump has its own edge, so held aim never double-jumps.
-      const edge=jumpQueued&&ready()&&!(n.hitStop>0);
-      if(edge)jumpQueued=false;
-      if(edge){n.jHeld=false;root.TechOpsNightCombat.jumpCancel(n);}
-      k.arrowup=!!(edge||jumpKey||jumpPointers.size);
-      return step(dt);
+      const jump=consumeJump(n);
+      k.arrowup=!!(jump||n.jHeld&&(jumpKey||jumpPointers.size));
+      const result=step(dt);
+      // The physics owner must actually leave the ground before choosing an
+      // air move. Only play the single attack explicitly pressed after Jump.
+      if(jump?.next&&!n.onGround&&n.jumps===1&&n===runtime()&&ready()){
+        frameInput=jump.next.aim;
+        root.TechOpsNightCombat.attack(n,frameInput,jump.next.action);
+      }
+      return result;
     }finally{
       for(const rec of saved)if(rec.owned)k[rec.key]=rec.value;else delete k[rec.key];
       frameInput=previous;
@@ -129,7 +159,7 @@
     };
     const release=e=>{
       jumpPointers.delete(e.pointerId===undefined?'fallback':e.pointerId);
-      if((e.type==='pointercancel'||e.type==='touchcancel')&&!jumpPointers.size)jumpQueued=false;
+      if(action==='jump'&&(e.type==='pointercancel'||e.type==='touchcancel')&&!jumpPointers.size)jumpQueued=null;
       if(ready())e.preventDefault();
     };
     button.addEventListener('pointerdown',press,{capture:true});
@@ -162,7 +192,7 @@
       }`;
       (doc.head||doc.documentElement).appendChild(style);
     }
-    const active=owns(),enabled=ready();
+    const active=owns(),enabled=ready(),felicia=active&&root.TechOpsNightCombat.actor(runtime())==='felicia';
     if(active!==previousNightOwner){
       previousNightOwner=active;
       if(root.innerWidth>root.innerHeight&&root.innerHeight<=500)root.resize?.();
@@ -176,6 +206,7 @@
     for(const action of ['grab','kick','jump','special1','special2']){
       const id='night-input-'+action;let b=doc.getElementById(id);
       if(!b){b=doc.createElement('button');b.id=id;b.type='button';b.className='v55-nbtn night-input-action';b.textContent=action.startsWith('special')?'SPECIAL '+action.slice(-1):action.toUpperCase();b.setAttribute('aria-label',action.startsWith('special')?'Character special '+action.slice(-1):action==='grab'?'Grab or throw enemy':action==='kick'?'Directional kick':'Jump');box.appendChild(b);bindButton(b,action);}
+      if(action==='kick'){b.textContent=felicia?'HEAVY':'KICK';b.setAttribute('aria-label',felicia?'Violin rig heavy attack; side hooks, up launches, down fires incendiary crossbow':'Directional kick');b.title=felicia?'J / controller Y · neutral burst, side hook, up rising shot, down incendiary recoil':'J / controller Y · directional kick';}
       if(action.startsWith('special')){b.style.setProperty('min-height','44px','important');b.style.setProperty('min-width','56px','important');}
       b.hidden=!active||((action==='grab'||action.startsWith('special'))&&!assistControls);b.disabled=!enabled;
     }
@@ -188,7 +219,8 @@
     if(active&&punch){
       const context=contextAction();punch.textContent=context?'A':'PUNCH';
       punch.setAttribute('aria-label',context==='home'?"Enter Mike's house":context==='charger'?'Open Charger routes':'Directional punch');
-      punch.title=context?'E / A interacts':'Double-tap left/right to dash; down + dash slides on ground or gravity-cancels in air; jump or attack cancels a slide after startup. Attack after dash to grab. Up/down aims attacks and throws; GRAB in the air catches an eligible launched enemy. E light / J kick / Space jump. In air: down + E light, down + J slam; Iona up + J bicycle. Run menu: combo guide. More: optional dash and grab buttons.';
+      punch.title=context?'E / A interacts':'E punches, J kicks and Space jumps. Press Up + E or J, then tap Jump during the windup to follow a hit. Tap Punch or Kick after Jump to queue one air attack. In the air, Down + J dives on contact, Down + E strikes below and Iona can use Up + J for a bicycle kick. Double-tap left or right to dash. Down + Dash slides or cancels gravity in the air. Jump or attack after slide startup to cancel. Attack after a dash to grab, or use Grab near a launched enemy. Aim throws with a direction. Open the Run menu for the combo guide or More for dash and grab buttons.';
+      if(felicia&&!context)punch.title='E punches; J uses the violin rig. Side + J fires the grappling hook; Up + J launches; Down + J fires an angled incendiary shot and recoils. Dash then E or J performs a cartwheel kick. G / Grab remains an intentional grab; aim a direction to throw. Hook release can link to Punch, Grab or Heavy. Space jumps. More shows dash, grab and the existing character specials.';
     }
     else if(punch&&punch.dataset.nightCombatPunch==='true'){punch.removeAttribute('aria-label');punch.removeAttribute('title');}
     if(!enabled)reset();

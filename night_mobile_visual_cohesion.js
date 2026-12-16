@@ -32,7 +32,8 @@
       var t=root.document&&root.document.getElementById("toast");
       if(!t||!active())return false;
       var text=String(t.textContent||"");
-      var hint="Double-tap ←/→: DASH · Then ATTACK: GRAB · ↑/↓ AIM · JUMP to follow";
+      var n=root.S.nightMode,actor=root.TechOpsNightCombat&&root.TechOpsNightCombat.actor?root.TechOpsNightCombat.actor(n):n._combatLab&&n._combatLab.actor;
+      var hint=actor==="felicia"?"Double-tap ←/→: DASH · ATTACK: CARTWHEEL · GRAB: CAPTURE · ↑/↓ AIM · JUMP to follow":"Double-tap ←/→: DASH · Then ATTACK: GRAB · ↑/↓ AIM · JUMP to follow";
       if(/G\s*\/\s*GRAB|SPACE\s*\/\s*JUMP|Double-tap/i.test(text)&&text!==hint)t.textContent=hint;
       return true;
     }catch(e){return false;}

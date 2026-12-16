@@ -1,0 +1,609 @@
+{
+  "coordinate_convention": {
+    "frame_indices": "Zero-based, row-major",
+    "rect": "[x,y,width,height] in atlas pixels",
+    "bounds": "[left,top,right_exclusive,bottom_exclusive] relative to source cell",
+    "runtime_bounds_threshold": "The existing core/base bounds JSON does not declare its alpha threshold and is preserved unchanged. Independent core-alpha-grid-report.json explicitly records thresholds1,16,32,128."
+  },
+  "base": {
+    "asset": "assets/felicia-rig/felicia-base.png",
+    "dimensions": [
+      1536,
+      1024
+    ],
+    "rows": 3,
+    "columns": 4,
+    "rect_rule": "Round each image width/4 and height/3 boundary as the current renderer does.",
+    "cells": [
+      {
+        "index": 0,
+        "rect": [
+          0,
+          0,
+          384,
+          341
+        ],
+        "bounds": [
+          96,
+          21,
+          302,
+          309
+        ]
+      },
+      {
+        "index": 1,
+        "rect": [
+          384,
+          0,
+          384,
+          341
+        ],
+        "bounds": [
+          74,
+          21,
+          309,
+          306
+        ]
+      },
+      {
+        "index": 2,
+        "rect": [
+          768,
+          0,
+          384,
+          341
+        ],
+        "bounds": [
+          73,
+          20,
+          350,
+          309
+        ]
+      },
+      {
+        "index": 3,
+        "rect": [
+          1152,
+          0,
+          384,
+          341
+        ],
+        "bounds": [
+          75,
+          70,
+          286,
+          308
+        ]
+      },
+      {
+        "index": 4,
+        "rect": [
+          0,
+          341,
+          384,
+          342
+        ],
+        "bounds": [
+          94,
+          5,
+          296,
+          329
+        ]
+      },
+      {
+        "index": 5,
+        "rect": [
+          384,
+          341,
+          384,
+          342
+        ],
+        "bounds": [
+          78,
+          15,
+          272,
+          256
+        ]
+      },
+      {
+        "index": 6,
+        "rect": [
+          768,
+          341,
+          384,
+          342
+        ],
+        "bounds": [
+          27,
+          18,
+          354,
+          254
+        ]
+      },
+      {
+        "index": 7,
+        "rect": [
+          1152,
+          341,
+          384,
+          342
+        ],
+        "bounds": [
+          32,
+          23,
+          318,
+          321
+        ]
+      },
+      {
+        "index": 8,
+        "rect": [
+          0,
+          683,
+          384,
+          341
+        ],
+        "bounds": [
+          51,
+          38,
+          363,
+          279
+        ]
+      },
+      {
+        "index": 9,
+        "rect": [
+          384,
+          683,
+          384,
+          341
+        ],
+        "bounds": [
+          64,
+          21,
+          290,
+          276
+        ]
+      },
+      {
+        "index": 10,
+        "rect": [
+          768,
+          683,
+          384,
+          341
+        ],
+        "bounds": [
+          60,
+          49,
+          314,
+          286
+        ]
+      },
+      {
+        "index": 11,
+        "rect": [
+          1152,
+          683,
+          384,
+          341
+        ],
+        "bounds": [
+          85,
+          8,
+          302,
+          298
+        ]
+      }
+    ]
+  },
+  "core": {
+    "asset": "assets/felicia-rig/felicia-core-r1.png",
+    "dimensions": [
+      1536,
+      1024
+    ],
+    "rows": 4,
+    "columns": 4,
+    "cells": [
+      {
+        "index": 0,
+        "rect": [
+          0,
+          0,
+          384,
+          256
+        ],
+        "bounds": [
+          107,
+          15,
+          290,
+          246
+        ]
+      },
+      {
+        "index": 1,
+        "rect": [
+          384,
+          0,
+          384,
+          256
+        ],
+        "bounds": [
+          90,
+          26,
+          317,
+          246
+        ]
+      },
+      {
+        "index": 2,
+        "rect": [
+          768,
+          0,
+          384,
+          256
+        ],
+        "bounds": [
+          84,
+          30,
+          328,
+          246
+        ]
+      },
+      {
+        "index": 3,
+        "rect": [
+          1152,
+          0,
+          384,
+          256
+        ],
+        "bounds": [
+          100,
+          16,
+          283,
+          246
+        ]
+      },
+      {
+        "index": 4,
+        "rect": [
+          0,
+          256,
+          384,
+          256
+        ],
+        "bounds": [
+          96,
+          17,
+          317,
+          245
+        ]
+      },
+      {
+        "index": 5,
+        "rect": [
+          384,
+          256,
+          384,
+          256
+        ],
+        "bounds": [
+          73,
+          21,
+          363,
+          246
+        ]
+      },
+      {
+        "index": 6,
+        "rect": [
+          768,
+          256,
+          384,
+          256
+        ],
+        "bounds": [
+          42,
+          37,
+          316,
+          246
+        ]
+      },
+      {
+        "index": 7,
+        "rect": [
+          1152,
+          256,
+          384,
+          256
+        ],
+        "bounds": [
+          85,
+          15,
+          297,
+          246
+        ]
+      },
+      {
+        "index": 8,
+        "rect": [
+          0,
+          512,
+          384,
+          256
+        ],
+        "bounds": [
+          101,
+          30,
+          283,
+          241
+        ]
+      },
+      {
+        "index": 9,
+        "rect": [
+          384,
+          512,
+          384,
+          256
+        ],
+        "bounds": [
+          82,
+          20,
+          286,
+          241
+        ]
+      },
+      {
+        "index": 10,
+        "rect": [
+          768,
+          512,
+          384,
+          256
+        ],
+        "bounds": [
+          36,
+          18,
+          302,
+          241
+        ]
+      },
+      {
+        "index": 11,
+        "rect": [
+          1152,
+          512,
+          384,
+          256
+        ],
+        "bounds": [
+          87,
+          25,
+          299,
+          241
+        ]
+      },
+      {
+        "index": 12,
+        "rect": [
+          0,
+          768,
+          384,
+          256
+        ],
+        "bounds": [
+          93,
+          29,
+          300,
+          242
+        ]
+      },
+      {
+        "index": 13,
+        "rect": [
+          384,
+          768,
+          384,
+          256
+        ],
+        "bounds": [
+          66,
+          47,
+          310,
+          243
+        ]
+      },
+      {
+        "index": 14,
+        "rect": [
+          768,
+          768,
+          384,
+          256
+        ],
+        "bounds": [
+          38,
+          9,
+          328,
+          242
+        ]
+      },
+      {
+        "index": 15,
+        "rect": [
+          1152,
+          768,
+          384,
+          256
+        ],
+        "bounds": [
+          92,
+          53,
+          284,
+          242
+        ]
+      }
+    ],
+    "animations": {
+      "neutral_heavy": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "grappling_hook": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "incendiary_down_heavy": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "cartwheel_dash": [
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "provisional_up_heavy": {
+      "indices": [
+        7,
+        3
+      ],
+      "phases": "Earlier phases use7; later phases use3. Runtime upward pulse supplies direction.",
+      "dedicated_up_heavy_cel": false
+    }
+  },
+  "grapple": {
+    "asset": "assets/felicia-rig/felicia-grapple-candidate.png",
+    "dimensions": [
+      1254,
+      1254
+    ],
+    "rows": 4,
+    "columns": 4,
+    "x_boundaries": [
+      0,
+      314,
+      627,
+      940,
+      1254
+    ],
+    "y_boundaries": [
+      0,
+      314,
+      627,
+      940,
+      1254
+    ],
+    "selected_cells": [
+      {
+        "index": 8,
+        "row": 3,
+        "column": 1,
+        "source_rect_xywh": [
+          0,
+          627,
+          314,
+          313
+        ],
+        "appearance": "Felicia with both open hands reaching forward, bent knees and stable feet.",
+        "potential_use": "Grab reach; optionally a clearly provisional forward-release follow-through.",
+        "limits": "No target contact is drawn; not a distinct authored forward-throw release. Instrument rig is not depicted.",
+        "alpha32_bbox_local": [
+          25,
+          30,
+          290,
+          295
+        ],
+        "maximum_edge_alpha": 1
+      },
+      {
+        "index": 9,
+        "row": 3,
+        "column": 2,
+        "source_rect_xywh": [
+          314,
+          627,
+          313,
+          313
+        ],
+        "appearance": "Felicia braces with two cupped hands in front of torso.",
+        "potential_use": "Grab hold candidate.",
+        "limits": "No held target or anatomically authored contact is present. Instrument rig is not depicted.",
+        "alpha32_bbox_local": [
+          51,
+          30,
+          239,
+          294
+        ],
+        "maximum_edge_alpha": 1
+      },
+      {
+        "index": 10,
+        "row": 3,
+        "column": 3,
+        "source_rect_xywh": [
+          627,
+          627,
+          313,
+          313
+        ],
+        "appearance": "Felicia reaches both open hands overhead; face and stance show effort.",
+        "potential_use": "Up-throw release candidate.",
+        "limits": "No lift transition or held target contact. No violin rig, so it does not satisfy violin-rig up-heavy art.",
+        "alpha32_bbox_local": [
+          40,
+          10,
+          263,
+          295
+        ],
+        "maximum_edge_alpha": 0
+      },
+      {
+        "index": 11,
+        "row": 3,
+        "column": 4,
+        "source_rect_xywh": [
+          940,
+          627,
+          314,
+          313
+        ],
+        "appearance": "Felicia crouches with both open hands directed down-forward.",
+        "potential_use": "Down-throw release candidate.",
+        "limits": "No pull transition or held target contact. Instrument rig is not depicted.",
+        "alpha32_bbox_local": [
+          45,
+          60,
+          294,
+          292
+        ],
+        "maximum_edge_alpha": 0
+      }
+    ],
+    "runtime_mapping": {
+      "grab_reach": 8,
+      "grab_hold": 9,
+      "forward_throw_release": 8,
+      "up_throw_release": 10,
+      "down_throw_release": 11,
+      "throw_recovery": 9
+    },
+    "forward_release_is_reused_reach": true,
+    "creator_accepted": false
+  },
+  "renderer_snapshot": {
+    "file": "night_felicia_rig_visuals.js",
+    "sha256_at_documentation": "69ec529be54d9b73d7521f209a3c5f8a8b040853538741ee0a7c490974a452a7",
+    "role": "Mapping inspected for documentation only; file is not copied into this asset archive. Later code changes can alter runtime behavior."
+  }
+}

@@ -520,7 +520,7 @@ function stepNM(dt) {
   if (NM._nightCombat && NM._nightCombat.gravity) NM.vy = 0;
   else NM.vy = Math.min(NM.vy + NM_GRAV * f, 13.5);
   // integrate
-  const prevBottom = NM.y + NM.h;
+  const prevBottom = NM.y + NM.h, airborne = !NM.onGround, impactSpeed = NM.vy;
   NM.x = clamp(NM.x + NM.vx * f, 0, NM_W - NM.w);
   NM.y += NM.vy * f;
   if(grounded)ground.resolve(NM);
@@ -533,6 +533,7 @@ function stepNM(dt) {
       NM.y = p.y - NM.h; NM.vy = 0; NM.onGround = true; NM.jumps = 0;
     }
   }
+  if (airborne && NM.onGround) streetCombat?.landed?.(NM,impactSpeed);
   // grounded? blocking is a grounded stance (beat-'em-up rules)
   if (NM.onGround && keys.k) NM.block = true;
   if (NM.flip > 0) NM.flip -= f;

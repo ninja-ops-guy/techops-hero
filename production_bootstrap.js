@@ -1,13 +1,14 @@
-/* TechOps Hero — production runtime bootstrap v55.
+/* TechOps Hero — production runtime bootstrap v56.
  * Infrastructure / Night / Good Boys production stack only. Story Bible campaign
  * completion is loaded by campaign_late_game_bootstrap.js after canonical
  * campaign and native Act II dependencies exist, eliminating duplicate loaders.
  * v42 adds reference models and grounded M5 corridor movement; physical-iPhone world/render cohesion remains last.
+ * v56 adds Felicia's violin-rig combat visuals after the shared combat service.
  */
 (function(root){
   "use strict";
   if(!root||root.TechOpsProductionBootstrap)return;
-  var VERSION=55,BUILD="20261212-lab-r2",started=false,done=false;
+  var VERSION=56,BUILD="20261214-felicia-rig-r1",started=false,done=false;
   var FILES=[
     "runtime_mode_shell.js",
     "production_asset_registry.js",
@@ -20,6 +21,7 @@
     "night_k_fighter.js",
     "night_combat_lab.js",
     "night_combat.js",
+    "night_felicia_rig_visuals.js",
     "night_move_atlas.js",
     "night_move_visuals.js",
     "iona_nightwalker.js",

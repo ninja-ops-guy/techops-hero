@@ -1,0 +1,90 @@
+{
+  "artifact": "Felicia violin-rig gameplay sprite asset packet",
+  "date": "2026-12-14",
+  "sources": [
+    {
+      "key": "approved_base",
+      "original_local_path": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/references/felicia-approved.png",
+      "package_path": "assets/felicia-rig/felicia-base.png",
+      "sha256": "39af34f84d7cd5462845823c6b848361d672670ac8450424ea61caa017c59f92",
+      "bytes": 2201012,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "state": "PREVIOUSLY_APPROVED_SOURCE_IDENTITY",
+      "role": "Original 12-pose identity/base art; prior approval does not approve new poses or integration.",
+      "raw_bytes_preserved": true
+    },
+    {
+      "key": "approved_band_reference",
+      "original_local_path": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/references/band-reference.png",
+      "package_path": "references/band-reference.png",
+      "sha256": "7b3abcdd5fae3a34e2dd1da856179fa238ea4c023bfb10fe0637af063565e0cb",
+      "bytes": 3013501,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "state": "ORIGINAL_IDENTITY_REFERENCE",
+      "role": "Second original input; Felicia is third row. Reference only, not runtime art.",
+      "raw_bytes_preserved": true
+    },
+    {
+      "key": "new_core",
+      "original_local_path": "/workspace/scratch/5eb12af3aaf1/generated_images/exec-09290f62-ea0d-41ec-8894-f7775de67ec7.png",
+      "package_path": "assets/felicia-rig/felicia-core-r1.png",
+      "sha256": "e7f1f5c20e15d8298a0b5a3ad335b117c4a591e1d0a143525ffcc75d124f5b96",
+      "bytes": 2243200,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "state": "GENERATED_CANDIDATE_INDEPENDENTLY_REVIEWED",
+      "role": "16 new core poses; no creator acceptance yet.",
+      "raw_bytes_preserved": true
+    },
+    {
+      "key": "existing_grapple_candidate",
+      "original_local_path": "/workspace/scratch/5eb12af3aaf1/felicia-references/K and Felicia 16-pose arcade sprite sheet.png",
+      "package_path": "assets/felicia-rig/felicia-grapple-candidate.png",
+      "sha256": "850f052e9a4a447313812640d1d7651682586e4cfcf873010924e7c6cdc68f1f",
+      "bytes": 1611277,
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "state": "EXISTING_UNAPPROVED_CANDIDATE",
+      "role": "Dec13 4x4 K/Felicia sheet; only Felicia indices8-11 used for provisional grabs/throws.",
+      "raw_bytes_preserved": true,
+      "library_file_id": "libfile_fde3_f-a3c9f1ec83dc8191830c9ab917263456_ffd948f5b8cc819189458c50cefab7ab"
+    },
+    {
+      "key": "reviewed_unselected_violin",
+      "original_local_path": "/workspace/scratch/5eb12af3aaf1/felicia-references/Felicia's Violin, Magic, and Acrobatics.png",
+      "package_path": "references/reviewed-unselected/felicia-violin-magic-acrobatics.png",
+      "sha256": "befe706afebfca2ca046f78755084e2ed869da59e6a9f8c6ad8d9075237656f1",
+      "bytes": 2227271,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "state": "EXISTING_UNAPPROVED_NOT_SELECTED",
+      "role": "Prior bowing/gesture/kick sheet inspected; no fitting violin-rig up-heavy.",
+      "raw_bytes_preserved": true,
+      "library_file_id": "libfile_fde3_f-9ea8811345e48191959ed14d6a7c02e2_ffd948f5b8cc819189458c50cefab7ab"
+    }
+  ],
+  "original_reference_package": {
+    "library_file_id": "libfile_fde3_f-9f0ccabeec348191aea7ec329de0172a_ffd948f5b8cc819189458c50cefab7ab",
+    "sha256": "257f5ef3c685de2fa0fd33736e9a3213b1e58ae0770fc32662411e65f7d66536"
+  },
+  "path_note": "Frozen requests preserve exact original absolute input paths. package_path maps each included source to its portable archive location. The full old V2 package is not duplicated.",
+  "creator_acceptance_of_new_art": false,
+  "image_edits_in_packaging": false
+}

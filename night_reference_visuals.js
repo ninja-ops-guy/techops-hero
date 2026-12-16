@@ -17,19 +17,35 @@
   function drawLabActor(ctx,n,px,py,now){
     var id=n&&n._combatLab&&n._combatLab.actor;if(id!=="k"&&id!=="felicia")return false;
     var cx=px+(n.w||22)/2,feet=py+(n.h||34),im;
-    if(id==="k"){
-      if(root.TechOpsKFighter){
-        var combat=n._nightCombat, attack=combat&&combat.attack, face=n.face<0?-1:1;
-        var kind=attack?attack.kind:n.block?'block':!n.onGround?'jump':Math.abs(n.vx||0)>.2?'walk':'idle';
-        if(kind==='k-rise')kind='uppercut';
-        if(kind==='k-descent')kind='air-slam';
-        if(combat&&combat.slide)kind='sweep';
-        ctx.save();ctx.translate(cx,feet);ctx.scale(face*.7,.7);
-        root.TechOpsKFighter(ctx,kind,attack||kind==='sweep'||kind==='block'?1:0,face,now*.06);
-        ctx.restore();return true;
-      }
+    var fighters=root.TechOpsLabFighters,m=root.TechOpsNightMoves?.motion?.(n);
+    if(id==="felicia"){
+      var src;try{src=typeof TO_FELICIA!=="undefined"?TO_FELICIA:null;}catch(_){}
+      im=labImage(src);
     }
-    else{var src;try{src=typeof TO_FELICIA!=="undefined"?TO_FELICIA:null;}catch(_){}im=labImage(src);if(im){ctx.save();ctx.translate(cx,feet);if(n.face<0)ctx.scale(-1,1);ctx.drawImage(im,128,0,128,128,-37,-74,74,74);ctx.restore();return true;}}
+    if(id==="k"?root.TechOpsKFighter:im){
+      var combat=n._nightCombat,attack=combat&&combat.attack;
+      var face=(m?.face||attack?.face||n.face)<0?-1:1;
+      ctx.save();ctx.translate(cx,feet);ctx.scale(face,1);
+      if(m&&fighters){
+        // The existing sampler tracks untimed poses, including the return
+        // from a knockdown, and resets when the simulation clock changes.
+        var pose=root.TechOpsNightMoves.sample?.(n);
+        if(pose&&['down','get-up','block','hurt'].includes(pose.kind)){
+          m={...m,kind:pose.kind,age:pose.age};
+        }
+        if(n.ifr>0&&!m.calm&&Math.floor(m.time/80)%2)ctx.globalAlpha=.55;
+        ctx.scale(.7,.7);
+        fighters.draw(ctx,m,n,im);
+      }else if(im){
+        ctx.drawImage(im,128,0,128,128,-37,-74,74,74);
+      }else{
+        var kind=attack?attack.kind:n.block?'block':!n.onGround?'jump':Math.abs(n.vx||0)>.2?'walk':'idle';
+        if(combat&&combat.slide)kind='sweep';
+        ctx.scale(.7,.7);
+        root.TechOpsKFighter(ctx,kind,attack||kind==='sweep'||kind==='block'?1:0,face,(combat?.time??now)*.06);
+      }
+      ctx.restore();return true;
+    }
     ctx.save();ctx.fillStyle="#d9eee7";ctx.font="11px monospace";ctx.textAlign="center";ctx.fillText(id.toUpperCase()+" · loading",cx,feet-40);ctx.restore();return true;
   }
 
@@ -56,7 +72,12 @@
   }
 
   function drawReferenceNightWalker(x, NM, px, py, now) {
+    // v737 hides the original actor during the world pass. Do not sample
+    // or draw until the dimensions and guard flag are restored.
+    if(NM&&NM.w===0&&NM.h===0)return true;
+    if(root.TechOpsFeliciaRigVisuals?.draw(x,NM,px,py,now||0))return true;
     var h=Math.round(Math.max(70,Math.min(82,(Number(NM&&NM.h)||34)*2.2)));
+    root.TechOpsNightMoves?.trail?.(x,NM,px,py,h);
     if(root.TechOpsIonaNightwalker&&root.TechOpsIonaNightwalker.draw(x,NM,px,py,now,h))return true;
     if(drawLabActor(x,NM,px,py,now||0))return true;
     if(root.TechOpsNightMoves&&root.TechOpsNightMoves.draw(x,NM,px,py,now,h))return true;

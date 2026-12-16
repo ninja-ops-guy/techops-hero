@@ -1,0 +1,122 @@
+{
+  "status": "RECOVERED_AND_VISUALLY_INSPECTED_ORIGINAL_REFERENCES",
+  "creator": "Mike Olivares",
+  "task": "Felicia violin-rig moveset assets; original reference recovery",
+  "source_package": {
+    "name": "TechOps-Hero-PR189-Visual-Followup-V2.zip",
+    "library_file_id": "libfile_fde3_f-9f0ccabeec348191aea7ec329de0172a_ffd948f5b8cc819189458c50cefab7ab",
+    "file_id": "file_000000007ea082128ee931b2feb3a3b7",
+    "version_id": "0",
+    "created_at": "2026-12-13T18:22:52.177637+00:00",
+    "path": "/workspace/scratch/5eb12af3aaf1/felicia-references/TechOps-Hero-PR189-Visual-Followup-V2.zip",
+    "bytes": 22104533,
+    "sha256": "257f5ef3c685de2fa0fd33736e9a3213b1e58ae0770fc32662411e65f7d66536"
+  },
+  "source_context": {
+    "readme": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/README.md",
+    "pose_authoring": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/POSE-AUTHORING.md",
+    "pinned_pr_head": "bcd1438605d680064855dfecd8ce037a9f248766",
+    "prior_band_candidate": "000993f029120e5e90c2301306ef9a625a47f09e"
+  },
+  "approval_evidence": [
+    {
+      "kind": "RETAINED_PRIOR_REVIEW_RECORD",
+      "source": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/README.md",
+      "quote": "K and Felicia use the exact previously approved 1536\u00d71024 source PNG and equivalent WebP art.",
+      "scope": "Previously approved source art/identity; not the procedural fallback, review proxies, new anatomy, new assets, integration, or release."
+    },
+    {
+      "kind": "PARENT_RECOVERED_PERSONAL_CONTEXT",
+      "source": "Parent conversation tool result before delegation",
+      "summary": "Creator approved using K Terminal band sprites as K/Felicia references and approved the resulting sprites on Dec13. The raw source approval message is not embedded in the V2 archive; do not invent a message ID."
+    }
+  ],
+  "references": [
+    {
+      "path": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/references/felicia-approved.png",
+      "sha256": "39af34f84d7cd5462845823c6b848361d672670ac8450424ea61caa017c59f92",
+      "bytes": 2201012,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "role": "PRIMARY_IDENTITY_AND_GAME_STYLE",
+      "note": "Exact unchanged PNG recovered from retained V2 package. 12-pose Felicia-only fighter sheet, 4 columns by 3 rows. Full image inspected."
+    },
+    {
+      "path": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/references/band-reference.png",
+      "sha256": "7b3abcdd5fae3a34e2dd1da856179fa238ea4c023bfb10fe0637af063565e0cb",
+      "bytes": 3013501,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "role": "ORIGINAL_BAND_IDENTITY_AND_STYLE",
+      "note": "Felicia occupies third row of 6 poses. Original retained band source; translucent background is part of the reference. Other actors must not be confused with Felicia."
+    },
+    {
+      "path": "/workspace/scratch/5eb12af3aaf1/felicia-references/Dark navy 24-sprite atlas.png",
+      "sha256": "48340a332abb9291164dc0d94abf28417ec7774537a97338925bf380d4259761",
+      "bytes": 2031737,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "mode": "RGB",
+      "role": "ADDITIONAL_ORIGINAL_BAND_STYLE",
+      "note": "Separate original band reference from Nov12; Felicia third row. Source Library ID libfile_fde3_f-74fd8097e20c81918bea57f3b0aea24c_ffd948f5b8cc819189458c50cefab7ab."
+    },
+    {
+      "path": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/assets/visual-combat/felicia-band.webp",
+      "sha256": "9cd1ca2d995dcb82789fb5504cd94d7879eda0aa09cc4773372f02c5f7561481",
+      "bytes": 1131394,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "role": "RUNTIME_EQUIVALENT_APPROVED_PIXELS",
+      "note": "Same alpha and visible RGB as exact PNG, locally checked; hidden RGB can differ in fully transparent pixels."
+    }
+  ],
+  "actual_visual_findings": {
+    "appearance": [
+      "long voluminous warm brown curls",
+      "cropped black jacket with gold embroidered patterns",
+      "black top",
+      "loose dark gray patterned pants",
+      "black/white sneakers with gold details",
+      "small dark choker",
+      "expressive arcade-proportioned face"
+    ],
+    "source_alpha_note": "view_image displays hidden brown RGB in the reference. Actual PNG corner/gap pixels have alpha 0. Do not chroma-key or repaint the original.",
+    "runtime_equivalence_check": {
+      "alpha_equal": true,
+      "visible_rgb_equal": true,
+      "transparent_pixels": 917484,
+      "nonzero_alpha_pixels": 655380,
+      "total_pixels": 1572864
+    },
+    "approval_boundary": "Original reference selection and existing approved design only. New violin rig attachments and new poses require independent review; no new CREATOR_APPROVED claim."
+  },
+  "excluded_from_identity_anchor": [
+    {
+      "path": "/workspace/scratch/5eb12af3aaf1/felicia-references/Cleaned transparent game sprite atlas.png",
+      "reason": "This is K-only art, not Felicia, despite broad preceding approval text."
+    },
+    {
+      "path": "/workspace/scratch/5eb12af3aaf1/felicia-references/Felicia's Violin, Magic, and Acrobatics.png",
+      "reason": "Later Dec13 special-pose candidate; no independent acceptance recovered. Can inspect for continuity defects but do not treat as original approved identity."
+    },
+    {
+      "path": "/workspace/scratch/5eb12af3aaf1/felicia-references/K and Felicia 16-pose arcade sprite sheet.png",
+      "reason": "Later Dec13 specialized pose candidate; no independent acceptance recovered."
+    },
+    {
+      "path": "techops-hero-felicia-combat-sprites-transparent.png",
+      "reason": "August16 legacy mage/violin sprite; not the later approved band-based identity."
+    }
+  ]
+}

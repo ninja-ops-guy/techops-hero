@@ -1,0 +1,155 @@
+{
+  "status": "EXISTING_ART_CANDIDATES_INSPECTED_NO_GENERATION_OR_IMAGE_EDITS",
+  "creator_approval": "No independent acceptance of these Dec13 candidate sheets was recovered. Original approved identity anchors remain unchanged.",
+  "usable_candidate_sheet": {
+    "path": "/workspace/scratch/5eb12af3aaf1/felicia-references/K and Felicia 16-pose arcade sprite sheet.png",
+    "sha256": "850f052e9a4a447313812640d1d7651682586e4cfcf873010924e7c6cdc68f1f",
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      255
+    ],
+    "zero_alpha_fraction": 0.6343585693245728,
+    "grid": "4 columns by 4 rows; zero-based row-major frame indices",
+    "x_boundaries": [
+      0,
+      314,
+      627,
+      940,
+      1254
+    ],
+    "y_boundaries": [
+      0,
+      314,
+      627,
+      940,
+      1254
+    ]
+  },
+  "usable_candidate_frames": [
+    {
+      "index": 8,
+      "row": 3,
+      "column": 1,
+      "source_rect_xywh": [
+        0,
+        627,
+        314,
+        313
+      ],
+      "appearance": "Felicia with both open hands reaching forward, bent knees and stable feet.",
+      "potential_use": "Grab reach; optionally a clearly provisional forward-release follow-through.",
+      "limits": "No target contact is drawn; not a distinct authored forward-throw release. Instrument rig is not depicted.",
+      "alpha32_bbox_local": [
+        25,
+        30,
+        290,
+        295
+      ],
+      "maximum_edge_alpha": 1
+    },
+    {
+      "index": 9,
+      "row": 3,
+      "column": 2,
+      "source_rect_xywh": [
+        314,
+        627,
+        313,
+        313
+      ],
+      "appearance": "Felicia braces with two cupped hands in front of torso.",
+      "potential_use": "Grab hold candidate.",
+      "limits": "No held target or anatomically authored contact is present. Instrument rig is not depicted.",
+      "alpha32_bbox_local": [
+        51,
+        30,
+        239,
+        294
+      ],
+      "maximum_edge_alpha": 1
+    },
+    {
+      "index": 10,
+      "row": 3,
+      "column": 3,
+      "source_rect_xywh": [
+        627,
+        627,
+        313,
+        313
+      ],
+      "appearance": "Felicia reaches both open hands overhead; face and stance show effort.",
+      "potential_use": "Up-throw release candidate.",
+      "limits": "No lift transition or held target contact. No violin rig, so it does not satisfy violin-rig up-heavy art.",
+      "alpha32_bbox_local": [
+        40,
+        10,
+        263,
+        295
+      ],
+      "maximum_edge_alpha": 0
+    },
+    {
+      "index": 11,
+      "row": 3,
+      "column": 4,
+      "source_rect_xywh": [
+        940,
+        627,
+        314,
+        313
+      ],
+      "appearance": "Felicia crouches with both open hands directed down-forward.",
+      "potential_use": "Down-throw release candidate.",
+      "limits": "No pull transition or held target contact. Instrument rig is not depicted.",
+      "alpha32_bbox_local": [
+        45,
+        60,
+        294,
+        292
+      ],
+      "maximum_edge_alpha": 0
+    }
+  ],
+  "identity_and_anatomy_review": "Actual pixels match the established warm curls, gold-embroidered black jacket, black top, patterned dark trousers and sneakers. All four Felicia poses show coherent arms and legs with no obvious duplicate limbs. Hands and shoulder line are readable. The instrument is absent in this older art, so equipment continuity remains provisional. All candidate cell edges are transparent or alpha1; no solid foreground is clipped.",
+  "other_existing_sheet": {
+    "path": "/workspace/scratch/5eb12af3aaf1/felicia-references/Felicia's Violin, Magic, and Acrobatics.png",
+    "sha256": "befe706afebfca2ca046f78755084e2ed869da59e6a9f8c6ad8d9075237656f1",
+    "size": [
+      1536,
+      1024
+    ],
+    "mode": "RGBA",
+    "alpha_range": [
+      0,
+      254
+    ],
+    "zero_alpha_fraction": 0.6700388590494791,
+    "actual_contents": "12 poses: row1 standard violin bowing, row2 empty-hand gestures, row3 low acrobatics and kicks.",
+    "conclusion": "Identity/style fits, but no authored violin-crossbow up-heavy, grab hold, or directional throw transition. Standard violin playing is not an adequate rig up-heavy replacement."
+  },
+  "v2_review_art": {
+    "review_sheet": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/review-sheets/felicia-pending-poses.png",
+    "pose_authoring": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/POSE-AUTHORING.md",
+    "renderer": "/workspace/scratch/5eb12af3aaf1/felicia-references/pr189-v2/TechOps-Hero-PR189-V2/candidate/night_k_fighter.js",
+    "pending_source_frame_indices": {
+      "grab": 0,
+      "throw": 2,
+      "throw-up": 4,
+      "throw-down": 7
+    },
+    "conclusion": "Actual pending-poses sheet and renderer inspected. These are explicitly marked transformations of original 12-pose source art, not authored grab/throw cels. They do not close the art gap."
+  },
+  "remaining_gaps": [
+    "Dedicated violin-rig up-heavy windup, rising contact and recovery.",
+    "Distinct forward-throw release and recovery.",
+    "Authored reach-to-grip contact and throw transitions involving a target.",
+    "Rig stow/back continuity during the existing empty-hand grab/throw candidates."
+  ],
+  "recommendation": "Use existing row3 frames only as explicitly provisional candidate grab/throw poses for preview; keep the established original references as identity anchors. Mark up-heavy artwork and remaining transitions provisional. No regeneration or fallback generator was attempted."
+}
