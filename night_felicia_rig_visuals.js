@@ -6,7 +6,10 @@
   const DEFAULTS={
     base:'assets/felicia-rig/felicia-base.png',
     core:'assets/felicia-rig/felicia-core-r1.png',
-    grapple:'assets/felicia-rig/felicia-grapple-candidate.png'
+    grapple:'assets/felicia-rig/felicia-grapple-candidate.png',
+    rise:'assets/felicia-rig/felicia-rise-r1.png',
+    supportGround:'assets/felicia-rig/felicia-support-ground-r3.png',
+    supportAir:'assets/felicia-rig/felicia-support-air-r3.png'
   };
   const sources=Object.assign({},DEFAULTS,root.FELICIA_RIG_ASSETS||{}),images={};
   function load(key){
@@ -16,7 +19,15 @@
     const image=images[key];
     return image&&image.complete&&image.naturalWidth?image:null;
   }
-  function warm(){return !!(load('core')&&load('grapple')&&load('base'));}
+  function warm(){return Object.keys(sources).every(key=>!!load(key));}
+  const supportSet=air=>air?'supportAir':'supportGround';
+  const newSet=set=>set==='rise'||set==='supportGround'||set==='supportAir';
+  function supportIndex(age,kind){
+    if(kind==='grab')return age<40?0:age<80?1:age<120?2:3;
+    if(age>=225)return 14;
+    if(age>=180)return 13;
+    return (kind==='throw-up'?7:kind==='throw-down'?10:4)+(age<45?0:age<105?1:2);
+  }
   function owns(n){return !!n&&n.w!==0&&root.TechOpsNightCombat?.active(n)&&root.TechOpsNightCombat.actor(n)==='felicia';}
   function phase(a,time){
     const age=Math.max(0,time-a.at),wind=a.windup||80;
@@ -31,7 +42,7 @@
     let set='core',index=0,kind=a?.kind||'idle';
     if(n.hp<=0||n.down>0){set='base';index=10;kind='down';}
     else if(c.stunUntil>time){set='base';index=11;kind='hurt';}
-    else if(c.grab){set='grapple';index=time-c.grab.at<100?8:9;kind='grab';}
+    else if(c.grab){set=supportSet(c.grab.air);index=supportIndex(Math.max(0,time-c.grab.at),'grab');kind='grab';}
     else if(a){
       const p=phase(a,time);
       if(a.kind==='felicia-heavy')index=p;
@@ -39,11 +50,11 @@
         index=4+(rig?.hook?.phase==='reeling'?2:rig?.hook?.phase==='retract'?3:p);
       }else if(a.kind==='felicia-cinder')index=8+p;
       else if(a.kind==='felicia-cartwheel')index=12+p;
-      // Up-heavy shares a braced rig cel pending a dedicated authored pose.
-      else if(a.kind==='felicia-rise'){index=p<2?7:3;}
-      else if(a.kind==='throw-up'){set='grapple';index=time-a.at<180?10:9;}
-      else if(a.kind==='throw-down'){set='grapple';index=time-a.at<180?11:9;}
-      else if(a.kind==='throw'){set='grapple';index=time-a.at<180?8:9;}
+      else if(a.kind==='felicia-rise'){set='rise';index=p;}
+      else if(['throw','throw-up','throw-down'].includes(a.kind)){
+        // Choose the aerial silhouette while airborne; land into the grounded recovery.
+        set=supportSet(!n.onGround);index=supportIndex(Math.max(0,time-a.at),a.kind);
+      }
       else if(['jab','cross','launcher','uppercut','low','air','air-down'].includes(a.kind)){
         set='base';index=p<2?0:/launcher|uppercut/.test(a.kind)?4:a.kind==='air-down'?7:2;
       }else if(a.kind==='felicia-precision'||/kick/.test(a.kind)){set='base';index=6;}
@@ -54,7 +65,7 @@
     else if(n.flip>0&&!n.onGround){set='base';index=9;kind='flip';}
     else if(!n.onGround){set='base';index=(n.vy||0)<0?5:7;kind='jump';}
     else if(Math.abs(n.vx||0)>.5){set='base';index=1;kind='run';}
-    return {set,index,kind,face:(a?.face||n.face||1)<0?-1:1,time};
+    return {set,index,kind,face:((c.grab?n.face:a?.face)||n.face||1)<0?-1:1,time};
   }
   function socket(n,f){
     const points=[[286,108],[313,108],[305,107],[279,121],[310,100],[333,96],[262,110],[279,122],[277,184],[281,190],[256,160],[281,187]];
@@ -88,9 +99,17 @@
       const x=impact.x+dx,y=impact.y+dy-(hot?0:28),radius=(impact.radius||18)*(calm?.65:1+(1-life)*.5);
       ctx.globalAlpha=life;ctx.strokeStyle=hot?'#ffb95d':'#d9a6ff';ctx.lineWidth=2;
       if(impact.type==='rig-rise'){
-        const f=impact.face||1;ctx.lineWidth=calm?3:5;ctx.strokeStyle='#cfadff';
-        ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+f*28,y-30,x+f*20,y-105);ctx.stroke();
-        ctx.lineWidth=1.5;ctx.strokeStyle='#f6e7ff';ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+f*28,y-30,x+f*20,y-105);ctx.stroke();
+        const face=impact.face||1;
+        const dedicated=!!load('rise'),trailLife=dedicated?Math.max(0,1-impact.age/165):life;
+        const ax=dedicated?x+face*(43*84/231-14):x;
+        // Lock to the authored muzzle at the firing event, not a later player pose.
+        const ay=dedicated?impact.y+dy+24+(29-270)*84/231:y;
+        if(trailLife){
+          ctx.globalAlpha=trailLife;ctx.lineWidth=calm?3:5;ctx.strokeStyle='#cfadff';
+          ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(ax+face*(dedicated?10:28),ay-(dedicated?12:30),ax+face*(dedicated?7:20),ay-(dedicated?30:105));ctx.stroke();
+          ctx.lineWidth=1.5;ctx.strokeStyle='#f6e7ff';ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(ax+face*(dedicated?10:28),ay-(dedicated?12:30),ax+face*(dedicated?7:20),ay-(dedicated?30:105));ctx.stroke();
+        }
+        ctx.globalAlpha=life;
       }
       ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
       if(!calm)for(let i=0;i<6;i++){
@@ -101,14 +120,23 @@
     ctx.restore();
   }
   function draw(ctx,n,px,py,now){
-    const f=frame(n);if(!f)return false;
-    const image=load(f.set);if(!image)return false;
-    const rows=f.set==='base'?3:4,cw=image.naturalWidth/4,ch=image.naturalHeight/rows;
+    let f=frame(n);if(!f)return false;
+    let image=load(f.set);
+    // The legacy cels remain the decode-failure fallback. Never replace combat state.
+    if(!image&&newSet(f.set)){
+      const c=n._nightCombat,a=c.attack,age=f.time-(a?.at||0);
+      const legacy=f.kind==='felicia-rise'?{set:'core',index:f.index<2?7:3}:
+        {set:'grapple',index:f.kind==='grab'?(f.time-c.grab.at<100?8:9):
+          age>=180?9:f.kind==='throw-up'?10:f.kind==='throw-down'?11:8};
+      f={...f,...legacy};image=load(f.set);
+    }
+    if(!image)return false;
+    const rows=f.set==='rise'?1:f.set==='base'?3:4,cw=image.naturalWidth/4,ch=image.naturalHeight/rows;
     const column=f.index%4,row=Math.floor(f.index/4);
     const sx=Math.round(column*cw),sy=Math.round(row*ch),sw=Math.round((column+1)*cw)-sx,sh=Math.round((row+1)*ch)-sy;
     const scale=f.set==='base'?84/288:f.set==='grapple'?84/268:84/231;
     const pivotX=f.set==='base'?198*cw/384:f.set==='grapple'?157:200*cw/384;
-    const pivotY=f.set==='base'?307*ch/341.333333:f.set==='grapple'?296:(row>=2?242:246)*ch/256;
+    const pivotY=newSet(f.set)?270*ch/280:f.set==='base'?307*ch/341.333333:f.set==='grapple'?296:(row>=2?242:246)*ch/256;
     const calm=!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const x=px+(n.w||22)/2,y=py+(n.h||34);
     effects(ctx,n,px-n.x,py-n.y,calm,f);
@@ -121,6 +149,6 @@
     ctx.restore();
     return true;
   }
-  root.TechOpsFeliciaRigVisuals={VERSION:1,sources,warm,owns,frame,draw,effects};
+  root.TechOpsFeliciaRigVisuals={VERSION:2,sources,warm,owns,frame,draw,effects};
   Object.keys(sources).forEach(load);
 })(typeof globalThis!=='undefined'?globalThis:this);

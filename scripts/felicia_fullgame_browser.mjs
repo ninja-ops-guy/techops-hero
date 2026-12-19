@@ -168,19 +168,42 @@ try{
   await reset();await page.keyboard.down('w');await page.keyboard.press('j');await page.keyboard.up('w');
   await advanceUntil(()=>NM._nightCombat.attack?.kind==='felicia-rise'&&NM._nightCombat.attack.connected,'up-heavy rig contact');
   report.rise=await state();await capture('10-up-heavy-rig-pulse');
+  await advanceUntil(()=>!NM._nightCombat.attack,'rise recovery');
+  report.directional=[];
+  for(const [key,kind,first] of [['d','throw',4],['s','throw-down',10]]){
+    await reset();await page.keyboard.down('d');
+    await advanceUntil(()=>Math.abs(NM.enemies[0].x+NM.enemies[0].w/2-NM.x-NM.w/2)<45,'walk into '+kind+' reach');
+    await page.keyboard.up('d');await page.keyboard.press('g');
+    await advanceUntil(()=>NM._nightCombat.grab&&NM._nightCombat.time-NM._nightCombat.grab.at>=130,'held grip '+kind);
+    await capture('11-grip-'+kind);
+    await page.keyboard.down(key);await page.keyboard.press('g');await page.keyboard.up(key);
+    await advanceUntil(()=>NM._nightCombat.attack?.kind===kind&&!NM._nightCombat.grab,'actual '+kind+' release');
+    await page.clock.runFor(32);
+    const result=await state();assert.equal(result.target.held,false);
+    await capture('12-release-'+kind);
+    await advanceUntil(()=>!NM._nightCombat.attack,'recovery '+kind);
+    report.directional.push({kind,first,result});
+  }
+
 
   const observed=await page.evaluate(()=>({frames:__feliciaReview.frames,events:__feliciaReview.events,drawErrors:__feliciaReview.drawErrors,
     runtimeErrors:[window.__nightRuntimeRenderError,window.__nightRuntimeStepError,window.__nightRuntimeSafetyError,window.__lastUnhandledRejection].filter(Boolean),
     sources:TechOpsFeliciaRigVisuals.sources,warm:TechOpsFeliciaRigVisuals.warm(),
     loadedAssets:performance.getEntriesByType('resource').map(e=>e.name).filter(name=>name.includes('/assets/felicia-rig/'))}));
   report.observed=observed;
-  for(const kind of ['felicia-hook','felicia-cinder','felicia-cartwheel','grab','throw-up','felicia-rise']){
+  for(const kind of ['felicia-hook','felicia-cinder','felicia-cartwheel','grab','throw-up','felicia-rise','throw','throw-down']){
     const frames=observed.frames.filter(f=>f.kind===kind);
     assert(frames.length,'missing actual rendered '+kind);
     assert(frames.every(f=>f.drawn&&f.sprites===1),'missing/fallback/duplicate sprite during '+kind);
   }
   assert.equal(new Set(observed.frames.map(f=>f.at)).size,observed.frames.length,'fighter rendered once per animation frame');
   assert(observed.warm,'all live rig assets decoded');
+  const routes={'grab':[0,1,2,3],'throw':[4,5,6,13,14],'throw-up':[7,8,9,13,14],'throw-down':[10,11,12,13,14],'felicia-rise':[0,1,2,3]};
+  for(const [kind,indices] of Object.entries(routes)){
+    const frames=observed.frames.filter(f=>f.kind===kind);
+    assert(frames.every(f=>indices.includes(f.index)&&f.asset.includes(kind==='felicia-rise'?'felicia-rise-r1.png':'felicia-support-')&&f.cell[2]===384&&f.cell[3]===280),'new registered cels for '+kind);
+    assert(new Set(frames.map(f=>f.index)).size>=2,'real transition for '+kind);
+  }
   assert.deepEqual(observed.drawErrors,[]);assert.deepEqual(observed.runtimeErrors,[]);
   assert.deepEqual(report.errors,[]);assert.deepEqual(report.httpErrors,[]);
   // Navigation cancels can occur while skipping the cinematic. Missing assets

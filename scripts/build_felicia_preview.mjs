@@ -6,7 +6,7 @@ const root=fileURLToPath(new URL('..',import.meta.url));
 const output=process.argv[2]||path.join(root,'artifacts/felicia-rig/Felicia-Combat-Preview.html');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const data=(p,type='image/png')=>'data:'+type+';base64,'+fs.readFileSync(path.join(root,p)).toString('base64');
-const assets={base:data('assets/felicia-rig/felicia-base.png'),core:data('assets/felicia-rig/felicia-core-r1.png'),grapple:data('assets/felicia-rig/felicia-grapple-candidate.png')};
+const assets={base:data('assets/felicia-rig/felicia-base.png'),core:data('assets/felicia-rig/felicia-core-r1.png'),grapple:data('assets/felicia-rig/felicia-grapple-candidate.png'),rise:data('assets/felicia-rig/felicia-rise-r1.png'),supportGround:data('assets/felicia-rig/felicia-support-ground-r3.png'),supportAir:data('assets/felicia-rig/felicia-support-air-r3.png')};
 const files=['night_combat.js','night_progression.js','night_combat_lab.js','night_combat_input.js','night_felicia_rig_visuals.js'];
 const hooks=read('night_hooks.js');
 const physics=hooks.slice(hooks.indexOf('function stepNM(dt)'),hooks.indexOf('// ---------- night rendering'));
