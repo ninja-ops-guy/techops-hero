@@ -63,13 +63,19 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx --no-install playwright install --with-deps chromium
-      - name: Preview and real rendered combat
+      - name: Embedded preview, keyboard and touch
         run: |
           set -o pipefail
           mkdir -p /tmp/felicia-preview /tmp/felicia-fullgame
           export CHROMIUM_EXECUTABLE="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
           node scripts/build_felicia_preview.mjs /tmp/felicia-preview/Felicia-Combat-Preview.html
           node scripts/felicia_preview_browser.mjs | tee /tmp/felicia-preview/preview.log
+      - name: Full production entry and real rendered combat
+        if: always()
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/felicia-fullgame
+          export CHROMIUM_EXECUTABLE="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
           node scripts/felicia_fullgame_browser.mjs | tee /tmp/felicia-fullgame/fullgame.log
       - name: Combat lab, touch, AI and progression
         if: always()
