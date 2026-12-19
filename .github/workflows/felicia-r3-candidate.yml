@@ -31,8 +31,8 @@ jobs:
           mkdir -p /tmp/felicia-qualification
           git rev-parse HEAD HEAD^{tree} > /tmp/felicia-qualification/source.txt
           git ls-files -z | xargs -0 sha256sum >> /tmp/felicia-qualification/source.txt
-          test "$(git hash-object night_combat.js)" = "$(git rev-parse HEAD^:night_combat.js)"
-          test "$(git hash-object night_combat_input.js)" = "$(git rev-parse HEAD^:night_combat_input.js)"
+          test "$(git hash-object night_combat.js)" = "afc89c0d2f37308f3b2c9616272669d75ad2e90a"
+          test "$(git hash-object night_combat_input.js)" = "e84b63da2fd5c19daf4eab1445216c11cc727449"
       - name: Production release regression
         run: |
           set -o pipefail
