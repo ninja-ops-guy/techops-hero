@@ -43,7 +43,7 @@ jobs:
           name: felicia-r3-regression-${{ github.event.pull_request.head.sha }}
           path: /tmp/felicia-qualification/
   visuals:
-    name: R3 full game and practice visuals
+    name: R3 dedicated visual acceptance
     if: github.event.pull_request.head.ref == 'codex/felicia-r3-qualification-20261219'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -63,6 +63,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx --no-install playwright install --with-deps chromium
+      - name: Install the preview video encoder
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Embedded preview, keyboard and touch
         run: |
           set -o pipefail
@@ -77,9 +79,6 @@ jobs:
           mkdir -p /tmp/felicia-fullgame
           export CHROMIUM_EXECUTABLE="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
           node scripts/felicia_fullgame_browser.mjs | tee /tmp/felicia-fullgame/fullgame.log
-      - name: Combat lab, touch, AI and progression
-        if: always()
-        run: npm run test:browser:practice
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -87,6 +86,32 @@ jobs:
           path: |
             /tmp/felicia-preview/
             /tmp/felicia-fullgame/
+  practice:
+    name: R3 practice, AI and touch regression
+    if: github.event.pull_request.head.ref == 'codex/felicia-r3-qualification-20261219'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CHROMIUM_NO_SANDBOX: '1'
+      COMBAT_LAB_OUTPUT: /tmp/combat-lab
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Combat lab, touch, AI and progression
+        run: npm run test:browser:practice
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: felicia-r3-practice-${{ github.event.pull_request.head.sha }}
+          path: |
             /tmp/combat-lab/
             /tmp/combat-drills/
             /tmp/night-character-skills/
