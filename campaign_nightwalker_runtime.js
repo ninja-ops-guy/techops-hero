@@ -133,6 +133,7 @@ function syncHud(night, state) { ensureNight(night).hudStatus = hudStatus(state)
 function createEncounter(state, night) {
 missionApi().start(state);
 var rt = ensureNight(night);
+rt.runtimeId = "westAnnex";
 night.district = "industrial";
 night.street = 1;
 night.drive = null;
@@ -351,6 +352,17 @@ if (result.blocked) return dialog("WEST ANNEX // CURRENT STEP", result.message, 
 if (result.text) return dialog(result.label || "WEST ANNEX // EVIDENCE", result.text + "<br><br><b>Evidence:</b> " + state.evidence.length + "/3<br><b>Next:</b> " + missionApi().objective(state), [{ t: "Record and continue", f: closeDialog }]);
 return false;
 }
+// Called by the canonical Night input owner before E/A becomes a punch.
+function inputTarget(night) {
+if (!night || night !== browserNight() || !standalone() || !night._nightwalker ||
+    !night._nightwalker.active || night._nightwalker.runtimeId !== "westAnnex") return null;
+return nearestInspectable(night, night.x + night.w / 2, night.y + night.h / 2);
+}
+function interactFromInput(night) {
+if (!inputTarget(night)) return false;
+if (loadState().completed) return openJournal();
+return browserInteract();
+}
 function browserInteract() {
 var night = browserNight();
 if (!night || !night._nightwalker || !night._nightwalker.active) return false;
@@ -464,6 +476,8 @@ platformLayout: platformLayout,
 accessGuard: accessGuard,
 createEncounter: createEncounter,
 nearestInspectable: nearestInspectable,
+inputTarget: inputTarget,
+interactFromInput: interactFromInput,
 inspectNearest: inspectNearest,
 chooseHypothesis: chooseHypothesis,
 useInsight: useInsight,
