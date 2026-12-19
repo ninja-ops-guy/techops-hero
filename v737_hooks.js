@@ -273,8 +273,15 @@
         }
         if (!isNC() || !NM) return __origDrawNM737();
         const svW = NM.w, svH = NM.h, svB = NM.block;
-        NM.w = 0; NM.h = 0; NM.block = false;
-        try { __origDrawNM737(); } finally { NM.w = svW; NM.h = svH; NM.block = svB; }
+        const drawHidden=()=>{
+          NM.w = 0; NM.h = 0; NM.block = false;
+          try { __origDrawNM737(); } finally { NM.w = svW; NM.h = svH; NM.block = svB; }
+        };
+        // Keep the existing hidden-player pass and one later reference draw.
+        // Only the Felicia held-target presentation consumes the scoped anchor.
+        const rig=window.TechOpsFeliciaRigVisuals;
+        if(rig?.withTargetAnchor)rig.withTargetAnchor(NM,drawHidden);
+        else drawHidden();
         if (!NM.drive) {
           drawNCBeam(ctx, NM, performance.now());
           drawNCPlayer(ctx, NM, NM.x - NM.cam, NM.y, performance.now());

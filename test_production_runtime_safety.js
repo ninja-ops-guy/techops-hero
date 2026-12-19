@@ -8,7 +8,7 @@ const context={console,Date:{now(){return now;}},setTimeout(fn){tasks.push(fn);r
 context.globalThis=context;
 vm.createContext(context);
 vm.runInContext("let S={nightMode:{}}; let NM={x:10,y:20};\n"+src,context,{filename:"production_runtime_safety.js"});
-const api=context.TechOpsRuntimeSafety;assert.ok(api);assert.strictEqual(api.VERSION,3);assert.strictEqual(api.active(),true);assert.strictEqual(api.safeDraw(),true);assert.strictEqual(drawCalls,1);assert.strictEqual(api.safeStep(16),true);assert.strictEqual(stepCalls,1);
+const api=context.TechOpsRuntimeSafety;assert.ok(api);assert.strictEqual(api.VERSION,2);assert.strictEqual(api.active(),true);assert.strictEqual(api.safeDraw(),true);assert.strictEqual(drawCalls,1);assert.strictEqual(api.safeStep(16),true);assert.strictEqual(stepCalls,1);
 assert.ok(rafCb,"safety runtime must schedule its recovery frame");
 rafCb(16);assert.strictEqual(drawCalls,1,"fresh authoritative heartbeat must suppress fallback drawing");assert.strictEqual(stepCalls,1,"fresh authoritative heartbeat must suppress fallback stepping");
 // Simulate watchdog scheduled BEFORE authoritative RAF callback, after a clock jump.
@@ -29,4 +29,4 @@ context.drawNM=function(){throw new Error("boom")};assert.strictEqual(api.safeDr
 assert.ok(src.includes("ensureVisible"),"v2 safety runtime must actively restore canvas/touch visibility");
 assert.ok(!src.includes("root.S")&&!src.includes("root.NM"),"safety runtime must use lexical S/NM bindings");
 assert.ok(mainLoop.includes("window.__nightRuntimeLastOk = Date.now()")&&nightLifecycle.includes("root.__nightRuntimeLastOk=Date.now"),"healthy authoritative Night frames must suppress the fallback compositor");
-console.log("Production runtime safety v3: PASS — authoritative priority, true stall fallback, coalescing, world/exit guards, diagnostics");
+console.log("Production runtime safety v2 post-RAF arbitration: PASS — authoritative priority, true stall fallback, coalescing, world/exit guards, diagnostics");

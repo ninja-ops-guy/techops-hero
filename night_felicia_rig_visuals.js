@@ -73,10 +73,22 @@
   // 112px cells, with >=1.5 world px interior margin under half-pixel rounding.
   const CONTACT={thug:[-55,-7,-71,58],guard:[-56,-12,-72,58],
     skimmer:[-54,-4,-72,58],hunter:[-57,-8,-69,60]};
-  const lastContact=new WeakMap();
+  const lastContact=new WeakMap(),renderAnchors=new WeakMap();
+  const anchorOf=n=>({x:n.x-(n.cam||0)+(n.w||22)/2,y:n.y+(n.h||34)});
+  function withTargetAnchor(n,render){
+    if(!owns(n))return render();
+    const prior=renderAnchors.get(n);
+    renderAnchors.set(n,anchorOf(n));
+    try{return render();}
+    finally{if(prior)renderAnchors.set(n,prior);else renderAnchors.delete(n);}
+  }
   const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
   function targetPresentation(n,e,rect){
-    if(!e||!rect||!owns(n)||!e.alive){if(e)lastContact.delete(e);return null;}
+    // v737 hides the player by temporarily zeroing NM.w/h during base draw.
+    // The scope supplies the original screen-space anchor without allowing
+    // the hidden actor renderer to draw a second sprite.
+    const anchor=n&&(renderAnchors.get(n)||(owns(n)?anchorOf(n):null));
+    if(!e||!rect||!anchor||!e.alive){if(e)lastContact.delete(e);return null;}
     const c=n._nightCombat,g=c?.grab,ec=e._nightCombat,a=c?.attack;
     const contact=e.kind==='hunter'&&rect.size===58?[-55,-8,-69,58]:CONTACT[e.kind];
     if(!contact||rect.size!==contact[3]||!c||!ec){lastContact.delete(e);return null;}
@@ -84,11 +96,11 @@
       if(!load(supportSet(g.air))){lastContact.delete(e);return null;}
       const face=n.face<0?-1:1,age=Math.max(0,c.time-g.at);
       const weight=clamp((age-40)/40,0,1);
-      const left=n.x-(n.cam||0)+(n.w||22)/2+contact[face<0?0:1];
-      const top=n.y+(n.h||34)+contact[2];
+      const left=anchor.x+contact[face<0?0:1];
+      const top=anchor.y+contact[2];
       // Bound world-edge presentation corrections. Colliders and camera are untouched.
       const dx=clamp(left-rect.x,-36,36)*weight,dy=clamp(top-rect.y,-30,30)*weight;
-      const result={dx,dy,phase:'held',face,weight};
+      const result={dx,dy,phase:'held',face,weight,anchor:{...anchor},index:supportIndex(age,'grab'),set:supportSet(g.air)};
       lastContact.set(e,{n,c,grab:g,time:c.time,face,dx,dy});
       return result;
     }
@@ -188,6 +200,6 @@
     ctx.restore();
     return true;
   }
-  root.TechOpsFeliciaRigVisuals={VERSION:3,sources,warm,owns,frame,draw,effects,targetPresentation};
+  root.TechOpsFeliciaRigVisuals={VERSION:3,sources,warm,owns,frame,draw,effects,targetPresentation,withTargetAnchor};
   Object.keys(sources).forEach(load);
 })(typeof globalThis!=='undefined'?globalThis:this);

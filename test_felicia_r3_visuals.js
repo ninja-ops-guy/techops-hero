@@ -92,5 +92,23 @@ for(const [kind,w,h] of [['thug',24,30],['guard',27,33],['guard',26,34],['skimme
  }
 }
 delete c.grab;delete c.attack;
+// Exercise the exact hidden-player condition from v737: actual dimensions
+// are available only in the synchronous anchor scope; the actor stays hidden.
+n.face=1;n.onGround=true;n.w=22;n.h=34;c.time=1120;
+const target={kind:'guard',w:26,h:34,x:n.x+25,y:n.y,alive:true,_nightCombat:{id:50,held:true}};
+c.grab={at:1000,air:false,enemy:target};n.enemies=[target];
+const expectedPose=v.targetPresentation(n,target,rect(target));
+v.withTargetAnchor(n,()=>{
+ n.w=0;n.h=0;
+ try{assert.equal(v.frame(n),null,'no duplicate player inside hidden pass');
+  const pose=v.targetPresentation(n,target,rect(target));
+  assert.equal(pose.dx,expectedPose.dx);assert.equal(pose.dy,expectedPose.dy);
+  assert.equal(pose.anchor.x,expectedPose.anchor.x);assert.equal(pose.anchor.y,expectedPose.anchor.y);
+ }finally{n.w=22;n.h=34;}
+});
+n.w=0;n.h=0;assert.equal(v.targetPresentation(n,target,rect(target)),null,'no stale scope outside wrapper');n.w=22;n.h=34;
+assert.throws(()=>v.withTargetAnchor(n,()=>{throw Error('draw failure');}),/draw failure/);
+n.w=0;n.h=0;assert.equal(v.targetPresentation(n,target,rect(target)),null,'throw clears scoped anchor');n.w=22;n.h=34;
+delete c.grab;
 for(const actor of ['mike','k','iona']){n._combatLab.actor=actor;assert.equal(v.frame(n),null);}
-console.log(JSON.stringify({suite:'felicia-r3-canvas-contract',draws,contactChecks,checks:['asset hashes and dimensions','both facings','ground and airborne','all exposure boundaries','one draw','anchor and mirroring','read-only render','old atlas fallback','actor isolation','held-target presentation and release decay'],status:'PASS'}));
+console.log(JSON.stringify({suite:'felicia-r3-canvas-contract',draws,contactChecks,checks:['asset hashes and dimensions','both facings','ground and airborne','all exposure boundaries','one draw','anchor and mirroring','read-only render','old atlas fallback','actor isolation','held-target presentation and release decay','v737 scoped hidden-player anchor'],status:'PASS'}));

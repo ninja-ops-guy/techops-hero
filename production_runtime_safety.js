@@ -1,4 +1,4 @@
-/* TechOps Hero — production runtime safety v3
+/* TechOps Hero — production runtime safety v2 (post-RAF recovery arbitration)
  * Independent last-loaded safety loop for alternate modes.
  * Keeps Night/Good Boys render + input alive if a legacy hook throws and
  * surfaces the actual exception instead of leaving a black mobile screen.
@@ -6,7 +6,7 @@
 (function(root){
   "use strict";
   if(!root || root.TechOpsRuntimeSafety) return;
-  var VERSION=3, raf=0, lastError=null, errorCount=0, lastOk=0;
+  var VERSION=2, raf=0, lastError=null, errorCount=0, lastOk=0;
   function state(){try{return (typeof S!=="undefined"&&S)?S:null;}catch(e){return null;}}
   function world(){try{return (typeof NM!=="undefined"&&NM)?NM:null;}catch(e){return null;}}
   function canvas(){try{return typeof cv!=="undefined"&&cv?cv:(root.document&&root.document.getElementById("game"));}catch(e){return null;}}

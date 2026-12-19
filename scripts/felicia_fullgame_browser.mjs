@@ -28,7 +28,7 @@ const rigPaths=[...new Set([...rendererSource.matchAll(/['"](assets\/felicia-rig
 const releasePaths=collectReleaseRuntimePaths(root);
 for(const asset of rigPaths)assert(releasePaths.includes(asset),'release inventory must stage '+asset);
 const sourceFiles=['night_combat.js','night_combat_input.js','night_combat_lab.js','night_felicia_rig_visuals.js',
-  'night_reference_visuals.js','night_hooks.js','production_runtime_safety.js','runtime_hud.js','night_mobile_visual_cohesion.js','production_asset_registry.js','production_bootstrap.js',...rigPaths];
+  'night_reference_visuals.js','night_hooks.js','v737_hooks.js','production_runtime_safety.js','runtime_hud.js','night_mobile_visual_cohesion.js','production_asset_registry.js','production_bootstrap.js',...rigPaths];
 const report={suite:'felicia-fullgame-browser',head:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
   candidate:true,sourceHashes:Object.fromEntries(sourceFiles.map(file=>[file,digest(file)])),
   route:['Title','Nightcrawler','Standard','Take the Charger','Skip cinematic','Combat Lab','Training','Felicia'],
@@ -95,12 +95,12 @@ try{
       if(pose){
         const item={...pose,at:performance.now(),time:n._nightCombat.time,enemy:e.kind,rect:{...rect}};
         if(pose.phase==='held'&&pose.weight===1){
-          const f=visual.frame(n),img=nmGlitchImg();
+          const f=pose,img=nmGlitchImg();
           if(!alpha&&img){const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;const ctx=cv.getContext('2d');ctx.drawImage(img,0,0);alpha=ctx.getImageData(0,0,cv.width,cv.height);}
           const i=nmEnemySpriteIndex(e),points=f.index===2?[[241,153],[269,110]]:[[236,f.set==='supportAir'?153:154],[257,115]];
           item.index=f.index;item.set=f.set;
           item.palms=points.map(([x,y])=>{
-            const screenX=n.x-(n.cam||0)+n.w/2+f.face*(x-200)*84/231,screenY=n.y+n.h+(y-270)*84/231;
+            const screenX=f.anchor.x+f.face*(x-200)*84/231,screenY=f.anchor.y+(y-270)*84/231;
             const sx=Math.floor((screenX-rect.x-pose.dx)*112/rect.size),sy=Math.floor((screenY-rect.y-pose.dy)*112/rect.size);
             return alpha&&sx>=0&&sx<112&&sy>=0&&sy<112?alpha.data[((Math.floor(i/3)*112+sy)*alpha.width+i%3*112+sx)*4+3]:0;
           });
