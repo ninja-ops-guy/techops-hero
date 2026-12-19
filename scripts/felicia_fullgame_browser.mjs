@@ -112,7 +112,7 @@ try{
   assert.match(await page.locator('#dlg-name').innerText(),/DRILL 7 \/ 7 · Pull, strike and recoil/);
   await capture('03-rig-drill-instructions');await choose(/^Begin drill$/);
   await page.waitForFunction(()=>TechOpsNightInput.ready()&&NM._combatLab.coach?.index===6);
-  const now=await page.evaluate(()=>Date.now());await page.clock.pauseAt(new Date(now+2000));await page.clock.runFor(32);
+  const now=await page.evaluate(()=>Date.now());await page.clock.pauseAt(new Date(now+60000));await page.clock.runFor(64);
   report.drillBefore=await state();
   const initialTargetX=report.drillBefore.target.x;
   await page.keyboard.down('d');await page.keyboard.press('j');await page.keyboard.up('d');
@@ -143,7 +143,7 @@ try{
     await page.waitForFunction(()=>TechOpsNightInput.ready());
     await page.locator('#night-campaign').click();await choose(/^Reset target and health$/);
     await page.waitForFunction(()=>TechOpsNightInput.ready());
-    const now=await page.evaluate(()=>Date.now());await page.clock.pauseAt(new Date(now+2000));await page.clock.runFor(32);
+    const now=await page.evaluate(()=>Date.now());await page.clock.pauseAt(new Date(now+60000));await page.clock.runFor(64);
   };
   await reset();
   await page.keyboard.press('Shift');await page.keyboard.press('e');
