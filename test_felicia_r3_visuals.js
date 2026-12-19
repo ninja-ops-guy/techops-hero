@@ -68,5 +68,29 @@ unavailable.add('felicia-support-ground-r3.png');assert(!v.warm());
 const fallback=[];const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:(...args)=>fallback.push([k,...args]),set:(o,k,x)=>{o[k]=x;return true;}});
 assert(v.draw(ctx,n,n.x,n.y,0));assert.equal(fallback.find(a=>a[0]==='drawImage')[1].name,'felicia-grapple-candidate.png');
 unavailable.clear();delete c.grab;
+// Target presentation acts only on the actual held target and never mutates state.
+function rect(e){const size=Math.max(58,Math.round(e.h*1.7));return {size,x:Math.round(e.x-(n.cam||0)+e.w/2-size/2),y:Math.round(e.y+e.h-size+6)};}
+let contactChecks=0;
+for(const [kind,w,h] of [['thug',24,30],['guard',27,33],['guard',26,34],['skimmer',22,28],['hunter',27,35],['hunter',26,34]]){
+ for(const face of [-1,1])for(const air of [false,true]){
+  n.face=face;n.onGround=!air;n.cam=204.25;
+  const e={kind,w,h,x:n.x+(face>0?n.w+3:-w-3),y:n.y+n.h-h,alive:true,_nightCombat:{id:42,held:true,air}};
+  const other={...e,_nightCombat:{id:43,held:false}};n.enemies=[e,other];c.grab={at:1000,air,enemy:e};c.events=[];delete c.attack;
+  for(const age of [0,40,60,80,120,600]){
+   c.time=1000+age;const before=JSON.stringify(n),pose=v.targetPresentation(n,e,rect(e));
+   assert(pose&&pose.phase==='held');assert.equal(pose.weight,Math.min(1,Math.max(0,(age-40)/40)));
+   assert(Math.abs(pose.dx)<=36&&Math.abs(pose.dy)<=30);
+   assert.equal(v.targetPresentation(n,other,rect(other)),null);
+   assert.equal(JSON.stringify(n),before);contactChecks++;
+  }
+  const held=v.targetPresentation(n,e,rect(e));delete c.grab;e._nightCombat.held=false;
+  c.attack={kind:'throw-up',at:c.time,face};c.events=[{type:'throw',targetId:42,time:c.time}];
+  const released=v.targetPresentation(n,e,rect(e));
+  assert.equal(released.phase,'release');assert.equal(released.dx,held.dx);assert.equal(released.dy,held.dy);
+  c.time+=32;assert.equal(v.targetPresentation(n,e,rect(e)).dy,held.dy*.5);
+  c.time+=32;assert.equal(v.targetPresentation(n,e,rect(e)),null);
+ }
+}
+delete c.grab;delete c.attack;
 for(const actor of ['mike','k','iona']){n._combatLab.actor=actor;assert.equal(v.frame(n),null);}
-console.log(JSON.stringify({suite:'felicia-r3-canvas-contract',draws,checks:['asset hashes and dimensions','both facings','ground and airborne','all exposure boundaries','one draw','anchor and mirroring','read-only render','old atlas fallback','actor isolation'],status:'PASS'}));
+console.log(JSON.stringify({suite:'felicia-r3-canvas-contract',draws,contactChecks,checks:['asset hashes and dimensions','both facings','ground and airborne','all exposure boundaries','one draw','anchor and mirroring','read-only render','old atlas fallback','actor isolation','held-target presentation and release decay'],status:'PASS'}));

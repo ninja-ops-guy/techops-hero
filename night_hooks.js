@@ -49,6 +49,12 @@ function nmEnemySpriteIndex(e) {
   return 0;
 }
 
+function nightEnemyAtlasRect(e, ex) {
+  const size = Math.max(58, Math.round((e.h || 38) * 1.7));
+  return {size,x:Math.round(ex + (e.w || 30) / 2 - size / 2),
+    y:Math.round(e.y + (e.h || 38) - size + 6)};
+}
+
 function drawNightEnemyAtlas(x, e, ex, now) {
   // The campaign overlay owns the new Warden exactly once, after actors.
   if(e&&e.kind==='warden1984'&&window.TechOpsGoodDogsRetro&&window.TechOpsGoodDogsRetro.image('warden')&&NM&&NM._v736)return true;
@@ -57,9 +63,7 @@ function drawNightEnemyAtlas(x, e, ex, now) {
   const C = 112;
   const gi = nmEnemySpriteIndex(e);
   const sx = (gi % 3) * C, sy = Math.floor(gi / 3) * C;
-  const size = Math.max(58, Math.round((e.h || 38) * 1.7));
-  const dx = Math.round(ex + (e.w || 30) / 2 - size / 2);
-  const dy = Math.round(e.y + (e.h || 38) - size + 6);
+  const {size,x:dx,y:dy}=nightEnemyAtlasRect(e,ex);
   x.save();
   x.imageSmoothingEnabled = false;
   if (e.hitT > 0 && Math.floor(now / 55) % 2) x.globalAlpha = .62;
@@ -813,7 +817,10 @@ function drawNM() {
     ctx.beginPath(); ctx.ellipse(ex + e.w / 2, NM_FLOOR + 4, e.w * .9, 6, 0, 0, 7); ctx.fill(); ctx.restore();
     ctx.save();
     const ec=e._nightCombat;
-    if(ec&&ec.air&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){const ax=ex+e.w/2,ay=e.y+e.h/2;ctx.translate(ax,ay);ctx.rotate(Math.max(-.5,Math.min(.5,ec.vy*.035))*Math.sign(ec.vx||1));ctx.translate(-ax,-ay);}
+    // Contact translation applies only to decoded enemy art (no physics or HUD changes).
+    const contact=nmGlitchImg()&&window.TechOpsFeliciaRigVisuals?.targetPresentation(NM,e,nightEnemyAtlasRect(e,ex));
+    if(contact)ctx.translate(contact.dx,contact.dy);
+    if(ec&&ec.air&&contact?.phase!=='held'&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){const ax=ex+e.w/2,ay=e.y+e.h/2;ctx.translate(ax,ay);ctx.rotate(Math.max(-.5,Math.min(.5,ec.vy*.035))*Math.sign(ec.vx||1));ctx.translate(-ax,-ay);}
     if (!drawNightEnemyAtlas(ctx, e, ex, now)) {
       const flick = e.hitT > 0 || (e.kind === "hunter" && Math.floor(now / 140 + e.x) % 7 === 0);
       ctx.fillStyle = flick ? "#ffffff" : "#2a3a56";

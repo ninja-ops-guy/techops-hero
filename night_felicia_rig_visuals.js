@@ -67,6 +67,45 @@
     else if(Math.abs(n.vx||0)>.5){set='base';index=1;kind='run';}
     return {set,index,kind,face:((c.grab?n.face:a?.face)||n.face||1)<0?-1:1,time};
   }
+  // Source-derived contact rectangles (left-facing x, right-facing x, top,
+  // size) relative to Felicia's centre/feet. Enemy atlas is NOT mirrored.
+  // At G0/G1 both estimated palm anchors intersect alpha>=96 for the exact
+  // 112px cells, with >=1.5 world px interior margin under half-pixel rounding.
+  const CONTACT={thug:[-55,-7,-71,58],guard:[-56,-12,-72,58],
+    skimmer:[-54,-4,-72,58],hunter:[-57,-8,-69,60]};
+  const lastContact=new WeakMap();
+  const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+  function targetPresentation(n,e,rect){
+    if(!e||!rect||!owns(n)||!e.alive){if(e)lastContact.delete(e);return null;}
+    const c=n._nightCombat,g=c?.grab,ec=e._nightCombat,a=c?.attack;
+    const contact=e.kind==='hunter'&&rect.size===58?[-55,-8,-69,58]:CONTACT[e.kind];
+    if(!contact||rect.size!==contact[3]||!c||!ec){lastContact.delete(e);return null;}
+    if(g?.enemy===e&&ec.held){
+      if(!load(supportSet(g.air))){lastContact.delete(e);return null;}
+      const face=n.face<0?-1:1,age=Math.max(0,c.time-g.at);
+      const weight=clamp((age-40)/40,0,1);
+      const left=n.x-(n.cam||0)+(n.w||22)/2+contact[face<0?0:1];
+      const top=n.y+(n.h||34)+contact[2];
+      // Bound world-edge presentation corrections. Colliders and camera are untouched.
+      const dx=clamp(left-rect.x,-36,36)*weight,dy=clamp(top-rect.y,-30,30)*weight;
+      const result={dx,dy,phase:'held',face,weight};
+      lastContact.set(e,{n,c,grab:g,time:c.time,face,dx,dy});
+      return result;
+    }
+    const last=lastContact.get(e);
+    if(!last||last.n!==n||last.c!==c||g||ec.held||c.time<last.time){
+      lastContact.delete(e);return null;
+    }
+    const release=(c.events||[]).slice().reverse().find(ev=>ev.targetId===ec.id&&ev.time>=last.time&&
+      (ev.type==='escape'||ev.type==='throw'&&a?.at===ev.time&&['throw','throw-up','throw-down'].includes(a.kind)));
+    if(!release||c.time-release.time>=64){lastContact.delete(e);return null;}
+    const face=a?.face<0?-1:1,weight=clamp(1-(c.time-release.time)/64,0,1);
+    // A backwards throw already changes collider side in the qualified mechanics.
+    // Carry only the small local correction, mirrored on a reversal, never the
+    // opponent's old absolute position; the released art follows real flight.
+    return {dx:last.dx*(release.type==='throw'&&face!==last.face?-1:1)*weight,
+      dy:last.dy*weight,phase:'release',face:last.face,weight};
+  }
   function socket(n,f){
     const points=[[286,108],[313,108],[305,107],[279,121],[310,100],[333,96],[262,110],[279,122],[277,184],[281,190],[256,160],[281,187]];
     const point=f?.set==='core'&&points[f.index];
@@ -149,6 +188,6 @@
     ctx.restore();
     return true;
   }
-  root.TechOpsFeliciaRigVisuals={VERSION:2,sources,warm,owns,frame,draw,effects};
+  root.TechOpsFeliciaRigVisuals={VERSION:3,sources,warm,owns,frame,draw,effects,targetPresentation};
   Object.keys(sources).forEach(load);
 })(typeof globalThis!=='undefined'?globalThis:this);

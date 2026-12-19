@@ -1,4 +1,4 @@
-/* TechOps Hero — production runtime safety v2
+/* TechOps Hero — production runtime safety v3
  * Independent last-loaded safety loop for alternate modes.
  * Keeps Night/Good Boys render + input alive if a legacy hook throws and
  * surfaces the actual exception instead of leaving a black mobile screen.
@@ -6,7 +6,7 @@
 (function(root){
   "use strict";
   if(!root || root.TechOpsRuntimeSafety) return;
-  var VERSION=2, raf=0, lastError=null, errorCount=0, lastOk=0;
+  var VERSION=3, raf=0, lastError=null, errorCount=0, lastOk=0;
   function state(){try{return (typeof S!=="undefined"&&S)?S:null;}catch(e){return null;}}
   function world(){try{return (typeof NM!=="undefined"&&NM)?NM:null;}catch(e){return null;}}
   function canvas(){try{return typeof cv!=="undefined"&&cv?cv:(root.document&&root.document.getElementById("game"));}catch(e){return null;}}
@@ -44,7 +44,24 @@
     try{if(typeof stepNM!=="function")throw new Error("stepNM missing");stepNM(dt);return true;}
     catch(e){root.__nightRuntimeStepError=String(e&&e.stack||e);return false;}
   }
-  var prev=0;
+  var prev=0, recoveryQueued=false;
+  function queueRecovery(dt, observedHeartbeat){
+    if(recoveryQueued)return;
+    recoveryQueued=true;
+    var observedState=state(),observedWorld=world();
+    // RAF callbacks in a batch run before this task. Let the authoritative
+    // compositor stamp its heartbeat first, regardless of callback order.
+    // A truly stalled or throwing main loop still receives bounded recovery.
+    setTimeout(function(){
+      recoveryQueued=false;
+      try{
+        if(!active()||state()!==observedState||world()!==observedWorld)return;
+        var now=Date.now?Date.now():0, heartbeat=root.__nightRuntimeLastOk;
+        if(heartbeat!==observedHeartbeat||heartbeat&&now-heartbeat<=250)return;
+        safeStep(dt);safeDraw();
+      }catch(e){root.__nightRuntimeSafetyError=String(e&&e.stack||e);}
+    },0);
+  }
   function frame(ts){
     try{
       if(active()){
@@ -56,8 +73,7 @@
         /* Only provide an independent update when the main loop appears stalled. */
         var now=Date.now?Date.now():0;
         if(!root.__nightRuntimeLastOk || now-root.__nightRuntimeLastOk>250){
-          safeStep(dt);
-          safeDraw();
+          queueRecovery(dt,root.__nightRuntimeLastOk);
         }
       }else prev=ts;
     }catch(e){root.__nightRuntimeSafetyError=String(e&&e.stack||e);}
