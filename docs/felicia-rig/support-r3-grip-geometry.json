@@ -1,0 +1,278 @@
+{
+  "status": "PRODUCTION_GRIP_VISUAL_ACCEPTANCE_HOLD",
+  "method": "Source-derived untransformed guard cell at exact drawNightEnemyAtlas scale; both facings, away from world boundaries; guard atlas does not mirror. Palm estimates from approved R3 map; alpha outlines, not actual browser screenshots. Coordinates disregard <=0.5px rounding of screen position.",
+  "results": [
+    {
+      "atlas": "ground",
+      "cel": "G0",
+      "face": -1,
+      "palm": 1,
+      "world_xy": [
+        -14.91,
+        -42.55
+      ],
+      "guard_atlas_xy": [
+        79.35,
+        18.26
+      ],
+      "distance_to_alpha96_world_px": 3.01,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "ground",
+      "cel": "G0",
+      "face": -1,
+      "palm": 2,
+      "world_xy": [
+        -25.09,
+        -58.18
+      ],
+      "guard_atlas_xy": [
+        59.69,
+        -11.94
+      ],
+      "distance_to_alpha96_world_px": 15.5,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "ground",
+      "cel": "G0",
+      "face": 1,
+      "palm": 1,
+      "world_xy": [
+        14.91,
+        -42.55
+      ],
+      "guard_atlas_xy": [
+        32.65,
+        18.26
+      ],
+      "distance_to_alpha96_world_px": 2.24,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "ground",
+      "cel": "G0",
+      "face": 1,
+      "palm": 2,
+      "world_xy": [
+        25.09,
+        -58.18
+      ],
+      "guard_atlas_xy": [
+        52.31,
+        -11.94
+      ],
+      "distance_to_alpha96_world_px": 15.5,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "ground",
+      "cel": "G1",
+      "face": -1,
+      "palm": 1,
+      "world_xy": [
+        -13.09,
+        -42.18
+      ],
+      "guard_atlas_xy": [
+        82.86,
+        18.96
+      ],
+      "distance_to_alpha96_world_px": 3.71,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "ground",
+      "cel": "G1",
+      "face": -1,
+      "palm": 2,
+      "world_xy": [
+        -20.73,
+        -56.36
+      ],
+      "guard_atlas_xy": [
+        68.11,
+        -8.43
+      ],
+      "distance_to_alpha96_world_px": 14.05,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "ground",
+      "cel": "G1",
+      "face": 1,
+      "palm": 1,
+      "world_xy": [
+        13.09,
+        -42.18
+      ],
+      "guard_atlas_xy": [
+        29.14,
+        18.96
+      ],
+      "distance_to_alpha96_world_px": 2.78,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "ground",
+      "cel": "G1",
+      "face": 1,
+      "palm": 2,
+      "world_xy": [
+        20.73,
+        -56.36
+      ],
+      "guard_atlas_xy": [
+        43.89,
+        -8.43
+      ],
+      "distance_to_alpha96_world_px": 13.7,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "air",
+      "cel": "G0-A",
+      "face": -1,
+      "palm": 1,
+      "world_xy": [
+        -14.91,
+        -42.55
+      ],
+      "guard_atlas_xy": [
+        79.35,
+        18.26
+      ],
+      "distance_to_alpha96_world_px": 3.01,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "air",
+      "cel": "G0-A",
+      "face": -1,
+      "palm": 2,
+      "world_xy": [
+        -25.09,
+        -58.18
+      ],
+      "guard_atlas_xy": [
+        59.69,
+        -11.94
+      ],
+      "distance_to_alpha96_world_px": 15.5,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "air",
+      "cel": "G0-A",
+      "face": 1,
+      "palm": 1,
+      "world_xy": [
+        14.91,
+        -42.55
+      ],
+      "guard_atlas_xy": [
+        32.65,
+        18.26
+      ],
+      "distance_to_alpha96_world_px": 2.24,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "air",
+      "cel": "G0-A",
+      "face": 1,
+      "palm": 2,
+      "world_xy": [
+        25.09,
+        -58.18
+      ],
+      "guard_atlas_xy": [
+        52.31,
+        -11.94
+      ],
+      "distance_to_alpha96_world_px": 15.5,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "air",
+      "cel": "G1-A",
+      "face": -1,
+      "palm": 1,
+      "world_xy": [
+        -13.09,
+        -42.55
+      ],
+      "guard_atlas_xy": [
+        82.86,
+        18.26
+      ],
+      "distance_to_alpha96_world_px": 4.02,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "air",
+      "cel": "G1-A",
+      "face": -1,
+      "palm": 2,
+      "world_xy": [
+        -20.73,
+        -56.36
+      ],
+      "guard_atlas_xy": [
+        68.11,
+        -8.43
+      ],
+      "distance_to_alpha96_world_px": 14.05,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "air",
+      "cel": "G1-A",
+      "face": 1,
+      "palm": 1,
+      "world_xy": [
+        13.09,
+        -42.55
+      ],
+      "guard_atlas_xy": [
+        29.14,
+        18.26
+      ],
+      "distance_to_alpha96_world_px": 3.13,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    },
+    {
+      "atlas": "air",
+      "cel": "G1-A",
+      "face": 1,
+      "palm": 2,
+      "world_xy": [
+        20.73,
+        -56.36
+      ],
+      "guard_atlas_xy": [
+        43.89,
+        -8.43
+      ],
+      "distance_to_alpha96_world_px": 13.7,
+      "preview_dummy_torso": true,
+      "production_within_two_px": false
+    }
+  ]
+}

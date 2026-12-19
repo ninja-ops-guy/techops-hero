@@ -1,0 +1,72 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
+const sprites={
+ 'felicia-base.png':[1536,1024], 'felicia-core-r1.png':[1536,1024], 'felicia-grapple-candidate.png':[1254,1254],
+ 'felicia-rise-r1.png':[1536,280], 'felicia-support-ground-r3.png':[1536,1120], 'felicia-support-air-r3.png':[1536,1120]};
+const expected={
+ 'felicia-rise-r1.png':'9ed25d1949f2c8fb1c08976ec9cb06581f1a6e61ae8a8b8e5be1742fb1d9fd91',
+ 'felicia-support-ground-r3.png':'ffc0dbec9700de7c493598945df14aee14257739d5937f561eb7412b4b440027',
+ 'felicia-support-air-r3.png':'c6b319a51757d84bc7c9f62f4455766a47d471c4d1de180434a9ec7ae55f6fc7'};
+for(const [file,hash] of Object.entries(expected)){
+ const b=fs.readFileSync('assets/felicia-rig/'+file);
+ assert.equal(crypto.createHash('sha256').update(b).digest('hex'),hash);
+ assert.deepEqual([b.readUInt32BE(16),b.readUInt32BE(20)],sprites[file]);
+}
+const unavailable=new Set();
+const r={console,Image:class {
+ set src(src){this.srcValue=src;this.name=src.split('/').pop();[this.naturalWidth,this.naturalHeight]=sprites[this.name];}
+ get complete(){return !unavailable.has(this.name);}
+ },matchMedia:()=>({matches:false})};
+r.globalThis=r;
+for(const file of ['night_combat.js','night_felicia_rig_visuals.js'])vm.runInNewContext(fs.readFileSync(file,'utf8'),r);
+const v=r.TechOpsFeliciaRigVisuals;
+const n={district:'industrial',_combatLab:{actor:'felicia'},x:650,y:396,w:22,h:34,face:1,hp:100,onGround:true,enemies:[],_nightCombat:{time:1000}};
+r.S={nightMode:n};r.TechOpsCombatLab={ROSTER:{mike:true,k:true,iona:true,felicia:true}};
+const c=n._nightCombat;c.events=[];c.fx=[];
+let draws=0;
+function check(set,index,kind,face){
+ const f=v.frame(n);assert.deepEqual([f.set,f.index,f.kind,f.face],[set,index,kind,face]);
+ const calls=[],before=JSON.stringify(n);
+ const ctx=new Proxy({globalAlpha:1},{get:(o,k)=>k in o?o[k]:(...args)=>calls.push([k,...args]),set:(o,k,x)=>{o[k]=x;return true;}});
+ assert(v.draw(ctx,n,n.x,n.y,0));
+ assert.equal(JSON.stringify(n),before,'renderer changes combat state');
+ const blits=calls.filter(x=>x[0]==='drawImage');assert.equal(blits.length,1,'one drawn cel');
+ const [,im,sx,sy,sw,sh,dx,dy,dw,dh]=blits[0];
+ if(set==='rise'||set.startsWith('support')){
+  assert.deepEqual([sx,sy,sw,sh],[index%4*384,Math.floor(index/4)*280,384,280]);
+  assert([dx,dy,dw,dh].every((v,i)=>Math.abs(v-[-200*84/231,-270*84/231,384*84/231,280*84/231][i])<1e-9));
+ }
+ assert(calls.some(([op,a,b])=>op==='scale'&&a===face&&b===1));
+ assert(calls.flat().every(x=>typeof x!=='number'||Number.isFinite(x)));
+ assert.equal(calls.filter(x=>x[0]==='save').length,calls.filter(x=>x[0]==='restore').length);
+ draws++;
+}
+assert(v.warm());
+for(const face of [-1,1]){
+ n.face=face;n.onGround=true;
+ for(const [age,index] of [[0,0],[54,0],[55,1],[109,1],[110,2],[208,2],[209,3],[329,3]]){
+  c.attack={kind:'felicia-rise',at:1000,windup:110,duration:330,face};c.time=1000+age;check('rise',index,'felicia-rise',face);
+ }
+ delete c.attack;
+ for(const air of [false,true]){
+  n.onGround=!air;c.grab={at:1000,air,enemy:{alive:true}};
+  for(const [age,index] of [[0,0],[39,0],[40,1],[79,1],[80,2],[119,2],[120,3],[839,3]]){
+   c.time=1000+age;check(air?'supportAir':'supportGround',index,'grab',face);
+  }
+  delete c.grab;
+  for(const [kind,first] of [['throw',4],['throw-up',7],['throw-down',10]]){
+   c.attack={kind,at:1000,duration:270,face};
+   for(const [age,index] of [[0,first],[44,first],[45,first+1],[104,first+1],[105,first+2],[179,first+2],[180,13],[224,13],[225,14],[269,14]]){
+    c.time=1000+age;check(air?'supportAir':'supportGround',index,kind,face);
+   }
+  }
+  delete c.attack;
+ }
+}
+n.onGround=true;n.face=1;c.time=1100;c.grab={at:1000,air:false,enemy:{alive:true}};
+unavailable.add('felicia-support-ground-r3.png');assert(!v.warm());
+const fallback=[];const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:(...args)=>fallback.push([k,...args]),set:(o,k,x)=>{o[k]=x;return true;}});
+assert(v.draw(ctx,n,n.x,n.y,0));assert.equal(fallback.find(a=>a[0]==='drawImage')[1].name,'felicia-grapple-candidate.png');
+unavailable.clear();delete c.grab;
+for(const actor of ['mike','k','iona']){n._combatLab.actor=actor;assert.equal(v.frame(n),null);}
+console.log(JSON.stringify({suite:'felicia-r3-canvas-contract',draws,checks:['asset hashes and dimensions','both facings','ground and airborne','all exposure boundaries','one draw','anchor and mirroring','read-only render','old atlas fallback','actor isolation'],status:'PASS'}));

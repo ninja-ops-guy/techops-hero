@@ -1,0 +1,106 @@
+{
+  "move": "felicia-rise",
+  "sheet": "assets/felicia-rig/felicia-rise-r1.png",
+  "size": [
+    1536,
+    280
+  ],
+  "cell": [
+    384,
+    280
+  ],
+  "pivot": [
+    200,
+    270
+  ],
+  "facing": "right",
+  "scale": 0.36363636363636365,
+  "defaultDurationMs": 330,
+  "frames": [
+    {
+      "name": "brace",
+      "index": 0,
+      "startMs": 0,
+      "holdMs": 55,
+      "rect": [
+        0,
+        0,
+        384,
+        280
+      ]
+    },
+    {
+      "name": "aim",
+      "index": 1,
+      "startMs": 55,
+      "holdMs": 55,
+      "rect": [
+        384,
+        0,
+        384,
+        280
+      ]
+    },
+    {
+      "name": "release",
+      "index": 2,
+      "startMs": 110,
+      "holdMs": 99,
+      "rect": [
+        768,
+        0,
+        384,
+        280
+      ],
+      "spark": [
+        243,
+        29
+      ]
+    },
+    {
+      "name": "recover",
+      "index": 3,
+      "startMs": 209,
+      "holdMs": 121,
+      "rect": [
+        1152,
+        0,
+        384,
+        280
+      ]
+    }
+  ],
+  "playback": "Use the existing phase function when progression changes recovery.",
+  "source": {
+    "inputCommit": "02e0c38823596c464a92a3db53791680c2ce5082",
+    "art": "source/Felicia-Rising-Note-Original.png",
+    "uniformScale": 0.44,
+    "referenceSoleCenters": [
+      [
+        315,
+        552
+      ],
+      [
+        939,
+        552
+      ],
+      [
+        315,
+        1206
+      ],
+      [
+        941,
+        1205
+      ]
+    ],
+    "packedSoleCenter": [
+      188,
+      270
+    ],
+    "sourceRowSplitY": 585,
+    "sourceColumnSplitX": 627,
+    "edgeAlpha": 0,
+    "removeAlphaAtOrBelow": 1,
+    "boundsAlphaThreshold": 96
+  }
+}
