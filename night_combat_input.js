@@ -21,11 +21,16 @@
     return owns()&&!s.inDialog&&!s.inBattle&&!s.paused&&!s.gameOver&&!n.drive&&n.hp>0&&
       !(root.document&&root.document.hidden)&&!(lifecycle&&lifecycle.blocked());
   }
-  // E/Punch remains an interaction at the established home/Charger boundaries.
+  function westAnnexTarget(n){
+    const west=root.TechOpsNightwalkerRuntime;
+    return west&&typeof west.inputTarget==='function'&&typeof west.interactFromInput==='function'?west.inputTarget(n):null;
+  }
+  // E/Punch remains an interaction at authored field-report prompts and home/Charger boundaries.
   // Delegate to the existing owner rather than creating a second navigation path.
   function contextAction(){
     if(!ready())return null;
     const n=runtime(),lifecycle=root.TechOpsNightRuntime;
+    if(westAnnexTarget(n))return 'westAnnex';
     if(lifecycle&&lifecycle.atHome())return 'home';
     const car=typeof NM_CAR_X==='number'?NM_CAR_X:26;
     if(n.x<car+150&&!(n.enemies||[]).some(e=>e.alive&&Math.abs(e.x-n.x)<90))return 'charger';
@@ -37,7 +42,11 @@
   function dispatch(action,k){
     if(!ready())return false;
     if(runtime()!==lastRuntime){reset();lastRuntime=runtime();}
-    if(action==='punch'&&contextAction()&&typeof root.interact==='function'){root.interact();return true;}
+    if(action==='punch'){
+      const actionContext=contextAction();
+      if(actionContext==='westAnnex')return root.TechOpsNightwalkerRuntime.interactFromInput(runtime());
+      if(actionContext&&typeof root.interact==='function'){root.interact();return true;}
+    }
     if(action==='jump'){jumpQueued=true;return true;}
     if(action==='dash')return root.TechOpsNightCombat.dash(runtime(),runtime().face||1);
     return root.TechOpsNightCombat.attack(runtime(),snapshot(k),action);
@@ -161,7 +170,7 @@
     const punch=doc.getElementById('tb-interact');bindButton(punch,'punch',true);
     if(active&&punch){
       const context=contextAction();punch.textContent=context?'A':'PUNCH';
-      punch.setAttribute('aria-label',context==='home'?"Enter Mike's house":context==='charger'?'Open Charger routes':'Directional punch');
+      punch.setAttribute('aria-label',context==='westAnnex'?'Interact with West Annex evidence':context==='home'?"Enter Mike's house":context==='charger'?'Open Charger routes':'Directional punch');
       punch.title=context?'E / A interacts':'Double-tap left/right to dash; attack after dash to grab. Up/down aims attacks and throws. E punch / J kick / Space jump. More: optional dash and grab buttons.';
     }
     else if(punch&&punch.dataset.nightCombatPunch==='true'){punch.removeAttribute('aria-label');punch.removeAttribute('title');}
