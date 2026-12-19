@@ -38,9 +38,9 @@ let server,browser,context,page;
 async function capture(name){
   const file=path.join(out,name+'.png');await page.screenshot({path:file});report.screenshots.push(file);return file;
 }
-async function advanceUntil(predicate,label,maxMs=6000){
+async function advanceUntil(predicate,label,maxMs=6000,arg=undefined){
   for(let elapsed=0;elapsed<=maxMs;elapsed+=16){
-    if(await page.evaluate(predicate))return;
+    if(await page.evaluate(predicate,arg))return;
     await page.clock.runFor(16);
   }
   throw Error('Timed out in simulation: '+label+'; '+JSON.stringify(await state()));
@@ -177,7 +177,7 @@ try{
     await advanceUntil(()=>NM._nightCombat.grab&&NM._nightCombat.time-NM._nightCombat.grab.at>=130,'held grip '+kind);
     await capture('11-grip-'+kind);
     await page.keyboard.down(key);await page.keyboard.press('g');await page.keyboard.up(key);
-    await advanceUntil(()=>NM._nightCombat.attack?.kind===kind&&!NM._nightCombat.grab,'actual '+kind+' release');
+    await advanceUntil(expectedKind=>NM._nightCombat.attack?.kind===expectedKind&&!NM._nightCombat.grab,'actual '+kind+' release',6000,kind);
     await page.clock.runFor(32);
     const result=await state();assert.equal(result.target.held,false);
     await capture('12-release-'+kind);
