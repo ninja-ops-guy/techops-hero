@@ -8,6 +8,7 @@ const tests = [
   "test_felicia_specials.js",
   "test_felicia_rig.js",
   "test_felicia_rig_review.js",
+  "test_felicia_r3_visuals.js",
   "test_night_character_skills.js",
   "test_night_progression.js",
   "test_night_combat_lab.js",

@@ -28,7 +28,7 @@ const rigPaths=[...new Set([...rendererSource.matchAll(/['"](assets\/felicia-rig
 const releasePaths=collectReleaseRuntimePaths(root);
 for(const asset of rigPaths)assert(releasePaths.includes(asset),'release inventory must stage '+asset);
 const sourceFiles=['night_combat.js','night_combat_input.js','night_combat_lab.js','night_felicia_rig_visuals.js',
-  'night_reference_visuals.js','runtime_hud.js','night_mobile_visual_cohesion.js','production_asset_registry.js','production_bootstrap.js',...rigPaths];
+  'night_reference_visuals.js','night_hooks.js','v737_hooks.js','production_runtime_safety.js','runtime_hud.js','night_mobile_visual_cohesion.js','production_asset_registry.js','production_bootstrap.js',...rigPaths];
 const report={suite:'felicia-fullgame-browser',head:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
   candidate:true,sourceHashes:Object.fromEntries(sourceFiles.map(file=>[file,digest(file)])),
   route:['Title','Nightcrawler','Standard','Take the Charger','Skip cinematic','Combat Lab','Training','Felicia'],
@@ -38,9 +38,9 @@ let server,browser,context,page;
 async function capture(name){
   const file=path.join(out,name+'.png');await page.screenshot({path:file});report.screenshots.push(file);return file;
 }
-async function advanceUntil(predicate,label,maxMs=6000){
+async function advanceUntil(predicate,label,maxMs=6000,arg=undefined){
   for(let elapsed=0;elapsed<=maxMs;elapsed+=16){
-    if(await page.evaluate(predicate))return;
+    if(await page.evaluate(predicate,arg))return;
     await page.clock.runFor(16);
   }
   throw Error('Timed out in simulation: '+label+'; '+JSON.stringify(await state()));
@@ -87,14 +87,39 @@ try{
   // compatibility renderers. The observer never changes the returned result.
   await page.evaluate(()=>{
     const visual=TechOpsFeliciaRigVisuals,draw=visual.draw,labEvent=TechOpsCombatLab.onCombatEvent;
-    window.__feliciaReview={frames:[],events:[],drawErrors:[]};
+    window.__feliciaReview={frames:[],events:[],drawErrors:[],contacts:[]};
+    const targetPresentation=visual.targetPresentation;
+    let alpha=null;
+    visual.targetPresentation=function(n,e,rect,...args){
+      const pose=targetPresentation.call(this,n,e,rect,...args);
+      if(pose){
+        const item={...pose,at:performance.now(),time:n._nightCombat.time,enemy:e.kind,rect:{...rect}};
+        if(pose.phase==='held'&&pose.weight===1){
+          const f=pose,img=nmGlitchImg();
+          if(!alpha&&img){const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;const ctx=cv.getContext('2d');ctx.drawImage(img,0,0);alpha=ctx.getImageData(0,0,cv.width,cv.height);}
+          const i=nmEnemySpriteIndex(e),points=f.nativeGuard?(f.plan?.palms||[]):f.index===2?[[241,153],[269,110]]:[[236,f.set==='supportAir'?153:154],[257,115]];
+          item.index=f.index;item.set=f.set;
+          item.palms=points.map(([x,y])=>{
+            const screenX=f.anchor.x+f.face*(x-200)*84/231,screenY=f.anchor.y+(y-270)*84/231;
+            const sx=Math.floor((screenX-rect.x-pose.dx)*112/rect.size),sy=Math.floor((screenY-rect.y-pose.dy)*112/rect.size);
+            return alpha&&sx>=0&&sx<112&&sy>=0&&sy<112?alpha.data[((Math.floor(i/3)*112+sy)*alpha.width+i%3*112+sx)*4+3]:0;
+          });
+        }
+        __feliciaReview.contacts.push(item);
+      }
+      return pose;
+    };
     visual.draw=function(ctx,n,...args){
       if(!visual.owns(n))return draw.call(this,ctx,n,...args);
-      const item={...visual.frame(n),at:performance.now(),sprites:0,x:n.x,y:n.y},blit=ctx.drawImage;
+      const stack=new Error().stack||'';
+      const item={...visual.frame(n),at:performance.now(),sprites:0,x:n.x,y:n.y,
+        owner:stack.includes('safeDraw')?'recovery':'authoritative-or-wrapper',stack},blit=ctx.drawImage;
       ctx.drawImage=function(image,...args){
         const value=blit.call(this,image,...args);
-        if(String(image?.src||'').includes('/assets/felicia-rig/')){
-          item.sprites++;item.asset=image.src;item.cell=[args[0],args[1],args[2],args[3]];
+        const composed=visual.sourceForBlit?.(image);
+        if(String(image?.src||composed?.asset||'').includes('/assets/felicia-rig/')){
+          item.sprites++;item.asset=image.src||composed.asset;item.cell=composed?.sourceCell||[args[0],args[1],args[2],args[3]];
+          if(composed){item.nativeGrip=true;item.planKey=composed.planKey;item.outputCell=args.slice(0,4);}
         }
         return value;
       };
@@ -112,7 +137,7 @@ try{
   assert.match(await page.locator('#dlg-name').innerText(),/DRILL 7 \/ 7 · Pull, strike and recoil/);
   await capture('03-rig-drill-instructions');await choose(/^Begin drill$/);
   await page.waitForFunction(()=>TechOpsNightInput.ready()&&NM._combatLab.coach?.index===6);
-  const now=await page.evaluate(()=>Date.now());await page.clock.pauseAt(new Date(now+100));await page.clock.runFor(32);
+  const now=await page.evaluate(()=>Date.now());await page.clock.pauseAt(new Date(now+60000));await page.clock.runFor(64);
   report.drillBefore=await state();
   const initialTargetX=report.drillBefore.target.x;
   await page.keyboard.down('d');await page.keyboard.press('j');await page.keyboard.up('d');
@@ -143,7 +168,7 @@ try{
     await page.waitForFunction(()=>TechOpsNightInput.ready());
     await page.locator('#night-campaign').click();await choose(/^Reset target and health$/);
     await page.waitForFunction(()=>TechOpsNightInput.ready());
-    const now=await page.evaluate(()=>Date.now());await page.clock.pauseAt(new Date(now+100));await page.clock.runFor(32);
+    const now=await page.evaluate(()=>Date.now());await page.clock.pauseAt(new Date(now+60000));await page.clock.runFor(64);
   };
   await reset();
   await page.keyboard.press('Shift');await page.keyboard.press('e');
@@ -157,6 +182,7 @@ try{
   await advanceUntil(()=>Math.abs(NM.enemies[0].x+NM.enemies[0].w/2-NM.x-NM.w/2)<45,'walk into grab reach');
   await page.keyboard.up('d');await page.keyboard.press('g');
   assert.equal(await page.evaluate(()=>!!NM._nightCombat.grab),true);await page.clock.runFor(80);
+  await advanceUntil(()=>NM._nightCombat.grab&&NM._nightCombat.time-NM._nightCombat.grab.at>=80,'fully attached grip G0');
   report.grab=await state();await capture('08-grab-capture');
   await advanceUntil(()=>NM._nightCombat.time-NM._nightCombat.grab.at>=130,'armed grab');
   await page.keyboard.down('w');await page.keyboard.press('g');await page.keyboard.up('w');
@@ -168,19 +194,53 @@ try{
   await reset();await page.keyboard.down('w');await page.keyboard.press('j');await page.keyboard.up('w');
   await advanceUntil(()=>NM._nightCombat.attack?.kind==='felicia-rise'&&NM._nightCombat.attack.connected,'up-heavy rig contact');
   report.rise=await state();await capture('10-up-heavy-rig-pulse');
+  await advanceUntil(()=>!NM._nightCombat.attack,'rise recovery');
+  report.directional=[];
+  for(const [key,kind,first] of [['d','throw',4],['s','throw-down',10]]){
+    await reset();await page.keyboard.down('d');
+    await advanceUntil(()=>Math.abs(NM.enemies[0].x+NM.enemies[0].w/2-NM.x-NM.w/2)<45,'walk into '+kind+' reach');
+    await page.keyboard.up('d');await page.keyboard.press('g');
+    await advanceUntil(()=>NM._nightCombat.grab&&NM._nightCombat.time-NM._nightCombat.grab.at>=130,'held grip '+kind);
+    await capture('11-grip-'+kind);
+    await page.keyboard.down(key);await page.keyboard.press('g');await page.keyboard.up(key);
+    await advanceUntil(expectedKind=>NM._nightCombat.attack?.kind===expectedKind&&!NM._nightCombat.grab,'actual '+kind+' release',6000,kind);
+    await page.clock.runFor(32);
+    const result=await state();assert.equal(result.target.held,false);
+    await capture('12-release-'+kind);
+    await advanceUntil(()=>!NM._nightCombat.attack,'recovery '+kind);
+    report.directional.push({kind,first,result});
+  }
 
-  const observed=await page.evaluate(()=>({frames:__feliciaReview.frames,events:__feliciaReview.events,drawErrors:__feliciaReview.drawErrors,
+
+  const observed=await page.evaluate(()=>({frames:__feliciaReview.frames,events:__feliciaReview.events,drawErrors:__feliciaReview.drawErrors,contacts:__feliciaReview.contacts,
     runtimeErrors:[window.__nightRuntimeRenderError,window.__nightRuntimeStepError,window.__nightRuntimeSafetyError,window.__lastUnhandledRejection].filter(Boolean),
     sources:TechOpsFeliciaRigVisuals.sources,warm:TechOpsFeliciaRigVisuals.warm(),
     loadedAssets:performance.getEntriesByType('resource').map(e=>e.name).filter(name=>name.includes('/assets/felicia-rig/'))}));
   report.observed=observed;
-  for(const kind of ['felicia-hook','felicia-cinder','felicia-cartwheel','grab','throw-up','felicia-rise']){
+  for(const kind of ['felicia-hook','felicia-cinder','felicia-cartwheel','grab','throw-up','felicia-rise','throw','throw-down']){
     const frames=observed.frames.filter(f=>f.kind===kind);
     assert(frames.length,'missing actual rendered '+kind);
     assert(frames.every(f=>f.drawn&&f.sprites===1),'missing/fallback/duplicate sprite during '+kind);
   }
+  assert(observed.frames.every(f=>f.drawn&&f.sprites===1),'all observed fighter draws exactly once, including idle');
   assert.equal(new Set(observed.frames.map(f=>f.at)).size,observed.frames.length,'fighter rendered once per animation frame');
+  const contact=observed.contacts.filter(f=>f.phase==='held'&&f.weight===1);
+  assert(contact.some(f=>f.index===2)&&contact.some(f=>f.index===3),'actual renderer must show G0 and G1 contact');
+  assert(contact.every(f=>f.palms?.length===2&&f.palms.every(alpha=>alpha>=96)),'both palms intersect actual enemy atlas silhouette during contact');
+  const native=contact.filter(f=>f.nativeGuard);
+  assert(native.some(f=>f.index===2)&&native.some(f=>f.index===3),'R4 actual decoded guard, both grip exposures');
+  assert(native.every(f=>f.dx===0&&f.dy===0&&f.plan?.palms?.length===2),'native guard rect and source-bound palms');
+  for(const index of [2,3])assert(observed.frames.some(f=>f.kind==='grab'&&f.index===index&&f.nativeGrip&&f.outputCell?.join(',')==='0,0,384,280'),'actual composed guard cel '+index);
+  assert(observed.contacts.some(f=>f.phase==='release'&&f.dx===0&&f.dy===0),'native release transition');
+  assert(observed.contacts.some(f=>f.phase==='release'),'rendered release transition');
+  report.contactSummary={frames:contact.length,minAlpha:Math.min(...contact.flatMap(f=>f.palms)),releaseFrames:observed.contacts.filter(f=>f.phase==='release').length,recoveryDraws:observed.frames.filter(f=>f.owner==='recovery').length};
   assert(observed.warm,'all live rig assets decoded');
+  const routes={'grab':[0,1,2,3],'throw':[4,5,6,13,14],'throw-up':[7,8,9,13,14],'throw-down':[10,11,12,13,14],'felicia-rise':[0,1,2,3]};
+  for(const [kind,indices] of Object.entries(routes)){
+    const frames=observed.frames.filter(f=>f.kind===kind);
+    assert(frames.every(f=>indices.includes(f.index)&&f.asset.includes(kind==='felicia-rise'?'felicia-rise-r1.png':'felicia-support-')&&f.cell[2]===384&&f.cell[3]===280),'new registered cels for '+kind);
+    assert(new Set(frames.map(f=>f.index)).size>=2,'real transition for '+kind);
+  }
   assert.deepEqual(observed.drawErrors,[]);assert.deepEqual(observed.runtimeErrors,[]);
   assert.deepEqual(report.errors,[]);assert.deepEqual(report.httpErrors,[]);
   // Navigation cancels can occur while skipping the cinematic. Missing assets

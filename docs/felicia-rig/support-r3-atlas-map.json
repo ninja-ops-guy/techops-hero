@@ -1,0 +1,2024 @@
+{
+  "status": "REVIEW_CANDIDATE_ONLY",
+  "source_commit": "a47e52f3fe3b95d1621b200165cc02f4245ff9a5",
+  "merge_commit": "02e0c38823596c464a92a3db53791680c2ce5082",
+  "coordinate_system": {
+    "cell": [
+      384,
+      280
+    ],
+    "pivot": [
+      200,
+      270
+    ],
+    "right_facing": true,
+    "scale": 0.36363636363636365,
+    "units": "cel pixels, origin top-left; joints and prop points are proposed blocking coordinates, not measured art",
+    "mirror": "world x = actor center + face*(x-200)*84/231; world y = collider feet + (y-270)*84/231"
+  },
+  "packing": {
+    "raw_dimensions": [
+      1536,
+      1024
+    ],
+    "cell": [
+      384,
+      280
+    ],
+    "packed_dimensions": [
+      1536,
+      1120
+    ],
+    "pivot": [
+      200,
+      270
+    ],
+    "scale": 0.36363636363636365,
+    "blank_index": 15,
+    "method": "No resizing, repainting, or alpha masking. Custom source row boundaries at the isolated first-column raised palms; copy the untouched source region around all alpha>=32 art with 6px safety padding. Transparent padding; outer transport margin only omits alpha<32 pixels. Exact raw sheets supplied. Air x/y offsets based on approximate matching face-center registration, vertical offset capped to leave airborne clearance. Four G0/G1 grip refinements use a separate 2x2 higher-resolution raw sheet, uniform 0.5 Lanczos scaling and registration to the same pivot. The initial four G0/G1 cels are kept as alternatives. 26 cels preserve original visible pixels without resizing; the four refinements preserve all meaningful pixels of the resampled cel."
+  },
+  "atlases": {
+    "ground": {
+      "path": "assets/felicia-support-ground-r3.png",
+      "sha256": "ffc0dbec9700de7c493598945df14aee14257739d5937f561eb7412b4b440027",
+      "raw_path": "raw/Felicia-Support-Ground-Original.png",
+      "raw_sha256": "7b2dcd93f19467dce338ac6bb2159f51a11bb99998d5fd98d17095696ba3f96d",
+      "frames": [
+        {
+          "id": "S0",
+          "base_id": "S0",
+          "index": 0,
+          "rect_xywh": [
+            0,
+            0,
+            384,
+            280
+          ],
+          "clock": "grab",
+          "start_ms": 0,
+          "end_ms": 40,
+          "source_region_xyxy": [
+            0,
+            0,
+            384,
+            256
+          ],
+          "copied_source_xyxy": [
+            97,
+            9,
+            319,
+            250
+          ],
+          "source_to_cel_translation": [
+            0,
+            26
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            103,
+            41,
+            313,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            103,
+            42,
+            313,
+            270
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 25375,
+          "face_center_approx_xy": [
+            205,
+            98
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              170,
+              177
+            ],
+            [
+              289,
+              135
+            ]
+          ],
+          "pose_review_status": "candidate; target-contact test required",
+          "path": "cels/ground/00-S0.png",
+          "sha256": "4f2dc2ff017f8defc67f9d5613643e15981fa231782eee745a91b1524997eb0c"
+        },
+        {
+          "id": "S1",
+          "base_id": "S1",
+          "index": 1,
+          "rect_xywh": [
+            384,
+            0,
+            384,
+            280
+          ],
+          "clock": "grab",
+          "start_ms": 40,
+          "end_ms": 80,
+          "source_region_xyxy": [
+            384,
+            0,
+            768,
+            256
+          ],
+          "copied_source_xyxy": [
+            479,
+            10,
+            704,
+            250
+          ],
+          "source_to_cel_translation": [
+            -384,
+            26
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            101,
+            42,
+            314,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            101,
+            42,
+            313,
+            270
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 25816,
+          "face_center_approx_xy": [
+            211,
+            98
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              162,
+              134
+            ],
+            [
+              290,
+              135
+            ]
+          ],
+          "pose_review_status": "candidate; target-contact test required",
+          "path": "cels/ground/01-S1.png",
+          "sha256": "e31273f548bd6d238fda1e8f7bb8c3d53756764bfcd299c5b21ead22c8aea3cd"
+        },
+        {
+          "id": "G0",
+          "base_id": "G0",
+          "index": 2,
+          "rect_xywh": [
+            768,
+            0,
+            384,
+            280
+          ],
+          "clock": "grab",
+          "start_ms": 80,
+          "end_ms": 120,
+          "alpha32_bounds_xyxy": [
+            75,
+            40,
+            299,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            76,
+            41,
+            298,
+            269
+          ],
+          "outer_edge_alpha_max": 0,
+          "face_center_approx_xy": [
+            208,
+            92
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              241,
+              153
+            ],
+            [
+              269,
+              110
+            ]
+          ],
+          "pose_review_status": "REFINED contact pose; aligned curved palms, actual target-contact test required",
+          "path": "cels/ground/02-G0.png",
+          "sha256": "b2709df7157f0ccf566d07df769dddd443ea7f28eacecea4dbc0d2bcc93f08e3",
+          "source": "raw/Felicia-Support-Grip-Refinement-Original.png",
+          "source_region_xyxy": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "source_scale": 0.5,
+          "resampling": "Pillow LANCZOS, uniform to existing sprite size; no artistic retouch",
+          "scaled_crop_xyxy": [
+            79,
+            7,
+            315,
+            249
+          ],
+          "registration_shift_from_scaled_cell_xy": [
+            -10,
+            27
+          ],
+          "visible_pixels_after_resampling_preserved_at_alpha32": 27272,
+          "initial_alternative": "cels/alternates/ground-G0-initial.png"
+        },
+        {
+          "id": "G1",
+          "base_id": "G1",
+          "index": 3,
+          "rect_xywh": [
+            1152,
+            0,
+            384,
+            280
+          ],
+          "clock": "grab",
+          "start_ms": 120,
+          "end_ms": 1600,
+          "alpha32_bounds_xyxy": [
+            69,
+            40,
+            293,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            69,
+            41,
+            292,
+            269
+          ],
+          "outer_edge_alpha_max": 0,
+          "face_center_approx_xy": [
+            205,
+            92
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              236,
+              154
+            ],
+            [
+              257,
+              115
+            ]
+          ],
+          "pose_review_status": "REFINED contact pose; aligned curved palms, actual target-contact test required",
+          "path": "cels/ground/03-G1.png",
+          "sha256": "48702514e25a46bfb65612da544f9d51ff62a9edd99c0fa84a5a864a1eda66b7",
+          "source": "raw/Felicia-Support-Grip-Refinement-Original.png",
+          "source_region_xyxy": [
+            768,
+            0,
+            1536,
+            512
+          ],
+          "source_scale": 0.5,
+          "resampling": "Pillow LANCZOS, uniform to existing sprite size; no artistic retouch",
+          "scaled_crop_xyxy": [
+            48,
+            7,
+            284,
+            249
+          ],
+          "registration_shift_from_scaled_cell_xy": [
+            15,
+            27
+          ],
+          "visible_pixels_after_resampling_preserved_at_alpha32": 26977,
+          "initial_alternative": "cels/alternates/ground-G1-initial.png"
+        },
+        {
+          "id": "F0",
+          "base_id": "F0",
+          "index": 4,
+          "rect_xywh": [
+            0,
+            280,
+            384,
+            280
+          ],
+          "clock": "throw",
+          "start_ms": 0,
+          "end_ms": 45,
+          "source_region_xyxy": [
+            0,
+            256,
+            384,
+            506
+          ],
+          "copied_source_xyxy": [
+            64,
+            267,
+            325,
+            506
+          ],
+          "source_to_cel_translation": [
+            0,
+            -230
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            70,
+            43,
+            319,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            70,
+            43,
+            318,
+            270
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 28259,
+          "face_center_approx_xy": [
+            219,
+            101
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              263,
+              134
+            ],
+            [
+              295,
+              131
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/ground/04-F0.png",
+          "sha256": "c46042e386387590b65938c6fea98ade70c0692901f81df17099eb82839e022f"
+        },
+        {
+          "id": "F1",
+          "base_id": "F1",
+          "index": 5,
+          "rect_xywh": [
+            384,
+            280,
+            384,
+            280
+          ],
+          "clock": "throw",
+          "start_ms": 45,
+          "end_ms": 105,
+          "source_region_xyxy": [
+            384,
+            256,
+            768,
+            512
+          ],
+          "copied_source_xyxy": [
+            456,
+            264,
+            714,
+            506
+          ],
+          "source_to_cel_translation": [
+            -384,
+            -230
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            78,
+            40,
+            324,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            78,
+            40,
+            323,
+            270
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 26881,
+          "face_center_approx_xy": [
+            221,
+            92
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              265,
+              115
+            ],
+            [
+              305,
+              114
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/ground/05-F1.png",
+          "sha256": "24070a820e757746f475b7f430afd2fd0dbca27511473ce355c903b4ded7c134"
+        },
+        {
+          "id": "F2",
+          "base_id": "F2",
+          "index": 6,
+          "rect_xywh": [
+            768,
+            280,
+            384,
+            280
+          ],
+          "clock": "throw",
+          "start_ms": 105,
+          "end_ms": 180,
+          "source_region_xyxy": [
+            768,
+            256,
+            1152,
+            512
+          ],
+          "copied_source_xyxy": [
+            858,
+            268,
+            1078,
+            506
+          ],
+          "source_to_cel_translation": [
+            -768,
+            -230
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            96,
+            44,
+            304,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            96,
+            45,
+            304,
+            270
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 26031,
+          "face_center_approx_xy": [
+            211,
+            98
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              184,
+              171
+            ],
+            [
+              250,
+              154
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/ground/06-F2.png",
+          "sha256": "db581efb1615d2d9ac748fc69d187a4cc9133dd5244f249cdeafaacb7f4200e7"
+        },
+        {
+          "id": "U0",
+          "base_id": "U0",
+          "index": 7,
+          "rect_xywh": [
+            1152,
+            280,
+            384,
+            280
+          ],
+          "clock": "throw-up",
+          "start_ms": 0,
+          "end_ms": 45,
+          "source_region_xyxy": [
+            1152,
+            256,
+            1536,
+            512
+          ],
+          "copied_source_xyxy": [
+            1241,
+            261,
+            1447,
+            506
+          ],
+          "source_to_cel_translation": [
+            -1152,
+            -230
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            95,
+            37,
+            289,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            95,
+            37,
+            288,
+            270
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 26584,
+          "face_center_approx_xy": [
+            209,
+            81
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              226,
+              110
+            ],
+            [
+              266,
+              81
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/ground/07-U0.png",
+          "sha256": "5397a79f2bbc92c70c6dd86a7965796879472bf1537610eb3fe236898378d402"
+        },
+        {
+          "id": "U1",
+          "base_id": "U1",
+          "index": 8,
+          "rect_xywh": [
+            0,
+            560,
+            384,
+            280
+          ],
+          "clock": "throw-up",
+          "start_ms": 45,
+          "end_ms": 105,
+          "source_region_xyxy": [
+            0,
+            506,
+            384,
+            768
+          ],
+          "copied_source_xyxy": [
+            89,
+            507,
+            305,
+            762
+          ],
+          "source_to_cel_translation": [
+            0,
+            -486
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            95,
+            27,
+            299,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            96,
+            27,
+            299,
+            269
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 26863,
+          "face_center_approx_xy": [
+            210,
+            88
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              171,
+              53
+            ],
+            [
+              261,
+              51
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/ground/08-U1.png",
+          "sha256": "0d619ae1b02eaed21cbcb15e9a4430793771dfc300ef654844447bfe0c11a396"
+        },
+        {
+          "id": "U2",
+          "base_id": "U2",
+          "index": 9,
+          "rect_xywh": [
+            384,
+            560,
+            384,
+            280
+          ],
+          "clock": "throw-up",
+          "start_ms": 105,
+          "end_ms": 180,
+          "source_region_xyxy": [
+            384,
+            512,
+            768,
+            768
+          ],
+          "copied_source_xyxy": [
+            472,
+            519,
+            685,
+            762
+          ],
+          "source_to_cel_translation": [
+            -384,
+            -486
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            94,
+            39,
+            295,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            94,
+            40,
+            294,
+            269
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 25968,
+          "face_center_approx_xy": [
+            205,
+            96
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              194,
+              139
+            ],
+            [
+              266,
+              131
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/ground/09-U2.png",
+          "sha256": "a215abd15236c945288c8a1eaff47bd4ea273cd4849775a2c660582bf3e3414a"
+        },
+        {
+          "id": "D0",
+          "base_id": "D0",
+          "index": 10,
+          "rect_xywh": [
+            768,
+            560,
+            384,
+            280
+          ],
+          "clock": "throw-down",
+          "start_ms": 0,
+          "end_ms": 45,
+          "source_region_xyxy": [
+            768,
+            512,
+            1152,
+            768
+          ],
+          "copied_source_xyxy": [
+            850,
+            527,
+            1070,
+            762
+          ],
+          "source_to_cel_translation": [
+            -768,
+            -486
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            88,
+            47,
+            296,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            88,
+            47,
+            295,
+            269
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 26320,
+          "face_center_approx_xy": [
+            211,
+            104
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              190,
+              197
+            ],
+            [
+              269,
+              180
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/ground/10-D0.png",
+          "sha256": "40c6caef77a6c1551fd9f127c9883c3fa9ba9c2f441d8df5f3f17eebc16b5a30"
+        },
+        {
+          "id": "D1",
+          "base_id": "D1",
+          "index": 11,
+          "rect_xywh": [
+            1152,
+            560,
+            384,
+            280
+          ],
+          "clock": "throw-down",
+          "start_ms": 45,
+          "end_ms": 105,
+          "source_region_xyxy": [
+            1152,
+            512,
+            1536,
+            768
+          ],
+          "copied_source_xyxy": [
+            1239,
+            540,
+            1459,
+            762
+          ],
+          "source_to_cel_translation": [
+            -1152,
+            -486
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            93,
+            60,
+            301,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            93,
+            61,
+            300,
+            269
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 26449,
+          "face_center_approx_xy": [
+            211,
+            128
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              198,
+              237
+            ],
+            [
+              235,
+              237
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/ground/11-D1.png",
+          "sha256": "63e9be953f53352eda345dc97541df49d7b09e54b80eec4408f5277447a8899a"
+        },
+        {
+          "id": "D2",
+          "base_id": "D2",
+          "index": 12,
+          "rect_xywh": [
+            0,
+            840,
+            384,
+            280
+          ],
+          "clock": "throw-down",
+          "start_ms": 105,
+          "end_ms": 180,
+          "source_region_xyxy": [
+            0,
+            768,
+            384,
+            1024
+          ],
+          "copied_source_xyxy": [
+            90,
+            778,
+            303,
+            1018
+          ],
+          "source_to_cel_translation": [
+            0,
+            -742
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            96,
+            42,
+            297,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            96,
+            42,
+            296,
+            269
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 26357,
+          "face_center_approx_xy": [
+            213,
+            92
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              220,
+              159
+            ],
+            [
+              275,
+              142
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/ground/12-D2.png",
+          "sha256": "7ecd64b09581a02727a1409eccae64509d433e8b7d28563bc6bac93b335fe6d5"
+        },
+        {
+          "id": "R0",
+          "base_id": "R0",
+          "index": 13,
+          "rect_xywh": [
+            384,
+            840,
+            384,
+            280
+          ],
+          "clock": "any throw",
+          "start_ms": 180,
+          "end_ms": 225,
+          "source_region_xyxy": [
+            384,
+            768,
+            768,
+            1024
+          ],
+          "copied_source_xyxy": [
+            479,
+            777,
+            680,
+            1018
+          ],
+          "source_to_cel_translation": [
+            -384,
+            -742
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            101,
+            41,
+            290,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            101,
+            42,
+            290,
+            270
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 25503,
+          "face_center_approx_xy": [
+            212,
+            97
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              158,
+              139
+            ],
+            [
+              259,
+              143
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/ground/13-R0.png",
+          "sha256": "4e06623821d1d5fa66cbb7caa0933b88ced4939b7d0a0a3838051759b9bbd1a0"
+        },
+        {
+          "id": "R1",
+          "base_id": "R1",
+          "index": 14,
+          "rect_xywh": [
+            768,
+            840,
+            384,
+            280
+          ],
+          "clock": "any throw",
+          "start_ms": 225,
+          "end_ms": 270,
+          "source_region_xyxy": [
+            768,
+            768,
+            1152,
+            1024
+          ],
+          "copied_source_xyxy": [
+            862,
+            776,
+            1071,
+            1018
+          ],
+          "source_to_cel_translation": [
+            -768,
+            -742
+          ],
+          "nominal_cell_shift_xy": [
+            0,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            100,
+            40,
+            297,
+            270
+          ],
+          "alpha96_bounds_xyxy": [
+            100,
+            41,
+            297,
+            270
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 26313,
+          "face_center_approx_xy": [
+            208,
+            94
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              178,
+              169
+            ],
+            [
+              249,
+              156
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/ground/14-R1.png",
+          "sha256": "d4cd626a12bfeef98a5bf11ed952cf74f1f84016cf7a43482e69958c47b08d6c"
+        }
+      ]
+    },
+    "air": {
+      "path": "assets/felicia-support-air-r3.png",
+      "sha256": "c6b319a51757d84bc7c9f62f4455766a47d471c4d1de180434a9ec7ae55f6fc7",
+      "raw_path": "raw/Felicia-Support-Air-Original.png",
+      "raw_sha256": "c83b95641a4787c4fe03bad1e6d556cd03c4962f77a754200b147b39c69ba74d",
+      "frames": [
+        {
+          "id": "S0-A",
+          "base_id": "S0",
+          "index": 0,
+          "rect_xywh": [
+            0,
+            0,
+            384,
+            280
+          ],
+          "clock": "grab",
+          "start_ms": 0,
+          "end_ms": 40,
+          "source_region_xyxy": [
+            0,
+            0,
+            384,
+            256
+          ],
+          "copied_source_xyxy": [
+            98,
+            3,
+            317,
+            235
+          ],
+          "source_to_cel_translation": [
+            1,
+            31
+          ],
+          "nominal_cell_shift_xy": [
+            1,
+            31
+          ],
+          "alpha32_bounds_xyxy": [
+            105,
+            40,
+            312,
+            260
+          ],
+          "alpha96_bounds_xyxy": [
+            106,
+            41,
+            312,
+            260
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 23793,
+          "face_center_approx_xy": [
+            205,
+            98
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              173,
+              177
+            ],
+            [
+              290,
+              138
+            ]
+          ],
+          "pose_review_status": "candidate; target-contact test required",
+          "path": "cels/air/00-S0-A.png",
+          "sha256": "4b8e62bf9710d03265b1ce30ebc4d0d59bac2427f302bd657c87905dc9fd55ad"
+        },
+        {
+          "id": "S1-A",
+          "base_id": "S1",
+          "index": 1,
+          "rect_xywh": [
+            384,
+            0,
+            384,
+            280
+          ],
+          "clock": "grab",
+          "start_ms": 40,
+          "end_ms": 80,
+          "source_region_xyxy": [
+            384,
+            0,
+            768,
+            256
+          ],
+          "copied_source_xyxy": [
+            453,
+            5,
+            683,
+            245
+          ],
+          "source_to_cel_translation": [
+            -367,
+            27
+          ],
+          "nominal_cell_shift_xy": [
+            17,
+            27
+          ],
+          "alpha32_bounds_xyxy": [
+            92,
+            38,
+            310,
+            266
+          ],
+          "alpha96_bounds_xyxy": [
+            92,
+            38,
+            310,
+            265
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 25087,
+          "face_center_approx_xy": [
+            211,
+            98
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              159,
+              133
+            ],
+            [
+              289,
+              133
+            ]
+          ],
+          "pose_review_status": "candidate; target-contact test required",
+          "path": "cels/air/01-S1-A.png",
+          "sha256": "e36cdbd3a4aa3689ef6a26ae48a215548a09885a682ae4244b9d11a378c482e1"
+        },
+        {
+          "id": "G0-A",
+          "base_id": "G0",
+          "index": 2,
+          "rect_xywh": [
+            768,
+            0,
+            384,
+            280
+          ],
+          "clock": "grab",
+          "start_ms": 80,
+          "end_ms": 120,
+          "alpha32_bounds_xyxy": [
+            85,
+            40,
+            291,
+            259
+          ],
+          "alpha96_bounds_xyxy": [
+            86,
+            41,
+            291,
+            259
+          ],
+          "outer_edge_alpha_max": 0,
+          "face_center_approx_xy": [
+            208,
+            92
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              241,
+              153
+            ],
+            [
+              269,
+              110
+            ]
+          ],
+          "pose_review_status": "REFINED contact pose; aligned curved palms, actual target-contact test required",
+          "path": "cels/air/02-G0-A.png",
+          "sha256": "62925891521c32eb8721f95b6c6184fe783c57a756466e26143f392da3aa6ff9",
+          "source": "raw/Felicia-Support-Grip-Refinement-Original.png",
+          "source_region_xyxy": [
+            0,
+            512,
+            768,
+            1024
+          ],
+          "source_scale": 0.5,
+          "resampling": "Pillow LANCZOS, uniform to existing sprite size; no artistic retouch",
+          "scaled_crop_xyxy": [
+            89,
+            0,
+            307,
+            230
+          ],
+          "registration_shift_from_scaled_cell_xy": [
+            -10,
+            35
+          ],
+          "visible_pixels_after_resampling_preserved_at_alpha32": 24390,
+          "initial_alternative": "cels/alternates/air-G0-initial.png"
+        },
+        {
+          "id": "G1-A",
+          "base_id": "G1",
+          "index": 3,
+          "rect_xywh": [
+            1152,
+            0,
+            384,
+            280
+          ],
+          "clock": "grab",
+          "start_ms": 120,
+          "end_ms": 1600,
+          "alpha32_bounds_xyxy": [
+            78,
+            39,
+            274,
+            259
+          ],
+          "alpha96_bounds_xyxy": [
+            78,
+            39,
+            274,
+            258
+          ],
+          "outer_edge_alpha_max": 0,
+          "face_center_approx_xy": [
+            205,
+            92
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              236,
+              153
+            ],
+            [
+              257,
+              115
+            ]
+          ],
+          "pose_review_status": "REFINED contact pose; aligned curved palms, actual target-contact test required",
+          "path": "cels/air/03-G1-A.png",
+          "sha256": "e937c7ebbad30420473bfde8abfdc2d7e91e206ccc99bc992aef60dfacc055f9",
+          "source": "raw/Felicia-Support-Grip-Refinement-Original.png",
+          "source_region_xyxy": [
+            768,
+            512,
+            1536,
+            1024
+          ],
+          "source_scale": 0.5,
+          "resampling": "Pillow LANCZOS, uniform to existing sprite size; no artistic retouch",
+          "scaled_crop_xyxy": [
+            57,
+            0,
+            265,
+            230
+          ],
+          "registration_shift_from_scaled_cell_xy": [
+            15,
+            35
+          ],
+          "visible_pixels_after_resampling_preserved_at_alpha32": 23805,
+          "initial_alternative": "cels/alternates/air-G1-initial.png"
+        },
+        {
+          "id": "F0-A",
+          "base_id": "F0",
+          "index": 4,
+          "rect_xywh": [
+            0,
+            280,
+            384,
+            280
+          ],
+          "clock": "throw",
+          "start_ms": 0,
+          "end_ms": 45,
+          "source_region_xyxy": [
+            0,
+            256,
+            384,
+            493
+          ],
+          "copied_source_xyxy": [
+            90,
+            263,
+            326,
+            489
+          ],
+          "source_to_cel_translation": [
+            3,
+            -225
+          ],
+          "nominal_cell_shift_xy": [
+            3,
+            31
+          ],
+          "alpha32_bounds_xyxy": [
+            99,
+            44,
+            323,
+            258
+          ],
+          "alpha96_bounds_xyxy": [
+            100,
+            44,
+            323,
+            258
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 25282,
+          "face_center_approx_xy": [
+            219,
+            101
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              266,
+              135
+            ],
+            [
+              297,
+              134
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/air/04-F0-A.png",
+          "sha256": "51d74217edb744f66a5444db5fbf0dab4b1abdc56867fd8037e591967f18b0d5"
+        },
+        {
+          "id": "F1-A",
+          "base_id": "F1",
+          "index": 5,
+          "rect_xywh": [
+            384,
+            280,
+            384,
+            280
+          ],
+          "clock": "throw",
+          "start_ms": 45,
+          "end_ms": 105,
+          "source_region_xyxy": [
+            384,
+            256,
+            768,
+            512
+          ],
+          "copied_source_xyxy": [
+            453,
+            258,
+            698,
+            484
+          ],
+          "source_to_cel_translation": [
+            -362,
+            -230
+          ],
+          "nominal_cell_shift_xy": [
+            22,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            97,
+            34,
+            330,
+            248
+          ],
+          "alpha96_bounds_xyxy": [
+            98,
+            35,
+            329,
+            248
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 24765,
+          "face_center_approx_xy": [
+            221,
+            92
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              272,
+              108
+            ],
+            [
+              311,
+              104
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/air/05-F1-A.png",
+          "sha256": "4be3484ec3a5c17b344982c37d7c16c369052c9b2dc901c375db5772a1dc2470"
+        },
+        {
+          "id": "F2-A",
+          "base_id": "F2",
+          "index": 6,
+          "rect_xywh": [
+            768,
+            280,
+            384,
+            280
+          ],
+          "clock": "throw",
+          "start_ms": 105,
+          "end_ms": 180,
+          "source_region_xyxy": [
+            768,
+            256,
+            1152,
+            512
+          ],
+          "copied_source_xyxy": [
+            841,
+            262,
+            1037,
+            487
+          ],
+          "source_to_cel_translation": [
+            -758,
+            -227
+          ],
+          "nominal_cell_shift_xy": [
+            10,
+            29
+          ],
+          "alpha32_bounds_xyxy": [
+            89,
+            41,
+            273,
+            254
+          ],
+          "alpha96_bounds_xyxy": [
+            89,
+            41,
+            273,
+            254
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 22938,
+          "face_center_approx_xy": [
+            211,
+            98
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              182,
+              164
+            ],
+            [
+              246,
+              147
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/air/06-F2-A.png",
+          "sha256": "fdafbcb1084aa011a118f02fe90c6f1c25a1797a26de35660ed878ca0896dba9"
+        },
+        {
+          "id": "U0-A",
+          "base_id": "U0",
+          "index": 7,
+          "rect_xywh": [
+            1152,
+            280,
+            384,
+            280
+          ],
+          "clock": "throw-up",
+          "start_ms": 0,
+          "end_ms": 45,
+          "source_region_xyxy": [
+            1152,
+            256,
+            1536,
+            512
+          ],
+          "copied_source_xyxy": [
+            1222,
+            257,
+            1436,
+            483
+          ],
+          "source_to_cel_translation": [
+            -1137,
+            -224
+          ],
+          "nominal_cell_shift_xy": [
+            15,
+            32
+          ],
+          "alpha32_bounds_xyxy": [
+            91,
+            39,
+            293,
+            253
+          ],
+          "alpha96_bounds_xyxy": [
+            92,
+            40,
+            293,
+            253
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 23500,
+          "face_center_approx_xy": [
+            209,
+            81
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              230,
+              110
+            ],
+            [
+              269,
+              80
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/air/07-U0-A.png",
+          "sha256": "4441a9e5f26802716f2f8be88cd53f4af8918f34fae78ae999b8497c731a0541"
+        },
+        {
+          "id": "U1-A",
+          "base_id": "U1",
+          "index": 8,
+          "rect_xywh": [
+            0,
+            560,
+            384,
+            280
+          ],
+          "clock": "throw-up",
+          "start_ms": 45,
+          "end_ms": 105,
+          "source_region_xyxy": [
+            0,
+            493,
+            384,
+            768
+          ],
+          "copied_source_xyxy": [
+            84,
+            499,
+            285,
+            739
+          ],
+          "source_to_cel_translation": [
+            3,
+            -479
+          ],
+          "nominal_cell_shift_xy": [
+            3,
+            33
+          ],
+          "alpha32_bounds_xyxy": [
+            93,
+            26,
+            282,
+            254
+          ],
+          "alpha96_bounds_xyxy": [
+            94,
+            26,
+            282,
+            254
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 23868,
+          "face_center_approx_xy": [
+            210,
+            88
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              174,
+              53
+            ],
+            [
+              261,
+              50
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/air/08-U1-A.png",
+          "sha256": "1854e54a4e39403cedae8301da750ccc38ece9527f94413437ffd4da3079c44a"
+        },
+        {
+          "id": "U2-A",
+          "base_id": "U2",
+          "index": 9,
+          "rect_xywh": [
+            384,
+            560,
+            384,
+            280
+          ],
+          "clock": "throw-up",
+          "start_ms": 105,
+          "end_ms": 180,
+          "source_region_xyxy": [
+            384,
+            512,
+            768,
+            768
+          ],
+          "copied_source_xyxy": [
+            457,
+            513,
+            661,
+            740
+          ],
+          "source_to_cel_translation": [
+            -370,
+            -482
+          ],
+          "nominal_cell_shift_xy": [
+            14,
+            30
+          ],
+          "alpha32_bounds_xyxy": [
+            93,
+            37,
+            285,
+            252
+          ],
+          "alpha96_bounds_xyxy": [
+            93,
+            37,
+            284,
+            252
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 22697,
+          "face_center_approx_xy": [
+            205,
+            96
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              196,
+              140
+            ],
+            [
+              262,
+              133
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/air/09-U2-A.png",
+          "sha256": "303f32077ab51d2e6db0fdca76ca7611f2c3fd1073f32ec423c14054eb5591c4"
+        },
+        {
+          "id": "D0-A",
+          "base_id": "D0",
+          "index": 10,
+          "rect_xywh": [
+            768,
+            560,
+            384,
+            280
+          ],
+          "clock": "throw-down",
+          "start_ms": 0,
+          "end_ms": 45,
+          "source_region_xyxy": [
+            768,
+            512,
+            1152,
+            768
+          ],
+          "copied_source_xyxy": [
+            838,
+            518,
+            1057,
+            742
+          ],
+          "source_to_cel_translation": [
+            -755,
+            -480
+          ],
+          "nominal_cell_shift_xy": [
+            13,
+            32
+          ],
+          "alpha32_bounds_xyxy": [
+            89,
+            44,
+            296,
+            256
+          ],
+          "alpha96_bounds_xyxy": [
+            90,
+            44,
+            296,
+            256
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 23187,
+          "face_center_approx_xy": [
+            211,
+            104
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              196,
+              192
+            ],
+            [
+              270,
+              182
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/air/10-D0-A.png",
+          "sha256": "7a1d98cd3db6e257e3f77ec12737e5607c682ea333a06ef7516db17bec46e624"
+        },
+        {
+          "id": "D1-A",
+          "base_id": "D1",
+          "index": 11,
+          "rect_xywh": [
+            1152,
+            560,
+            384,
+            280
+          ],
+          "clock": "throw-down",
+          "start_ms": 45,
+          "end_ms": 105,
+          "source_region_xyxy": [
+            1152,
+            512,
+            1536,
+            768
+          ],
+          "copied_source_xyxy": [
+            1223,
+            530,
+            1417,
+            748
+          ],
+          "source_to_cel_translation": [
+            -1140,
+            -483
+          ],
+          "nominal_cell_shift_xy": [
+            12,
+            29
+          ],
+          "alpha32_bounds_xyxy": [
+            89,
+            53,
+            271,
+            259
+          ],
+          "alpha96_bounds_xyxy": [
+            89,
+            54,
+            270,
+            259
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 24787,
+          "face_center_approx_xy": [
+            211,
+            128
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              199,
+              231
+            ],
+            [
+              240,
+              230
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/air/11-D1-A.png",
+          "sha256": "fb01051bd8fa421fcdb6d252339db2c509d670b843752aa46960bc534950bed4"
+        },
+        {
+          "id": "D2-A",
+          "base_id": "D2",
+          "index": 12,
+          "rect_xywh": [
+            0,
+            840,
+            384,
+            280
+          ],
+          "clock": "throw-down",
+          "start_ms": 105,
+          "end_ms": 180,
+          "source_region_xyxy": [
+            0,
+            768,
+            384,
+            1024
+          ],
+          "copied_source_xyxy": [
+            86,
+            772,
+            301,
+            998
+          ],
+          "source_to_cel_translation": [
+            3,
+            -742
+          ],
+          "nominal_cell_shift_xy": [
+            3,
+            26
+          ],
+          "alpha32_bounds_xyxy": [
+            95,
+            36,
+            298,
+            250
+          ],
+          "alpha96_bounds_xyxy": [
+            96,
+            37,
+            298,
+            250
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 23557,
+          "face_center_approx_xy": [
+            213,
+            92
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              220,
+              152
+            ],
+            [
+              277,
+              138
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/air/12-D2-A.png",
+          "sha256": "8bd843890d7e2ad87bd23e22afd3b63abc1ee1ca3ed60c92e7125f8e6cd0d6fd"
+        },
+        {
+          "id": "R0-A",
+          "base_id": "R0",
+          "index": 13,
+          "rect_xywh": [
+            384,
+            840,
+            384,
+            280
+          ],
+          "clock": "any throw",
+          "start_ms": 180,
+          "end_ms": 225,
+          "source_region_xyxy": [
+            384,
+            768,
+            768,
+            1024
+          ],
+          "copied_source_xyxy": [
+            457,
+            772,
+            656,
+            992
+          ],
+          "source_to_cel_translation": [
+            -370,
+            -738
+          ],
+          "nominal_cell_shift_xy": [
+            14,
+            30
+          ],
+          "alpha32_bounds_xyxy": [
+            93,
+            40,
+            280,
+            248
+          ],
+          "alpha96_bounds_xyxy": [
+            94,
+            41,
+            279,
+            248
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 23401,
+          "face_center_approx_xy": [
+            212,
+            97
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              155,
+              135
+            ],
+            [
+              256,
+              141
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/air/13-R0-A.png",
+          "sha256": "dbfe8a42935b0bb93a4b81ad6e979c2465574aa7bf2ffd1977a2d3108a69714a"
+        },
+        {
+          "id": "R1-A",
+          "base_id": "R1",
+          "index": 14,
+          "rect_xywh": [
+            768,
+            840,
+            384,
+            280
+          ],
+          "clock": "any throw",
+          "start_ms": 225,
+          "end_ms": 270,
+          "source_region_xyxy": [
+            768,
+            768,
+            1152,
+            1024
+          ],
+          "copied_source_xyxy": [
+            841,
+            773,
+            1050,
+            998
+          ],
+          "source_to_cel_translation": [
+            -752,
+            -740
+          ],
+          "nominal_cell_shift_xy": [
+            16,
+            28
+          ],
+          "alpha32_bounds_xyxy": [
+            95,
+            39,
+            292,
+            252
+          ],
+          "alpha96_bounds_xyxy": [
+            96,
+            40,
+            292,
+            252
+          ],
+          "outer_edge_alpha_max": 0,
+          "visual_pixels_preserved_at_alpha32": 23879,
+          "face_center_approx_xy": [
+            208,
+            94
+          ],
+          "palms_screen_left_to_right_approx_xy": [
+            [
+              179,
+              165
+            ],
+            [
+              251,
+              153
+            ]
+          ],
+          "pose_review_status": "candidate; no target contact at release",
+          "path": "cels/air/14-R1-A.png",
+          "sha256": "d5021d1b410ed0d2fd86a9d3d8425ced09948ffb7cbd918454eb8e0fbe2ae420"
+        }
+      ]
+    }
+  },
+  "rise": {
+    "path": "assets/felicia-rise-r1.png",
+    "sha256": "9ed25d1949f2c8fb1c08976ec9cb06581f1a6e61ae8a8b8e5be1742fb1d9fd91",
+    "unchanged": true
+  },
+  "anchor_status": "Hand and face points are manual visual estimates only; actual opposing target contact must be validated in-engine. Prior R2 coordinates remain the design target, not automatically overwritten.",
+  "grip_refinement": {
+    "raw_path": "raw/Felicia-Support-Grip-Refinement-Original.png",
+    "raw_sha256": "5055e8ee3a0eecdb287c0e8f9dceedc679a05b3b4385d9a7521d190a0072f99a",
+    "indices": [
+      2,
+      3
+    ],
+    "source_layout": "ground G0/G1 top row, air G0/G1 bottom row",
+    "note": "More aligned lower/upper palms than first sheets, less contact-plane drift between G0/G1. Manual anchors approximate; no actual target renderer or collider evidence."
+  }
+}

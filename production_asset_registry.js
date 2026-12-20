@@ -10,7 +10,7 @@
 (function(root){
   "use strict";
   if(!root||root.TechOpsProductionAssets)return;
-  var VERSION=15,ASSET_RETRY_ATTEMPTS=2,IMAGE_PRELOAD_CONCURRENCY=8;
+  var VERSION=16,ASSET_RETRY_ATTEMPTS=2,IMAGE_PRELOAD_CONCURRENCY=8;
   var SCRIPT_ASSETS=[
     "campaign_bg.js","campaign_asset_pipeline.js","campaign_native_act1_visuals.js",
     "charger_reference_v1.js","duo_kw.atlas.js","env_objects.atlas.js","env_overlays.atlas.js","env_struct.atlas.js","env_terrain.atlas.js",
@@ -31,7 +31,7 @@
   ];
   for(var i=1;i<=33;i++)SOURCE_PARTS.push("parts/campaign_ui_camp_ui_p"+String(i).padStart(3,"0")+".js");
   var PNG_ASSETS=[
-    "assets/felicia-rig/felicia-base.png","assets/felicia-rig/felicia-core-r1.png","assets/felicia-rig/felicia-grapple-candidate.png",
+    "assets/felicia-rig/felicia-base.png","assets/felicia-rig/felicia-core-r1.png","assets/felicia-rig/felicia-grapple-candidate.png","assets/felicia-rig/felicia-rise-r1.png","assets/felicia-rig/felicia-support-ground-r3.png","assets/felicia-rig/felicia-support-air-r3.png",
     "assets/good-dogs-retro/katrin.png","assets/good-dogs-retro/manchez.png","assets/good-dogs-retro/warden.png","assets/good-dogs-retro/arena.png","assets/good-dogs-retro/effects.png",
     "assets/visual-combat/mike-moves.png","assets/visual-combat/waldo-props.png",
     "assets/handoff/kat.png","assets/handoff/man.png","assets/handoff/mike.png","assets/handoff/mikeCombat.png","assets/handoff/waldo.png","assets/handoff/charger.png","assets/handoff/prison.png",
