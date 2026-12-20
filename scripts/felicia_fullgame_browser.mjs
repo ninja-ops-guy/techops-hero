@@ -90,14 +90,14 @@ try{
     window.__feliciaReview={frames:[],events:[],drawErrors:[],contacts:[]};
     const targetPresentation=visual.targetPresentation;
     let alpha=null;
-    visual.targetPresentation=function(n,e,rect){
-      const pose=targetPresentation.call(this,n,e,rect);
+    visual.targetPresentation=function(n,e,rect,...args){
+      const pose=targetPresentation.call(this,n,e,rect,...args);
       if(pose){
         const item={...pose,at:performance.now(),time:n._nightCombat.time,enemy:e.kind,rect:{...rect}};
         if(pose.phase==='held'&&pose.weight===1){
           const f=pose,img=nmGlitchImg();
           if(!alpha&&img){const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;const ctx=cv.getContext('2d');ctx.drawImage(img,0,0);alpha=ctx.getImageData(0,0,cv.width,cv.height);}
-          const i=nmEnemySpriteIndex(e),points=f.index===2?[[241,153],[269,110]]:[[236,f.set==='supportAir'?153:154],[257,115]];
+          const i=nmEnemySpriteIndex(e),points=f.nativeGuard?(f.plan?.palms||[]):f.index===2?[[241,153],[269,110]]:[[236,f.set==='supportAir'?153:154],[257,115]];
           item.index=f.index;item.set=f.set;
           item.palms=points.map(([x,y])=>{
             const screenX=f.anchor.x+f.face*(x-200)*84/231,screenY=f.anchor.y+(y-270)*84/231;
@@ -116,8 +116,10 @@ try{
         owner:stack.includes('safeDraw')?'recovery':'authoritative-or-wrapper',stack},blit=ctx.drawImage;
       ctx.drawImage=function(image,...args){
         const value=blit.call(this,image,...args);
-        if(String(image?.src||'').includes('/assets/felicia-rig/')){
-          item.sprites++;item.asset=image.src;item.cell=[args[0],args[1],args[2],args[3]];
+        const composed=visual.sourceForBlit?.(image);
+        if(String(image?.src||composed?.asset||'').includes('/assets/felicia-rig/')){
+          item.sprites++;item.asset=image.src||composed.asset;item.cell=composed?.sourceCell||[args[0],args[1],args[2],args[3]];
+          if(composed){item.nativeGrip=true;item.planKey=composed.planKey;item.outputCell=args.slice(0,4);}
         }
         return value;
       };
@@ -225,6 +227,11 @@ try{
   const contact=observed.contacts.filter(f=>f.phase==='held'&&f.weight===1);
   assert(contact.some(f=>f.index===2)&&contact.some(f=>f.index===3),'actual renderer must show G0 and G1 contact');
   assert(contact.every(f=>f.palms?.length===2&&f.palms.every(alpha=>alpha>=96)),'both palms intersect actual enemy atlas silhouette during contact');
+  const native=contact.filter(f=>f.nativeGuard);
+  assert(native.some(f=>f.index===2)&&native.some(f=>f.index===3),'R4 actual decoded guard, both grip exposures');
+  assert(native.every(f=>f.dx===0&&f.dy===0&&f.plan?.palms?.length===2),'native guard rect and source-bound palms');
+  for(const index of [2,3])assert(observed.frames.some(f=>f.kind==='grab'&&f.index===index&&f.nativeGrip&&f.outputCell?.join(',')==='0,0,384,280'),'actual composed guard cel '+index);
+  assert(observed.contacts.some(f=>f.phase==='release'&&f.dx===0&&f.dy===0),'native release transition');
   assert(observed.contacts.some(f=>f.phase==='release'),'rendered release transition');
   report.contactSummary={frames:contact.length,minAlpha:Math.min(...contact.flatMap(f=>f.palms)),releaseFrames:observed.contacts.filter(f=>f.phase==='release').length,recoveryDraws:observed.frames.filter(f=>f.owner==='recovery').length};
   assert(observed.warm,'all live rig assets decoded');

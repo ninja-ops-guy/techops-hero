@@ -817,8 +817,9 @@ function drawNM() {
     ctx.beginPath(); ctx.ellipse(ex + e.w / 2, NM_FLOOR + 4, e.w * .9, 6, 0, 0, 7); ctx.fill(); ctx.restore();
     ctx.save();
     const ec=e._nightCombat;
-    // Contact translation applies only to decoded enemy art (no physics or HUD changes).
-    const contact=nmGlitchImg()&&window.TechOpsFeliciaRigVisuals?.targetPresentation(NM,e,nightEnemyAtlasRect(e,ex));
+    // R4 uses decoded native enemy geometry to retarget Felicia only.
+    const atlas=nmGlitchImg();
+    const contact=atlas&&window.TechOpsFeliciaRigVisuals?.targetPresentation(NM,e,nightEnemyAtlasRect(e,ex),atlas,nmEnemySpriteIndex(e));
     if(contact)ctx.translate(contact.dx,contact.dy);
     if(ec&&ec.air&&contact?.phase!=='held'&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){const ax=ex+e.w/2,ay=e.y+e.h/2;ctx.translate(ax,ay);ctx.rotate(Math.max(-.5,Math.min(.5,ec.vy*.035))*Math.sign(ec.vx||1));ctx.translate(-ax,-ay);}
     if (!drawNightEnemyAtlas(ctx, e, ex, now)) {
