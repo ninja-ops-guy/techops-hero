@@ -22,7 +22,7 @@
   if (window.v723) return;
 
   // ---------- audio ----------
-  let AC723 = null, live723 = [];
+  let AC723 = null, live723 = [], padTimer723 = null;
   function ac723() {
     try {
       AC723 = AC723 || new (window.AudioContext || window.webkitAudioContext)();
@@ -439,7 +439,7 @@
       else if (i === 1) { klaxon723(); }
       else if (i === 3) { spark723(); }
       else if (i === 4) { drone723(); }
-      else if (i === 5) { spark723(); setTimeout(() => { try { padCue723(); } catch (e) {} }, 900); }
+      else if (i === 5) { spark723(); const owner = ov723; const timer = setTimeout(() => { if (padTimer723 === timer) padTimer723 = null; if (!owner || ov723 !== owner) return; try { padCue723(); } catch (e) {} }, 900); padTimer723 = timer; }
     } catch (e) {}
   }
   function padCue723() { // relieved hum when the line comes back: reuse rumble at lower gain feel
@@ -484,6 +484,7 @@
     if (!ov723) return;
     cancelAnimationFrame(raf723);
     window.removeEventListener("keydown", onKey723, true);
+    if (padTimer723 !== null) { clearTimeout(padTimer723); padTimer723 = null; }
     stopAudio723();
     ov723.d.remove();
     ov723 = null;
