@@ -22,6 +22,7 @@ const tests = [
   "test_good_dogs_hud_readability.js",
   "test_campaign_act1.js",
   "test_game_resume_checkpoint.js",
+  "test_profile_save_compatibility.js",
   "test_day_notice_queue.js",
   "test_difficulty_contract.js",
   "test_ticket_lifecycle_contract.js",

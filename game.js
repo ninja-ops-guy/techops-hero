@@ -456,7 +456,8 @@ const save = () => {
         let previousValid = false;
         try {
           const previous = JSON.parse(previousRaw);
-          previousValid = !!previous && typeof previous === "object" && !Array.isArray(previous);
+          profileSchemaVersion(previous);
+          previousValid = true;
         } catch (e) { }
         writeVerified(previousValid ? "techops_save_bak" : "techops_save_corrupt_v1", previousRaw);
       }
@@ -489,12 +490,17 @@ const save = () => {
     return false;
   }
 };
-const normalizeLoadedProfile = d => {
+// Classify compatibility without normalizing data or changing migration diagnostics.
+const profileSchemaVersion = d => {
   if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("invalid profile save envelope");
   const fromVersion = Number.isInteger(d._profileSchemaVersion) ? d._profileSchemaVersion : 0;
   if (fromVersion < 0 || fromVersion > PROFILE_SAVE_SCHEMA_VERSION) {
     throw new Error(`unsupported profile save schema ${fromVersion}`);
   }
+  return fromVersion;
+};
+const normalizeLoadedProfile = d => {
+  const fromVersion = profileSchemaVersion(d);
 
   // v0 is every profile written before the explicit schema marker. Keep its
   // established flat shape and add only the defaults current code already
